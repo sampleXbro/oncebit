@@ -1,0 +1,7 @@
+oncebit-v1
+lesson	checkout-tax	Round once after summing line items. Preserve fractional amounts until then.
+evidence	checkout.test.ts (two fractional line items)
+symbol	src/checkout.ts	total
+check	checkout.sum-before-rounding
+lesson	checkout-money	Keep the currency code when serializing checkout amounts.
+file	src/checkout.ts

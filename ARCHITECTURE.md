@@ -1,0 +1,102 @@
+# Oncebit architecture
+
+**Decision for 0.5.0** — One Rust library with two independent parts and thin programs around it. The **exact index** stays a small functional core. The **lessons feature** is a complete port of AgentsMesh Lessons with its own module tree. They share no state, only the crate.
+
+The exact index answers a narrow question for a caller that knows which files, functions or checks a change touches. **Which corrections apply, and why?** The lessons feature answers a wider one for coding agents. **What did this team learn that matters for the next step?**
+
+## Parts and their dependencies
+
+The arrows show which part uses which. The Rust compiler builds the library and the program as separate targets in one Cargo package. There are no external crates and no unsafe code.
+
+```mermaid
+flowchart TD
+    Agent["Coding agent"] -->|"hook event"| CLI["oncebit program"]
+    Agent -->|"MCP"| MCP["src/mcp"]
+    Git["Git"] -->|"merge driver"| CLI
+    Host["Node.js host"] --> Node["Node adapter"]
+    Node -->|"starts"| CLI
+    CLI --> MCP
+    CLI --> Commands["src/cli"]
+    CLI --> Exact["Exact index: model, index, format"]
+    Commands --> Lessons["src/lessons"]
+    MCP --> Lessons
+    Lessons --> Sys["src/sys: files, locks, Git"]
+    Lessons --> Js["src/js: JSON, text, dates"]
+    Lessons --> Yaml["src/yaml"]
+    Lessons -->|"reads and writes"| Graph[".agentsmesh/lessons"]
+    Embed["Rust application"] --> Exact
+    Embed --> Lessons
+```
+
+| Responsibility | Change here | Boundary |
+| --- | --- | --- |
+| Exact index: types and invariants | [lib.rs](src/lib.rs), [model.rs](src/model.rs) | Re-export `Lesson`, `Query`, `Index`, `Match`, `Reason` and `Error`. Keep target keys and collection layouts private. |
+| Exact index: candidates and order | [index.rs](src/index.rs) | Read typed keys, consolidate hits and return borrowed lessons. No filesystem, process, clock or session access. |
+| Exact index: records | [format.rs](src/format.rs) | Convert UTF-8 text to and from an index. Construct records through the same validated builders as embedded callers. |
+| Exact index: commands and storage | [main.rs](src/main.rs), [output.rs](src/output.rs), [storage.rs](src/storage.rs), [agentsmesh.rs](src/agentsmesh.rs), [projection.rs](src/projection.rs) | Parse arguments, bound reads, publish standalone writes, read the snapshot or its sources, encode JSON. |
+| Lessons: rules and matching | [src/lessons](src/lessons/mod.rs) | Matching, ranking, validation, capture, curation and merging are plain functions over a graph. Only `graph`, `git`, `logs`, `session`, `init`, `legacy`, `hook` and `union` read and write files, through `src/sys`. `capture`, `matching`, `glob` and `recall` only ask whether a path exists, where a link leads and what the settings say. |
+| Lessons: commands and server | [src/cli](src/cli/mod.rs), [src/mcp](src/mcp/mod.rs) | Turn arguments and messages into calls, and answers into text or JSON. No rule of the feature lives here. |
+| What Node.js gives the host | [src/js](src/js/mod.rs), [src/sys](src/sys/mod.rs), [src/yaml](src/yaml/mod.rs) | JSON, text, dates and patterns with the results of JavaScript; files, locks, processes and Git; YAML. |
+| Node adapter | [adapters/agentsmesh](adapters/agentsmesh/index.mjs) | Validate the v2 schema and links, publish the snapshot, start a trusted program and merge eligible rows. Keep the public [TypeScript declarations](adapters/agentsmesh/index.d.mts) aligned. |
+
+The [port guide](docs/agentsmesh-port.md) maps each module of the host to ours.
+
+## Storage and ownership
+
+| Data | Writer | Lifetime and recovery |
+| --- | --- | --- |
+| `.agentsmesh/lessons/lessons.json` | `oncebit lessons`, `oncebit mcp`, and AgentsMesh | The shared graph, reviewed in Git. Both programs take the same lock, check the whole graph and replace the file in one step. They write the same bytes. |
+| `.agentsmesh/lessons/*.jsonl` | Recall, hooks and capture of either program | Local logs, ignored by Git, bounded in size. Safe to delete. |
+| Session files in the temporary folder | Recall and hooks of either program | Which lessons a session has seen. They expire on their own. |
+| `.agentsmesh/hooks.yaml`, `rules/_root.md`, `skills/lessons/` | `oncebit init --lessons`, only the managed parts | The text around the managed parts belongs to the user. |
+| Standalone `*.oncebit` store | Standalone commands or an embedding application | User-owned durable data. The program acquires a sibling lock, validates the old store, writes and syncs the replacement, then renames it. |
+| `.oncebit/links.json` | Repository contributors through review | Optional associations from lesson IDs to files, symbols and checks. |
+| `.oncebit/cache/agentsmesh.idx` | Node sync adapter | Local to the working tree. Ignore in Git. Recreate it from its two sources. |
+
+The snapshot of the exact index leaves out unsupported triggers and some evidence. **Never reconstruct the shared graph from it.** Standalone teaching has no path into the shared graph.
+
+## How a lesson reaches an agent
+
+1. The agent is about to edit a file or run a command. Its tool sends the event to `oncebit lessons hook`.
+2. The hook finds the project of the touched file. For a command it first asks a small cache whether any lesson could match at all, so that most commands cost only a few milliseconds.
+3. Matching tests every trigger under a fixed work budget. Lessons that this session has seen are removed, then the rest are ranked and cut to the limit and the token budget.
+4. The hook prints the rules in the format of the tool and records only what it printed as shown.
+5. When the action fails, the hook records the failure and reminds the agent to capture a lesson. A repeat of the same failure brings the rule back.
+
+On any problem the hook prints nothing and ends with success. A broken graph gives one notice per session.
+
+## Exact index: two read paths
+
+**Embedded Rust.** Construct an index with `Index::parse` or `Index::teach`. Reuse it across requests. Build one query for the entire edit. `Index::recall` returns the best distinct lessons up to the supplied limit. See [the example](examples/embed.rs).
+
+**AgentsMesh.** During an edit a Node.js host computes its ordinary candidates and calls `augment` with the current validated graph. The program checks the snapshot against the graph and the links. It uses the snapshot while it is current, else it reads both sources directly. The adapter takes the rule text from the graph of the host. A failed lookup leaves ordinary advice available with a warning.
+
+For example, the [reviewed links](examples/agentsmesh-links.json) attach rule 27 to a function and a separate test file. An edit to the named function promotes the rule. A sibling function in the same source file does not. A file-only edit to the reviewed test still promotes it.
+
+### Why there are two limits
+
+A standalone caller can ask for the first two hits. The integration must first exclude IDs the host already showed. If the order is A, B, C and A and B have been shown, the answer is C. Truncating to two inside Rust would lose C.
+
+`Index::linked_candidates` returns every match for reviewed targets in order and excludes copied file triggers. The program serializes only their IDs. The host applies eligibility, deduplication and the row cap, then enforces its token budget when rendering. The lessons feature follows the same rule inside one program: it removes shown lessons before it ranks and cuts.
+
+## Scaling and concurrency
+
+**Exact index.** Each target key maps to a list of lesson offsets. Keys within one lesson are unique. A single matching list needs no deduplication map. With several lists, a query-local map keeps the best reason per lesson. Failed checks outrank qualified symbols, which outrank exact files. Within a reason, prefer the target shared by fewer lessons, then sort by ascending ID. Hash iteration and insertion order cannot break a tie.
+
+For **Q** query keys, **T** indexed keys, **P** matching offsets, **U** unique hits and **K** returned hits, a bounded read takes expected work proportional to `Q log(T + 1) + P + U + K log(K + 1)` for bounded key lengths. Additional memory grows with U. When all linked candidates are requested, K equals U.
+
+- **Many readers.** A Rust host can share an immutable `Arc<Index>`. Each query owns its temporary results. Mutations require exclusive access.
+- **Changing inputs.** A long-lived host can build a replacement off the read path, validate it, then swap references under a short lock.
+- **Many repositories.** Keep one index per worktree and source revision. Never key a shared cache solely by lesson ID or branch name.
+- **Large stores.** The program and the sync adapter limit each input to 32 MiB. The [scale probe](examples/scale.rs) measures in-memory queries only.
+
+**Lessons.** Every command reads the graph fresh, so there is no server to keep in step. A query tests all triggers in stored order. Glob and command patterns share a fixed budget of steps, so a large or hostile graph costs a bounded time. Writers wait for each other at the lock, shared by all processes and both programs. A lock older than a minute, or of a process that has ended, is taken over.
+
+## How to extend the design
+
+1. **Behavior of lessons.** AgentsMesh is the specification. Change both programs, or add a dated decision and a row under the intended differences of the [port guide](docs/agentsmesh-port.md).
+2. **New trigger of the exact index.** Define its semantics in the model. Add matching and precedence in the index. Update the codec, the projection and the adapter only when the target has a lossless representation. Test positive, nearby negative and mixed-order cases.
+3. **New host.** Adapt its events to the public query types or the command line. Compare with the same fixtures before adding a second transport.
+4. **New persistence backend.** Add a loader and writer outside the ranking engine. Introduce a shared interface when two implementations need it. Preserve stable IDs, validate migrations against the full source and exercise rollback.
+
+The [compatibility contracts](docs/contracts.md) define what consumers can rely on. The [decision record](docs/decisions.md) explains when to revisit these boundaries. The [roadmap](ROADMAP.md) lists what is open.

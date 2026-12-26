@@ -1,0 +1,12 @@
+[
+  {
+    "id": "link-rebaser-rule-27",
+    "file": "src/core/reference/link-token-context.ts",
+    "symbol": "shouldRewritePathToken",
+    "check": "reference.quoted-paths"
+  },
+  {
+    "id": "link-rebaser-rule-27",
+    "file": "tests/unit/core/link-token-classifier-prose-vs-md-link.test.ts"
+  }
+]

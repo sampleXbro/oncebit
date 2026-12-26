@@ -1,0 +1,4 @@
+# The tests, the built-in texts and SHA256SUMS need the same bytes on every system.
+* text=auto eol=lf
+*.docx binary
+/bin/** binary
