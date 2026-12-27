@@ -2,6 +2,7 @@
 //! and `holder.json` describes it. A lock of an older program has only `holder.json`, without
 //! a token.
 use super::identity::{self, Process};
+use crate::host::NAME;
 use crate::js::{Json, number::num, parse_json, to_json};
 use crate::sys::env::{self, host_name, now_ms};
 use crate::sys::fs::{self, IoFail, IoResult};
@@ -138,7 +139,7 @@ pub fn owner_tokens(lock: &str) -> IoResult<Option<Vec<String>>> {
         Err(fail) if fail.code == "ENOENT" => Ok(None),
         Err(fail) if fail.code == "ENOTDIR" => Err(IoFail {
             message: format!(
-                "{lock} is a file, but oncebit keeps its lock there as a folder. \
+                "{lock} is a file, but {NAME} keeps its lock there as a folder. \
                  Delete it and run the command again."
             ),
             ..fail

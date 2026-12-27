@@ -1,14 +1,14 @@
 //! What `init` tells about the files and the agents.
-use crate::host::ME;
+use crate::host::{ME, is_hosted, program, title_or};
 use super::{first_steps, paths};
 use crate::cli::outcome::Line;
 use crate::js::Json;
 use crate::lessons::graph::place;
 use crate::lessons::init::{FileChange, InitReport};
-use crate::lessons::union::driver::{DriverStatus, program};
+use crate::lessons::union::driver::DriverStatus;
 use crate::sys::{launcher::shell_finds, path::relative};
 
-const INSTALL: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "#install");
+const INSTALL: &str = concat!(": ", env!("CARGO_PKG_REPOSITORY"), "#install");
 const OTHER_AGENTS: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/blob/main/docs/lessons.md#use-the-mcp-server");
 
 pub(super) fn data(report: &InitReport) -> Json {
@@ -38,6 +38,8 @@ pub(super) fn lines(report: &InitReport, cwd: &str) -> Vec<Line> {
     let names: Vec<&str> = report.agents.iter().map(|agent| agent.title).collect();
     let graph = place::graph();
     lines.push(match names.split_last() {
+        // To connect the agents is the work of the host.
+        None if is_hosted() => Line::Success(format!("The rules are in {graph}.")),
         None => Line::Warn(format!(
             "No agent is connected. Name yours, for example `{ME} init --agent claude`. It knows claude, codex, cursor, gemini and \
              copilot. For other agents there is the MCP server: {OTHER_AGENTS}"
@@ -48,7 +50,7 @@ pub(super) fn lines(report: &InitReport, cwd: &str) -> Vec<Line> {
     lines.push(Line::Info(String::new()));
     if !is_same {
         lines.extend(report.agents.iter().filter_map(|agent| agent.next).map(|next| Line::Info(next.into())));
-        lines.push(Line::Info(format!("Commit these files. Each teammate installs Oncebit and runs `{ME} init` once, for the merge driver.")));
+        lines.push(Line::Info(format!("Commit these files. Each teammate installs {} and runs `{ME} init` once, for the merge driver.", title_or(program()))));
     }
     lines.extend(first_steps());
     lines
@@ -67,8 +69,10 @@ fn driver_line(report: &InitReport) -> Option<Line> {
     match &setup.status {
         _ if !shell_finds(program()) => Some(Line::Warn(format!(
             "`{}` is not on your PATH (npx and package scripts do not count), so neither your agent nor Git can start it. \
-             Install it for your whole computer, then run `{ME} init` again: {INSTALL}",
-            program()
+             Install it for your whole computer, then run `{ME} init` again{}",
+            program(),
+            // Our page does not tell how to install a host.
+            if is_hosted() { "." } else { INSTALL }
         ))),
         DriverStatus::Unchanged => None,
         DriverStatus::Configured | DriverStatus::Updated => Some(Line::Success("Git joins the rules of two branches in this clone from now on".into())),

@@ -78,8 +78,8 @@ fn every_command_and_option_has_a_place_in_the_table() {
         assert!(seen.contains(&(command.name, String::new())), "{} is missing", command.name);
     }
     for command in COMMANDS.iter().filter(|command| command.name != "init") {
-        // `--scope always` became `--always`, which is another option.
-        let is_new = |name: &str| (command.name, name) == ("add", "always");
+        // `--scope always` became `--always`, which is another option. `--notice` has no older form.
+        let is_new = |name: &str| [("add", "always"), ("hook", "notice")].contains(&(command.name, name));
         for option in command.options.iter().filter(|option| option.is_shown() && !is_new(option.long)) {
             assert!(seen.contains(&(command.name, option.long.to_string())), "{} --{} is missing", command.name, option.long);
         }
@@ -95,9 +95,9 @@ fn names_and_letters_are_unique_in_a_command() {
         let letters: Vec<char> = all.iter().filter_map(|option| option.short).collect();
         assert_eq!(names.iter().collect::<BTreeSet<_>>().len(), names.len(), "{}: {names:?}", command.name);
         assert_eq!(letters.iter().collect::<BTreeSet<_>>().len(), letters.len(), "{}: {letters:?}", command.name);
-        // A program types these three, and their letters are taken.
+        // A program types these four, and their letters are taken.
         let without: Vec<&str> = all.iter().filter(|option| option.short.is_none() && option.is_shown()).map(|option| option.long).collect();
-        assert_eq!(without, if command.name == "mcp" { &["folder", "as"][..] } else { &["root", "folder", "as"] }, "{}", command.name);
+        assert_eq!(without, if command.name == "mcp" { &["folder", "as", "marker"][..] } else { &["root", "folder", "as", "marker"] }, "{}", command.name);
     }
 }
 

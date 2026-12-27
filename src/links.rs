@@ -1,4 +1,5 @@
 //! The reviewed links of a project: exact files, symbols and checks for lessons of the shared graph.
+use crate::host::NAME;
 use crate::js::{Json, parse_json, text::strip_bom};
 use crate::lessons::graph::place;
 use crate::lessons::text::rule_line::safe_rule_line;
@@ -23,7 +24,7 @@ pub fn parse_links(text: &str) -> Result<Links, String> {
     // The message quotes the file.
     let value = parse_json(strip_bom(text)).map_err(|error| safe_rule_line(&error.to_string(), 200))?;
     if let Some(version) = value.get("version").and_then(Json::as_num) {
-        return Err(format!("links.json has version {version}, newer than this oncebit can read"));
+        return Err(format!("links.json has version {version}, newer than this {NAME} can read"));
     }
     let mut links = Links::default();
     for (at, item) in value.as_arr().ok_or("expected an array of links")?.iter().enumerate() {

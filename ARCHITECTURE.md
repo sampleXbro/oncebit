@@ -37,8 +37,8 @@ flowchart TD
 | Lessons: rules and matching | [src/lessons](src/lessons/mod.rs) | Matching, ranking, validation, capture, curation and merging are plain functions over a graph. Only `graph`, `git`, `logs`, `session`, `init`, `hook` and `union` read and write files, through `src/sys`. `capture`, `matching`, `glob` and `recall` only ask whether a path exists, where a link leads and what the settings say. |
 | All commands | [commands.rs](src/cli/commands.rs), [spec.rs](src/cli/spec.rs) | One table with every command, option, short form and older form. [parse.rs](src/cli/parse.rs), [check.rs](src/cli/check.rs), [help.rs](src/cli/help.rs) and the [command reference](docs/commands.md) are made from it. |
 | Lessons: commands and server | [src/cli](src/cli/mod.rs), [src/mcp](src/mcp/mod.rs) | Turn arguments and messages into calls, and answers into text or JSON. No rule of the feature lives here. |
-| Lessons: the place of the files | [place.rs](src/lessons/graph/place.rs) | `.oncebit/`, or the folder that a host chose for this run, and the names of the files in it. |
-| What a host program sets | [host.rs](src/host.rs), [cli/host.rs](src/cli/host.rs) | The command that our texts name, and the three options `--root`, `--folder` and `--as`. They are taken once, before anything else runs. |
+| Lessons: the place of the files | [place.rs](src/lessons/graph/place.rs) | `.oncebit/`, or the folder that a host chose for this run, and the names of the files in it. The file that marks a project of the host. [root.rs](src/lessons/graph/root.rs) finds the project. |
+| What a host program sets | [host.rs](src/host.rs), [cli/host.rs](src/cli/host.rs) | The command and the program that our texts name, and the four options `--root`, `--folder`, `--as` and `--marker`. They are taken once, before anything else runs. |
 | Lessons: the setup of agents | [src/lessons/init](src/lessons/init/mod.rs) | [agents.rs](src/lessons/init/agents.rs) says where each agent looks. [hooks_json.rs](src/lessons/init/hooks_json.rs) and [instructions.rs](src/lessons/init/instructions.rs) change only our own entries and block. [entry.rs](src/lessons/init/entry.rs) knows every form of our entry. |
 | The shared base | [src/js](src/js/mod.rs), [src/sys](src/sys/mod.rs) | JSON, text, dates and patterns with the results of JavaScript; files, locks, processes and Git. |
 | Install and release | [install.sh](install.sh), [install.ps1](install.ps1), [packaging](packaging), [scripts](scripts), [workflows](.github/workflows) | A release is built from a tag, never from this checkout. The npm packages hold the same programs as the archives. Nothing here is part of the library. See [releasing](docs/releasing.md). |
@@ -67,7 +67,7 @@ The snapshot of the exact index leaves out unsupported triggers and some evidenc
 4. The hook prints the rules in the format of the tool and records only what it printed as shown.
 5. When the action fails, the hook records the failure. It shows the rules that name this error, if there are any, and reminds the agent to capture a lesson. A repeat of the same failure brings the rule back. Codex does not report failures, so there this step is left to the agent.
 
-On any problem the hook prints nothing and ends with success. A broken graph gives one notice per session.
+On any problem the hook prints nothing and ends with success. A broken graph gives one notice per session, and so does a line that a host adds with `--notice`.
 
 ## Exact index: two read paths
 

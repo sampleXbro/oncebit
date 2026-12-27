@@ -1,16 +1,20 @@
 //! Help texts, made from the table of commands.
-use crate::host::{self, ME};
+use crate::host::{ME, program, title_or};
 use super::commands::{COMMANDS, INDEX};
 use super::spec::{Command, GLOBAL, Group, Opt};
 
-fn rows(rows: &[(String, &str)]) -> String {
+fn rows<A: std::fmt::Display>(rows: &[(String, A)]) -> String {
     let width = rows.iter().map(|(name, _)| name.chars().count()).max().unwrap_or(0) + 3;
     rows.iter().map(|(name, about)| format!("  {name:width$}{about}\n")).collect()
 }
 
-fn command_row(command: &Command) -> (String, &'static str) {
+fn about(command: &Command) -> String {
+    command.about.replace("Oncebit", title_or(program()))
+}
+
+fn command_row(command: &Command) -> (String, String) {
     let args = if command.name.starts_with("merge") || command.name == "untrigger" { &[] } else { command.args };
-    (args.iter().fold(command.name.to_string(), |line, arg| format!("{line} {arg}")), command.about)
+    (args.iter().fold(command.name.to_string(), |line, arg| format!("{line} {arg}")), about(command))
 }
 
 fn options<'o>(options: impl Iterator<Item = &'o Opt>) -> String {
@@ -53,6 +57,6 @@ pub fn index_overview() -> String {
 
 pub fn command_help(command: &Command) -> String {
     let own = if command.options.is_empty() { String::new() } else { format!("Options\n{}\n", options(command.options.iter())) };
-    let example = if command.example.is_empty() { String::new() } else { format!("\nExample\n  {}\n", command.example.replacen("oncebit", host::command(), 1)) };
-    format!("{}\n\n{}\n\n{own}Options for every command\n{}{example}", command.about, command.usage(), options(GLOBAL.iter())).trim_end().to_string()
+    let example = if command.example.is_empty() { String::new() } else { format!("\nExample\n  {}\n", command.shown_example()) };
+    format!("{}\n\n{}\n\n{own}Options for every command\n{}{example}", about(command), command.usage(), options(GLOBAL.iter())).trim_end().to_string()
 }

@@ -26,8 +26,8 @@ function locate(binary) {
 }
 
 /** The program and its arguments, for a host that starts it itself: a server that stays, or a hook with its own streams. */
-export function commandLine(args, { binary, root, folder, command }) {
-  const settings = { root: root === undefined ? root : resolve(root), folder, as: command };
+export function commandLine(args, { binary, root, folder, command, marker }) {
+  const settings = { root: root === undefined ? root : resolve(root), folder, as: command, marker };
   const given = Object.entries(settings).filter(([, value]) => value !== undefined);
   // In front of the command, because everything behind `--` is a plain word.
   return { file: locate(binary), args: [...given.map(([name, value]) => `--${name}=${value}`), ...args] };
@@ -44,7 +44,7 @@ export async function run(args, options) {
       if (!error || typeof error.code === 'number') return done({ exitCode: error?.code ?? 0, stdout, stderr });
       if (error.code === 'ENOENT' || error.code === 'EACCES') return fail(missing(binary, error));
       const isLate = error.killed && error.code === null;
-      const message = isLate ? `no answer from ${binary} in time` : plain(stderr) || error.message;
+      const message = isLate ? `no answer from ${binary} in time` : plain(stderr, options.command) || error.message;
       return fail(new OncebitError(message, { code: isLate ? 'TIMEOUT' : 'FAILED', cause: error, stderr }));
     });
     // The program may end before it has read everything.
@@ -53,8 +53,11 @@ export async function run(args, options) {
   });
 }
 
-/** What the program says to people, without its name in front. */
-export const plain = text => text.trim().replace(/^oncebit: /gm, '');
+/** What the program says to people, without its name in front. With the command of a host that is the first word of it. */
+export function plain(text, command = 'oncebit') {
+  const name = `${command.split(' ')[0]}: `;
+  return text.trim().split('\n').map(line => line.startsWith(name) ? line.slice(name.length) : line).join('\n');
+}
 
 const line = version => version.split('.').slice(0, 2).join('.');
 

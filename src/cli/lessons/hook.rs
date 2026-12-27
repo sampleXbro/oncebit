@@ -4,7 +4,7 @@ use crate::cli::flags::string;
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::{Json, stringify::ascii_json};
 use crate::lessons::error::Result;
-use crate::lessons::hook::hook_output;
+use crate::lessons::hook::{HookOptions, hook_output};
 use crate::sys::patient::Patient;
 use std::io::{IsTerminal, Read, copy, sink, stdin};
 use std::panic::{catch_unwind, set_hook};
@@ -14,9 +14,9 @@ const MAX_STDIN_BYTES: u64 = 1_000_000;
 
 /// Whatever goes wrong, the host gets an empty answer and no error.
 pub fn run(call: &Call) -> Result<Outcome> {
-    let is_fixed = string(call.flags, "root").is_some();
+    let options = HookOptions { is_fixed: string(call.flags, "root").is_some(), notice: string(call.flags, "notice") };
     set_hook(Box::new(|_| {}));
-    let answer = catch_unwind(|| hook_output(&read_payload(), call.cwd, is_fixed)).unwrap_or_default();
+    let answer = catch_unwind(|| hook_output(&read_payload(), call.cwd, options)).unwrap_or_default();
     // PowerShell can read the output of a program in an old code page.
     let shown = if cfg!(windows) { ascii_json(&answer.output) } else { answer.output.clone() };
     let line = (!shown.is_empty()).then(|| Line::Raw(format!("{shown}\n")));

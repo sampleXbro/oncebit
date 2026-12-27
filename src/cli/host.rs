@@ -1,4 +1,4 @@
-//! What a host program sets for a run: `--root`, `--folder` and `--as`.
+//! What a host program sets for a run: `--root`, `--folder`, `--as` and `--marker`.
 use super::flags::{Flags, string};
 use crate::host::set_command;
 use crate::lessons::graph::place;
@@ -17,6 +17,10 @@ pub(super) fn settle(flags: &Flags, is_driver: bool) -> Result<(), String> {
         if command.is_none() && place::folder() != place::USUAL {
             set_command(format!("oncebit --folder={}", place::folder()));
         }
+    }
+    // Rules that exist are found without it, so no text needs to name it. An empty one is a mistake of the host.
+    if flags.contains_key("marker") {
+        place::mark(string(flags, "marker").unwrap_or_default())?;
     }
     string(flags, "root").filter(|_| !is_driver).map_or(Ok(()), env::start_in)
 }

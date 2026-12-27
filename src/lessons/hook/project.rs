@@ -16,6 +16,8 @@ pub struct Project {
     pub start: String,
     /// The agent context, so that it is not shown the same rule twice.
     pub session: Option<String>,
+    /// What the host program tells each agent.
+    pub notice: Option<String>,
     graph: OnceCell<(Option<GraphStamp>, GraphLoad)>,
 }
 
@@ -43,7 +45,7 @@ impl Project {
     }
 
     fn new(root: String, start: String, payload: &Json) -> Self {
-        Self { root, start, session: context_session_id(payload), graph: OnceCell::new() }
+        Self { root, start, session: context_session_id(payload), notice: None, graph: OnceCell::new() }
     }
 
     pub fn session(&self) -> SessionOptions<'_> {

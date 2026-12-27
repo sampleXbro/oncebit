@@ -1,5 +1,6 @@
 //! Keeps what we write inside the project. Git stores links, so a cloned repository can point
 //! `.oncebit` anywhere.
+use crate::host::NAME;
 use super::paths::lessons_paths;
 use crate::lessons::error::{LessonsError, Result};
 use crate::sys::{contain::resolves_inside_root, fs, path::to_slash};
@@ -16,7 +17,7 @@ pub fn assert_lessons_dir_inside_project(root: &str) -> Result<()> {
     let base = lessons_paths(root).base;
     let place = fs::real_path(&base).map_or_else(|_| "a path that does not exist".into(), |real| to_slash(&real));
     Err(LessonsError::coded("LESSONS_DIR_OUTSIDE_PROJECT", format!(
-        "{} resolves to {place}, outside the project {}. oncebit only writes lessons inside the project; \
+        "{} resolves to {place}, outside the project {}. {NAME} only writes lessons inside the project; \
          replace the link with a real folder.",
         to_slash(&base), to_slash(root)
     )))

@@ -14,8 +14,14 @@ pub struct Answer {
 
 /// Runs the program in the folder `below` with this text on standard input.
 pub fn run(dir: &TempDir, below: &str, args: &[&str], input: &str) -> Answer {
+    run_at_home(dir, below, args, input, "no-home")
+}
+
+/// The same, with this folder as the home folder.
+pub fn run_at_home(dir: &TempDir, below: &str, args: &[&str], input: &str, home: &str) -> Answer {
     let mut command = Command::new(env!("CARGO_BIN_EXE_oncebit"));
     command.args(args).current_dir(dir.join(below)).env("TMPDIR", dir.join("tmp")).env("TEMP", dir.join("tmp"));
+    command.env("HOME", dir.join(home)).env("USERPROFILE", dir.join(home));
     let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
     let done = child.wait_with_output().unwrap();

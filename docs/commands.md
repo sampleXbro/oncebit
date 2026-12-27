@@ -22,8 +22,9 @@ Good to know:
 | `--root <path>` | Work in this folder and not in the current one. |
 | `--folder <path>` | The folder of the rules in the project (default .oncebit), for a host program. |
 | `--as <command>` | The command that texts show in place of oncebit, for a host program. |
+| `--marker <file>` | The file that marks a project which has no rules yet, for a host program. |
 
-The last three may stand in front of the command: `oncebit --root ../other topics`. [Use Oncebit in your own program](library.md) explains them.
+The last four may stand in front of the command: `oncebit --root ../other topics`. [Use Oncebit in your own program](library.md) explains them.
 
 ## Set up
 
@@ -336,8 +337,12 @@ oncebit index validate [options]
 Answer an agent hook: JSON in, JSON out (agents call this).
 
 ```text
-oncebit hook
+oncebit hook [options]
 ```
+
+| Option | Meaning |
+| --- | --- |
+| `-n, --notice <text>` | One line that each agent context gets once, for a host program. |
 
 ### merge-driver
 

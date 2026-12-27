@@ -1,4 +1,5 @@
 //! Checks that a path stays inside a folder once links are followed.
+use crate::host::NAME;
 use super::env::{self, absolute};
 use super::fs::{self, IoFail, IoResult};
 use super::path::{basename, dirname, is_inside, join, to_slash};
@@ -36,7 +37,7 @@ pub fn assert_inside(root: &str, path: &str) -> IoResult<()> {
         return Ok(());
     }
     let message = format!(
-        "A link leads {} out of the checkout of {}, or into a Git folder, where oncebit does not write. Replace the link \
+        "A link leads {} out of the checkout of {}, or into a Git folder, where {NAME} does not write. Replace the link \
          with a real file or folder.",
         to_slash(path), to_slash(root)
     );

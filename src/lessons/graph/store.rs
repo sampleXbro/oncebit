@@ -6,6 +6,7 @@ use super::paths::graph_file_path;
 use super::place;
 use super::schema::take_graph;
 use super::text::serialize_graph;
+use crate::host::NAME;
 use crate::js::{Json, parse_json_checked, text};
 use crate::lessons::error::{LessonsError, Result};
 use crate::lessons::work::note;
@@ -84,7 +85,7 @@ pub fn load_for_change(root: &str) -> Result<Graph> {
     match load(root)? {
         (graph, false) => Ok(graph),
         _ => Err(LessonsError::other(format!(
-            "{} holds half of a Unicode pair (such as \\ud83d), which oncebit cannot keep, \
+            "{} holds half of a Unicode pair (such as \\ud83d), which {NAME} cannot keep, \
              so nothing was saved. Correct that text first.",
             place::graph()
         ))),

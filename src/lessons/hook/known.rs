@@ -1,4 +1,5 @@
 //! The rules that are known already for a call that has just failed. They come before the reminder to write a new one.
+use crate::host::NAME;
 use super::emit::{Recalled, Rule, recall_text};
 use super::project::Project;
 use super::recurrence::{MAX_RULES, best_rules, matching};
@@ -55,5 +56,5 @@ pub fn known_rules(project: &Project, failed: Failed) -> Known {
         commit_seen(dedup, &ids);
     }
     let recalled = Recalled { triggered: rules, ..Recalled::default() };
-    Known { covered, text: Some(recall_text("Recalled oncebit lessons for this failure", &recalled)) }
+    Known { covered, text: Some(recall_text(&format!("Recalled {NAME} lessons for this failure"), &recalled)) }
 }
