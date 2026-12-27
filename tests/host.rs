@@ -36,6 +36,8 @@ fn every_command_can_work_in_another_folder() {
 #[test]
 fn a_wrong_folder_is_refused_and_a_hook_stays_silent() {
     let dir = place();
+    // Longer than a pipe holds: a hook that ends before it has read all of it breaks the pipe of the agent.
+    let long = payload(&dir, "one") + &" ".repeat(200_000);
     for (args, reason) in [
         (&["--root", "missing"][..], "missing is not a folder"),
         (&["--root", "one/src/a.ts"], "one/src/a.ts is not a folder"),
@@ -51,7 +53,7 @@ fn a_wrong_folder_is_refused_and_a_hook_stays_silent() {
         let answer = run(&dir, ".", &[&["topics"], args].concat(), "");
         assert!(answer.exit == 2 && answer.err.contains(reason) && answer.out.is_empty(), "{args:?}: {}", answer.err);
         if args.len() == 2 {
-            let hook = run(&dir, ".", &[&["hook"], args].concat(), &payload(&dir, "one"));
+            let hook = run(&dir, ".", &[&["hook"], args].concat(), &long);
             assert_eq!((hook.out.as_str(), hook.err.as_str(), hook.exit), ("", "", 0), "{args:?}");
         }
     }

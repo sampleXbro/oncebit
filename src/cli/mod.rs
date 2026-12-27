@@ -57,6 +57,7 @@ pub fn run(argv: &[String]) -> Ran {
     }
     // The rules of another folder would be worse than none.
     if command.name == "hook" && settled.is_err() {
+        lessons::hook::skip_payload();
         return Ran::Done(0);
     }
     let cwd = match env::start_dir() {

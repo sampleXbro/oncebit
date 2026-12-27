@@ -24,6 +24,11 @@ pub fn run(call: &Call) -> Result<Outcome> {
     Ok(Outcome { exit: answer.exit, ..Outcome::ok(data, line.into_iter().collect()) })
 }
 
+/// For a hook that has nothing to say. It still reads its input, or the sender would fail with a broken pipe.
+pub fn skip_payload() {
+    read_payload();
+}
+
 /// The text on stdin, or none when a person is typing there, when it cannot be read or is too long. The
 /// rest of a long text is read too, or the sender would fail with a broken pipe.
 fn read_payload() -> String {
