@@ -55,5 +55,5 @@ pub fn known_rules(project: &Project, failed: Failed) -> Known {
         commit_seen(dedup, &ids);
     }
     let recalled = Recalled { triggered: rules, ..Recalled::default() };
-    Known { covered, text: Some(recall_text(&project.root, "Recalled oncebit lessons for this failure", &recalled)) }
+    Known { covered, text: Some(recall_text("Recalled oncebit lessons for this failure", &recalled)) }
 }

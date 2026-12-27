@@ -1,4 +1,4 @@
-//! What captures, pruning, untriggering and retiring do to a graph, against answers of AgentsMesh.
+//! What captures, pruning, untriggering and retiring do to a graph, against recorded answers.
 mod common;
 
 use common::{Report, TempDir, field, golden, list, removed, text};

@@ -50,7 +50,7 @@ impl Project {
         &self.loaded().1
     }
 
-    /// Recall without the import of an old store: a hook must not delete files.
+    /// Recall in the graph that is loaded already.
     pub fn recall(&self, query: &Query, limit: usize) -> RecallResult {
         let (stamp, GraphLoad::Ok(graph)) = self.loaded() else { return RecallResult::default() };
         let options = RecallOptions { limit: Some(limit), session: self.session(), ..RecallOptions::default() };

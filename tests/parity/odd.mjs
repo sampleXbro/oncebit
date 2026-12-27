@@ -1,8 +1,8 @@
 // Random projects with damaged, hostile or merely unusual files, and calls that touch them. See builds.mjs.
-import { random } from '../golden/export/host.mjs';
+import { random } from './choices.mjs';
 import { CONFIG, GRAPH, graph, hook, lessons } from './steps.mjs';
 
-const LOG = '.agentsmesh/lessons/outcome-log.jsonl';
+const LOG = '.oncebit/outcome-log.jsonl';
 const LOG_LIMIT = 2_000_000;
 const FILES = ['src/cli/main.ts', 'src/index.ts', 'src/a.test.ts', 'docs/guide.md', 'a b/ü.txt', 'K/x.ts', 'packages/app/view.tsx', '../out.ts', 'src\\win.ts'];
 const GLOBS = [

@@ -2,11 +2,8 @@
 use oncebit::lessons::finding::Finding;
 use oncebit::js::{Json, parse_json};
 use oncebit::lessons::graph::{Graph, Lesson, Status, Topic, Trigger, TriggerKind, mutate::mutate_graph, parse_graph};
-use oncebit::lessons::init::hook_scaffold::{HookOutcome, wire_recall_hook};
-use oncebit::lessons::legacy::{Existing, ImportOptions, import_legacy};
 use oncebit::lessons::linear::cache::{Cache, MAX_STATES};
 use oncebit::lessons::validate::validate_graph;
-use oncebit::yaml;
 
 mod common;
 use common::TempDir;
@@ -125,108 +122,4 @@ fn an_id_that_could_not_be_read_again_is_not_saved() {
     let refused = save(301).unwrap_err();
     assert!(refused.message.contains("has more than 300 characters"), "{refused}");
     assert_eq!(dir.read(".oncebit/lessons.json"), before);
-}
-
-const REPLACE: ImportOptions = ImportOptions { existing: Existing::Replace, migrated_at: "2026-01-01", keep_old_store: false };
-
-fn old_topic(topic: &str, file: &str) -> String {
-    format!("  - {{topic: {topic}, file: .agentsmesh/lessons/{file}big.md, summary: S, triggers: {{file_globs: [], command_patterns: [], keywords: [k]}}}}\n")
-}
-
-/// The name of the topic and its file go into every lesson.
-#[test]
-fn an_old_store_with_long_names_is_refused() {
-    let dir = TempDir::new();
-    let try_store = |clusters: &str, text: &str| {
-        dir.write(".agentsmesh/lessons/index.yaml", &format!("version: 1\nclusters:\n{clusters}"));
-        dir.write(".agentsmesh/lessons/big.md", text);
-        import_legacy(&dir.path(), &REPLACE).map(|report| report.imported.lessons).map_err(|refused| refused.message)
-    };
-    let rules = |count: usize| format!("## Rules\n\n{}", (0..count).map(|i| format!("- R{i}.\n")).collect::<String>());
-    let refused = |result: Result<usize, String>| result.is_err_and(|message| message.contains("64 MB") && message.len() < 1000);
-    assert!(refused(try_store(&old_topic(&"t".repeat(50_000), ""), &rules(700))), "topic");
-    assert!(refused(try_store(&old_topic("t", &"./".repeat(20_000)), &rules(1700))), "file");
-    // Without a rule there is no copy, but each topic reads the whole file.
-    assert!(refused(try_store(&old_topic("t", "").repeat(70), &"Prose. ".repeat(150_000))), "prose");
-    let evidence = format!("## Rules\n\n{}", format!("- R. (Evidence {})\n", vec!["L1"; 1000].join(", ")).repeat(3000));
-    assert!(refused(try_store(&old_topic("t", ""), &evidence)), "evidence");
-    assert_eq!(try_store(&old_topic(&"t".repeat(200), &"./".repeat(100)), &rules(100)), Ok(100));
-}
-
-#[test]
-fn an_old_store_with_many_mistakes_lists_the_first_hundred() {
-    let dir = TempDir::new();
-    let index = |count: usize| format!("version: 1\nclusters: [{}]\n", vec!["1"; count].join(", "));
-    let refused = |count: usize| {
-        dir.write(".agentsmesh/lessons/index.yaml", &index(count));
-        parse_json(&import_legacy(&dir.path(), &REPLACE).unwrap_err().message).unwrap()
-    };
-    assert_eq!(refused(100).as_arr().unwrap().len(), 100);
-    let many = refused(5000);
-    let many = many.as_arr().unwrap();
-    assert_eq!((many.len(), many[100].get("message").and_then(Json::as_str)), (101, Some("and 4900 more")));
-}
-
-/// Each rule of the old store gets every trigger of its topic.
-#[test]
-fn an_old_store_with_too_many_copies_is_refused() {
-    let dir = TempDir::new();
-    let store = |rules: usize, words: usize| {
-        let words: Vec<String> = (0..words).map(|i| format!("w{i}")).collect();
-        let index = format!(
-            "version: 1\nclusters:\n  - topic: big\n    file: .agentsmesh/lessons/topics/big.md\n    summary: S\n    triggers:\n      \
-             file_globs: []\n      command_patterns: []\n      keywords: [{}]\n",
-            words.join(", ")
-        );
-        dir.write(".agentsmesh/lessons/index.yaml", &index);
-        let rules: String = (0..rules).map(|i| format!("- Rule {i}.\n")).collect();
-        dir.write(".agentsmesh/lessons/topics/big.md", &format!("## Rules\n\n{rules}"));
-    };
-    for existing in [Existing::Replace, Existing::Merge] {
-        store(1100, 1000);
-        let options = ImportOptions { existing, migrated_at: "2026-01-01", keep_old_store: false };
-        let refused = import_legacy(&dir.path(), &options).unwrap_err();
-        assert!(refused.message.contains("\"big\"") && refused.message.contains("64 MB"), "{refused}");
-        assert!(oncebit::sys::fs::exists(&dir.join(".agentsmesh/lessons/index.yaml")));
-    }
-    // Many topics may name the same file.
-    let long = "word ".repeat(40_000);
-    dir.write(".agentsmesh/lessons/topics/big.md", &format!("## Rules\n\n- {long}"));
-    let cluster = |i: usize| format!(
-        "  - {{topic: t{i}, file: .agentsmesh/lessons/topics/big.md, summary: S, triggers: {{file_globs: [], command_patterns: [], keywords: [k]}}}}\n"
-    );
-    dir.write(".agentsmesh/lessons/index.yaml", &format!("version: 1\nclusters:\n{}", (0..2000).map(cluster).collect::<String>()));
-    let options = ImportOptions { existing: Existing::Replace, migrated_at: "2026-01-01", keep_old_store: false };
-    let refused = import_legacy(&dir.path(), &options).unwrap_err();
-    assert!(refused.message.contains("\"t335\"") && refused.message.contains("64 MB"), "{refused}");
-    store(200, 100);
-    let options = ImportOptions { existing: Existing::Replace, migrated_at: "2026-01-01", keep_old_store: false };
-    assert_eq!(import_legacy(&dir.path(), &options).unwrap().imported.lessons, 200);
-}
-
-/// Each value of the file takes about 60 times its text while it is read.
-#[test]
-fn a_very_large_yaml_file_is_refused() {
-    let text = |length: usize| format!("a: 1 #{}", "x".repeat(length - 6));
-    assert!(yaml::parse(&text(2 << 20)).is_ok());
-    assert_eq!(yaml::parse(&text((2 << 20) + 1)).map(|_| ()), Err("The file is larger than 2 MB".into()));
-}
-
-#[test]
-fn a_file_that_is_too_large_is_named_as_such() {
-    let dir = TempDir::new();
-    let large = format!("a: 1 #{}", "x".repeat(2 << 20));
-    dir.write(".agentsmesh/lessons/index.yaml", &large);
-    assert_eq!(import_legacy(&dir.path(), &REPLACE).unwrap_err().message, ".agentsmesh/lessons/index.yaml is larger than 2 MB. Nothing was changed.");
-    dir.write(".agentsmesh/hooks.yaml", &large);
-    let skipped = wire_recall_hook(&dir.path(), None).unwrap();
-    assert_eq!(skipped, HookOutcome::Skipped { reason: ".agentsmesh/hooks.yaml is larger than 2 MB".into() });
-    assert_eq!(dir.read(".agentsmesh/hooks.yaml"), large);
-}
-
-#[test]
-fn copies_of_yaml_values_count_with_their_size_in_memory() {
-    let copies = |length: usize| yaml::parse(&format!("- &a [{}]\n{}", vec!["1"; length].join(","), "- *a\n".repeat(99)));
-    assert!(copies(1000).is_ok());
-    assert_eq!(copies(20_000).map(|_| ()), Err("The aliases copy too much text".into()));
 }

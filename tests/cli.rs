@@ -128,9 +128,9 @@ fn errors_name_the_file() {
 }
 
 #[test]
-fn agentsmesh_lessons_are_found_from_a_sub_folder_and_without_a_snapshot() {
+fn the_rules_of_a_project_are_found_from_a_sub_folder_and_without_a_snapshot() {
     let dir = Sandbox::new();
-    dir.write(".agentsmesh/lessons/lessons.json", r#"{
+    dir.write(".oncebit/lessons.json", r#"{
         "version": 2, "topics": { "t": { "summary": "T." } },
         "triggers": { "f": { "kind": "file_glob", "pattern": "src/a.rs" }, "g": { "kind": "file_glob", "pattern": "src/**" } },
         "lessons": {
@@ -150,7 +150,7 @@ fn agentsmesh_lessons_are_found_from_a_sub_folder_and_without_a_snapshot() {
     }
     // The strict check still wants a snapshot.
     let error = dir.call_in("src", &["index", "validate", "--project"], 2).1;
-    assert_eq!(error, "oncebit: no snapshot in .oncebit/cache/agentsmesh.idx yet, run the sync adapter\n");
+    assert_eq!(error, "oncebit: no snapshot in .oncebit/cache/project.idx yet, run `sync` of the Node.js library\n");
 }
 
 #[test]
@@ -245,26 +245,12 @@ fn an_unknown_option_does_not_stop_a_hook() {
     assert_eq!(dir.call_in("", &["hook", "--from-a-later-version", "x"], 0), Default::default());
 }
 
-/// AgentsMesh recognizes a recall hook by the words `agentsmesh lessons hook`, so hooks.yaml holds
-/// `oncebit agentsmesh lessons hook`.
-#[test]
-fn the_word_agentsmesh_in_front_changes_nothing() {
-    let dir = Sandbox::new();
-    dir.write(".agentsmesh/lessons/lessons.json", r#"{"version":2,"topics":{"a":{"summary":"About a."}},"triggers":{},"lessons":{}}"#);
-    for args in [&["lessons", "topics", "--json"][..], &["show", "nothing"], &["lessons", "hook", "--help"]] {
-        let code = i32::from(args.contains(&"show"));
-        let long: Vec<&str> = std::iter::once("agentsmesh").chain(args.iter().copied()).collect();
-        assert_eq!(dir.call_in("", &long, code), dir.call_in("", args, code));
-    }
-    assert!(dir.call(&["agentsmesh", "lessons", "topics"], 0).contains("About a."));
-}
-
 /// `oncebit --help | head -1` closes the pipe early.
 #[test]
 fn a_reader_that_is_gone_causes_no_crash() {
     let dir = Sandbox::new();
     dir.call(&["index", "add", "--id", "a", "--rule", "R.", "--evidence", "e", "--file", "a"], 0);
-    dir.write(".agentsmesh/lessons/lessons.json", r#"{"version": 1, "topics": {}, "triggers": {}, "lessons": {}}"#);
+    dir.write(".oncebit/lessons.json", r#"{"version": 1, "topics": {}, "triggers": {}, "lessons": {}}"#);
     for args in [&["--help"][..], &["--version"], &["index", "validate"], &["index", "query", "--file", "a"], &["index", "candidates", "--file", "a"], &["index"], &["query", "--always"], &["topics", "--help"]] {
         let program = || Command::new(env!("CARGO_BIN_EXE_oncebit"));
         let mut reader = program().arg("--version").stdin(Stdio::piped()).stdout(Stdio::null()).spawn().unwrap();

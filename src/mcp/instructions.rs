@@ -1,14 +1,14 @@
 //! What every client is told when it connects: the rules of recall and capture where a project has lessons,
 //! else only what the server can do.
 use crate::lessons::graph::paths::{find_lessons_project_root, find_lessons_root};
-use crate::lessons::graph::place::graph_path;
+use crate::lessons::graph::place;
 
 pub fn instructions(folder: &str) -> String {
-    if let Some(root) = find_lessons_root(folder) {
-        return ACTIVE.replace("GRAPH", graph_path(&root));
+    if find_lessons_root(folder).is_some() {
+        return ACTIVE.replace("GRAPH", place::graph());
     }
     match find_lessons_project_root(folder) {
-        Some(root) => INACTIVE.replace("NEXT", FIRST_LESSON).replace("GRAPH", graph_path(&root)),
+        Some(_) => INACTIVE.replace("NEXT", FIRST_LESSON).replace("GRAPH", place::graph()),
         None => INACTIVE.replace("NEXT", OUTSIDE),
     }
 }

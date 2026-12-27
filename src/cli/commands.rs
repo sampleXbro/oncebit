@@ -22,11 +22,6 @@ impl Command {
 pub const COMMANDS: &[Command] = &[
     command("init", Group::SetUp, "Set up Oncebit in this project and connect your agents", &[
         value('a', "agent", "<name>", "Connect this agent: claude, codex, cursor, gemini, copilot, or none (repeat; default: those the project uses)").many(),
-        hidden("lessons", ""),
-        hidden("yes", ""),
-        hidden("targets", "<csv>"),
-        hidden("all-targets", ""),
-        hidden("global", ""),
     ])
     .example("oncebit init --agent claude --agent codex"),
     command("mcp", Group::SetUp, "Start the MCP server on standard input and output", &[
@@ -81,12 +76,6 @@ pub const COMMANDS: &[Command] = &[
     command("untrigger", Group::TidyUp, "Remove one trigger from a rule", &[])
         .args(&["<rule-id>", "<trigger-id>"]).example("oncebit untrigger build-old-rule t-kw-8bdcf7aa"),
     command("resolve", Group::TidyUp, "Repair a Git conflict in the rules: both sides stay", &[]),
-    command("import", Group::TidyUp, "Bring in an old index.yaml store", &[
-        switch('m', "merge", "Add its rules to those that are here"),
-        switch('f', "force", "Replace the rules that are here"),
-        value('d', "migrated-at", "<date>", "The date of the imported rules (default: today)"),
-    ])
-    .old("import-md").example("oncebit import --merge"),
     command("strip-markers", Group::TidyUp, "Remove old marks from the texts of the rules", &[
         switch('n', "dry-run", "Only tell what would change"),
     ])
@@ -98,7 +87,7 @@ pub const COMMANDS: &[Command] = &[
 ];
 
 const STORE: Opt = value('d', "db", "<file>", "A store of its own (default: lessons.oncebit of this checkout)");
-const PROJECT: Opt = switch('p', "project", "Read the rules and links of this project, change nothing").old(&["agentsmesh"]);
+const PROJECT: Opt = switch('p', "project", "Read the rules and links of this project, change nothing");
 const FILE: Opt = value('f', "file", "<path>", "A file (repeat)").many();
 const SYMBOL: Opt = value('s', "symbol", "<name>", "A function or class in the --file before it").many();
 const CHECK: Opt = value('c', "check", "<id>", "A failed check, such as a test (repeat)").many();

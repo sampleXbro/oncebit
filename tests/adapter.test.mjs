@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import { move } from '../adapters/agentsmesh/cache.mjs';
-import { augment, lessons, project, recall, sync } from '../adapters/agentsmesh/index.mjs';
-import { onPath } from '../adapters/agentsmesh/program.mjs';
+import { move } from '../adapters/node/cache.mjs';
+import { augment, lessons, project, recall, sync } from '../adapters/node/index.mjs';
+import { onPath } from '../adapters/node/program.mjs';
 
 const binary = resolve(process.env.ONCEBIT_BIN ?? 'target/release/oncebit');
 const files = [{ file: 'src/token.ts', symbol: 'classify' }];
@@ -16,12 +16,10 @@ const base = [{ id: 'other', rule: 'Other advice.' }];
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'oncebit-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const lessons = join(root, '.agentsmesh/lessons');
-  mkdirSync(lessons, { recursive: true });
   mkdirSync(join(root, '.oncebit'));
   mkdirSync(join(root, 'src'));
   writeFileSync(join(root, 'src/token.ts'), '');
-  const source = join(lessons, 'lessons.json');
+  const source = join(root, '.oncebit/lessons.json');
   const links = join(root, '.oncebit/links.json');
   const graph = {
     version: 2,
@@ -127,7 +125,7 @@ test('a damaged snapshot is reported, an old or missing one is not', t => {
   assert.equal(recalled().stderr, '');
   writeFileSync(cache, good.replace('Rule a', 'Rule x'));
   const { stdout, stderr } = recalled();
-  assert.equal(stderr, 'oncebit: damaged AgentsMesh index, rerun the sync adapter. The graph and the links are read instead.\n');
+  assert.equal(stderr, 'oncebit: damaged snapshot of the project, run `sync` again. The graph and the links are read instead.\n');
   assert.deepEqual(JSON.parse(stdout).map(row => row.rule), ['Rule a', 'Rule b', 'Rule c']);
   writeFileSync(cache, good);
   graph.lessons.a.rule = 'New';
@@ -157,7 +155,7 @@ test('a link to a retired, missing or always-on lesson is reported and does not 
     'Check a link of lesson "quotes": src/moved.ts does not exist.',
   ];
   assert.deepEqual(sync(root), { active: 2, indexed: 1, partial: 0, linked: 1, deferred: 1, warnings });
-  const run = spawnSync(process.execPath, [resolve('adapters/agentsmesh/sync.mjs'), root], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [resolve('adapters/node/sync.mjs'), root], { encoding: 'utf8' });
   assert.equal(run.status, 0);
   assert.equal(run.stderr, warnings.map(text => `oncebit: ${text}\n`).join(''));
   assert.deepEqual(idsOf(await recall({ binary, root, files: [target] })), ['quotes']);
@@ -296,7 +294,7 @@ test('augment honors host dedup, suppresses repeats and ignores file-only rerank
 
 test('strict import subset and validation errors', t => {
   const { graph } = fixture(t);
-  assert.throws(() => project({ ...graph, version: 3 }), /v2/);
+  assert.throws(() => project({ ...graph, version: 3 }), /version 2/);
   assert.throws(() => project(graph, [{ ...link, file: '../wrong.ts' }]), /relative/);
   assert.throws(() => project(graph, [{ ...link, command: 'ignored' }]), /fields/);
   assert.deepEqual(project(graph, [{ ...link, id: 'unknown' }]).stats.warnings,
@@ -329,7 +327,7 @@ function crowded(t, ids = ['a', 'b', 'c']) {
   writeFileSync(f.source, JSON.stringify(f.graph));
   writeFileSync(f.links, JSON.stringify(ids.map(id => ({ id, ...files[0] }))));
   sync(f.root);
-  return { ...f, cache: join(f.root, '.oncebit/cache/agentsmesh.idx') };
+  return { ...f, cache: join(f.root, '.oncebit/cache/project.idx') };
 }
 
 const idsOf = rows => rows.map(row => row.id);
@@ -410,7 +408,7 @@ test('validate reports whole-record loss, equal-size damage, bad count and old h
     original.slice(0, original.lastIndexOf('lesson\tc\t')),
     original.replace('Rule a', 'Rule x'),
     original.replace(header, header.split(' ').slice(0, -1).join(' ') + ' 4'),
-    original.replace(header, 'agentsmesh-v1 ' + header.split(' ').slice(1, 3).join(' ')),
+    original.replace(header, 'oncebit-project-v0 ' + header.split(' ').slice(1, 3).join(' ')),
   ]) {
     assert.notEqual(bad, original);
     writeFileSync(cache, bad);
@@ -429,7 +427,7 @@ test('validate reports whole-record loss, equal-size damage, bad count and old h
 test('all sync paths reject invalid graphs before publishing and preserve the last valid bytes', t => {
   const { root, graph, source, cache } = crowded(t);
   const good = readFileSync(cache);
-  const run = () => spawnSync(process.execPath, [resolve('adapters/agentsmesh/sync.mjs'), root],
+  const run = () => spawnSync(process.execPath, [resolve('adapters/node/sync.mjs'), root],
     { encoding: 'utf8' });
   assert.equal(run().status, 0);
   assert.throws(() => sync(root, () => { throw new Error('Rejected by host'); }), /Rejected by host/);
@@ -471,12 +469,12 @@ test('lessons commands answer Node.js callers with data, and refusals keep code 
   await assert.rejects(lessons(['topics'], { binary: join(root, 'absent'), root }), /cannot start .*absent/);
 });
 
-test('the 0.1.1 cache format remains readable and byte-stable', async t => {
+test('the snapshot stays readable and has the same bytes', async t => {
   const { root, links } = fixture(t);
   writeFileSync(links, JSON.stringify([link, { id: 'quotes', file: 'tests/path.ts' }]));
-  // Captured with the 0.1.1 writer. Compare UTF-8 bytes including the final LF.
+  // Written down by hand, so that a change of the format is seen.
   const snapshot = [
-    'agentsmesh-v2 0821ce2ec41c8841 988eb9d5dee8099c 166 01904973b6bf0e6d 1',
+    'oncebit-project-v1 0821ce2ec41c8841 988eb9d5dee8099c 166 01904973b6bf0e6d 1',
     'oncebit-v1',
     'lesson\tquotes\tKeep "ä" intact. Пример 🚀',
     'evidence\tpr-5',
@@ -487,7 +485,7 @@ test('the 0.1.1 cache format remains readable and byte-stable', async t => {
     '',
   ].join('\n');
   const folder = join(root, '.oncebit/cache');
-  const cache = join(folder, 'agentsmesh.idx');
+  const cache = join(folder, 'project.idx');
   mkdirSync(folder);
   writeFileSync(cache, snapshot);
   const hits = await recall({ binary, root, files });

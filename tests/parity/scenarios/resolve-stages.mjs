@@ -10,7 +10,7 @@ const show = (command, lessonIds) => sh(`${command} && git status --short && cat
 const again = (style = 'merge') => sh(`git checkout -q --conflict=${style} -- ${GRAPH} && git status --short`, exits(0, 'UU'));
 const change = (command, graph) => sh(command, exits(0), { files: { [GRAPH]: graph } });
 const done = (command) => sh(`git add ${GRAPH} && GIT_EDITOR=true ${command} && git status --short`);
-const fresh = { files: { '.git': null, '.agentsmesh': null } };
+const fresh = { files: { '.git': null, '.oncebit': null } };
 
 const sides = three({
   both: ['x f-a', 'x f-a', ['x f-a', { evidence: ['t1'] }]], left: [null, 'x f-a k-left', null], right: [null, null, 'x f-a k-right'], 'right-2': [null, null, 'x f-b'],
@@ -31,7 +31,7 @@ export default [
       ...both('resolve').map((step) => ({ ...step, expect: exits(0) })),
       again(), { ...lessons('resolve', '--json'), expect: exits(0, '"source":"index"', '"nextStep":"merge"') },
       lessons('add', 'Written while merging.', '--topic', 'x', '--file', 'a/**'), resolve('it holds all 5 lessons'),
-      { edit: 'project/.agentsmesh/lessons', change: (graph) => graph.replace('Written while', 'Written \\ud83d while'), ...resolve('it holds all 5 lessons') },
+      { edit: 'project/.oncebit', change: (graph) => graph.replace('Written while', 'Written \\ud83d while'), ...resolve('it holds all 5 lessons') },
       { files: { [GRAPH]: ours } }, resolve('from the git merge stages'), { files: { [GRAPH]: null } }, resolve('from the git merge stages'),
       show(`git add ${GRAPH} && git commit -qm merged`, 'both left right right-2'),
       ...both('resolve').map((step) => ({ ...step, expect: exits(1, 'Nothing to resolve') })),

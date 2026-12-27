@@ -1,4 +1,4 @@
-//! The findings of the validator against answers of AgentsMesh.
+//! The findings of the validator against recorded answers.
 mod common;
 
 use common::{Report, golden, removed, text};

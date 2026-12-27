@@ -1,5 +1,5 @@
 //! Checks a value against the JSON Schema of a tool or a message. The problems have the order and the words
-//! of the validator that AgentsMesh uses (zod); fields that no client ever sees are left out.
+//! of zod, the validator of the MCP library; fields that no client ever sees are left out.
 use crate::js::{Json, Map, number::num};
 
 /// The largest whole number that JavaScript keeps exactly.

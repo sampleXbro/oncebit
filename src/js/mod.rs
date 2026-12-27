@@ -1,6 +1,5 @@
-//! JavaScript-compatible primitives. AgentsMesh files, ids and messages come from a
-//! JavaScript program, so sharing them byte for byte needs its key order, number format,
-//! text units and error texts. Everything here is pure.
+//! JavaScript-compatible primitives. Tools in JavaScript read and write the same files, so those keep its key order, number
+//! format, text units and error texts. Everything here is pure.
 pub mod date;
 mod json_error;
 pub mod map;

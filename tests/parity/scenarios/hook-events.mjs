@@ -13,10 +13,10 @@ const seed = {
   }),
 };
 const src = { file_path: 'src/a.ts' };
-const seen = { sh: 'ls ../tmp/agentsmesh-lessons-seen' };
+const seen = { sh: 'ls ../tmp/oncebit-seen' };
 const TASK = 'Write a migration for the orders table';
 const query = (options) => lessons('query', '--file', 'src/a.ts', '--session', 'auto', options);
-const env = { env: { AGENTSMESH_SESSION_ID: 'env id' } };
+const env = { env: { ONCEBIT_SESSION_ID: 'env id' } };
 const helper = { agent_id: 'helper' };
 
 export default [
@@ -71,9 +71,9 @@ export default [
     steps: [
       gives(edit('src/a.ts'), ['tree']), gives(edit('src/a.ts', helper), ['tree']), gives(edit('src/a.ts', { session_id: undefined }), ['tree']),
       says(query({}), 'Keep modules small.'), says(query(env), 'Keep modules small.'),
-      says(seen, 's1__', 's1_agent-helper__', 'auto-<today>__', 'env_id__', 'hook-notices-auto-<today>__'),
+      says(seen, 's1__', 's1_agent-helper__', 'auto-<today>__', 'env_id__'),
       silent(start('resume', {}, env)), says(seen, 's1__', 'env_id__'), silent(start('compact', {}, env)),
-      lacks(says(seen, 's1_agent-helper__', 'hook-notices-auto-<today>__'), 's1__', 'env_id__', '\nauto-<today>__'),
+      lacks(says(seen, 's1_agent-helper__'), 's1__', 'env_id__', '\nauto-<today>__'),
       says(query({}), 'Keep modules small.'), silent(edit('src/a.ts', helper)),
       silent(start('clear', helper)), gives(edit('src/a.ts', helper), ['tree']),
     ],

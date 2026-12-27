@@ -1,4 +1,4 @@
-//! Log rows, statistics, settings and session pauses against answers of AgentsMesh.
+//! Log rows, statistics, settings and session pauses against recorded answers.
 mod common;
 
 use common::{Report, TempDir, field, golden, list, text};
@@ -90,7 +90,7 @@ fn settings_are_read_with_the_same_limits_and_warnings() {
         let dir = TempDir::new();
         let content = field(case, "text");
         if let Some(content) = content {
-            dir.write(".agentsmesh/lessons/config.json", content);
+            dir.write(".oncebit/config.json", content);
         }
         let root = dir.path();
         let got = load_recall_config(&root);

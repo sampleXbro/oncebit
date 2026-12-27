@@ -16,7 +16,7 @@ const OPTIONS = {
   prune: [['--apply', '-a'], ['--cap', '-c']],
   'strip-markers': [['--dry-run', '-n']],
 };
-const COMMANDS = [['list', 'journal'], ['import', 'import-md']];
+const COMMANDS = [['list', 'journal']];
 
 /** The same step, each name picked by `pick` from all that mean the same. */
 export function spelled(step, pick) {

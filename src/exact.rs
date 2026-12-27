@@ -1,5 +1,5 @@
 //! The commands behind `oncebit index`: they read and write the exact index.
-use crate::{Result, agentsmesh, output, storage};
+use crate::{Result, output, project_index, storage};
 use oncebit::cli::{flags::{is_on, string}, parse::Parsed};
 use oncebit::sys::console::write_out;
 use oncebit::{Lesson, Query};
@@ -48,8 +48,8 @@ pub(super) fn run(command: &str, parsed: &Parsed) -> Result<()> {
         return Err(NO_STORE.into());
     }
     let index = match (project, command) {
-        (true, "index validate") => agentsmesh::validate()?,
-        (true, _) => agentsmesh::load()?,
+        (true, "index validate") => project_index::validate()?,
+        (true, _) => project_index::load()?,
         (false, _) => storage::load(&path)?,
     };
     if command == "index validate" {

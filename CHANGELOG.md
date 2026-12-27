@@ -13,10 +13,10 @@ The first public version. Versions 0.1.0 to 0.1.2 were private prototypes with t
 - **`oncebit init` connects your agents.** It finds Claude Code, Codex, Cursor, Gemini CLI and GitHub Copilot in the project, or takes `--agent`. It writes the hooks, the manual for the agent and a short block into its instructions. Your own text and hooks stay, and a file that it cannot change without a loss is left alone.
 - **Agent hooks.** `oncebit hook` answers the events of these five agents.
 - **The known rule after a failure.** When a command or an edit fails, the hook first shows the rules that name this error, then it asks for a new one.
-- **MCP server** with five tools: query, add, topics, show and deprecate. The ones that only read say so. `oncebit mcp --root PATH` serves a project from any folder.
+- **MCP server** with five tools: query, add, topics, show and deprecate. The ones that only read say so. `oncebit mcp --root PATH` serves a project from any folder. An error text hides where your folders lie, also when a name holds a space.
 - **One folder,** `.oncebit/`. The rules in it are part of your repository, and logs stay out of Git.
 - **Git merges.** Rules from two branches are joined without a conflict. On a computer without Oncebit, Git makes a normal merge.
-- **Works with AgentsMesh.** A project of AgentsMesh keeps its rules in `.agentsmesh/lessons/`, and both programs can work there at the same time. Every command and option of `agentsmesh lessons` works behind `oncebit` too.
+- **Works alone.** Oncebit needs no other program and no account.
 - **Help with old rules.** `oncebit validate` names the new path of a file that Git shows as renamed, and it checks the links of the exact index without Node.js.
 - **Packages for npm, pnpm and Yarn** with the program for macOS, Linux and Windows on Intel and ARM processors. The package is a Node.js module too: `lessons()` runs any command and returns its data.
 - **Ready programs** with a Homebrew formula, install scripts, a Scoop manifest, checksums and a proof of their origin.
@@ -39,9 +39,10 @@ The first public version. Versions 0.1.0 to 0.1.2 were private prototypes with t
 ### Removed
 
 - The built program and the list of checksums in the repository. Both belong to the release now. `scripts/package.sh` builds them.
+- **The tie to one host program.** The exact index of a project reads `.oncebit/lessons.json` only. The option is `--project`, the folder with the Node.js files is `adapters/node`, and the snapshot is `.oncebit/cache/project.idx`.
 
 ### Upgrade from 0.1.2
 
-Replace the program and the whole adapter folder together. Rust imports, commands, stores, the snapshot format and the Node.js entry point stay compatible. Nothing writes to the rules of AgentsMesh until you use `oncebit add` or another command that changes rules.
+Replace the program and the whole adapter folder together. Rust imports, commands and the standalone stores stay compatible. The option for the rules of a project is now `--project`. Put your `lessons.json` into `.oncebit/`, import the Node.js functions from the package `oncebit` or from `adapters/node/index.mjs`, and run `sync` again.
 
 [0.5.0]: https://github.com/sampleXbro/oncebit/releases/tag/v0.5.0

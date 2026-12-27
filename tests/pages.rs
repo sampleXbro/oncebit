@@ -69,8 +69,7 @@ fn fault(line: &str) -> Option<String> {
         return (!words.iter().all(|word| word.starts_with('-'))).then(|| "no such command".to_string());
     };
     let parsed = parse(&words);
-    // AgentsMesh finds its hook by these words.
-    if parsed.is_old && words != ["agentsmesh", "lessons", "hook"] {
+    if parsed.is_old {
         return Some("the word `lessons` is not needed".to_string());
     }
     let is_shown = |name: &str| command.option(name).is_some_and(|opt| opt.is_shown() && opt.long == name);
@@ -101,7 +100,7 @@ fn the_check_finds_what_it_should() {
     for wrong in ["lessons query --file a", "add \"x\" --topic t --trigger-file a", "init --lessons", "query --top 5", "quer", "list everything", "query --file"] {
         assert!(fault(wrong).is_some(), "{wrong}");
     }
-    for right in ["query --cmd \"git commit -m wip\" # a note", "add \"--force is wrong\" -t cli -f src/a.ts", "--help", "mcp && echo", "agentsmesh lessons hook"] {
+    for right in ["query --cmd \"git commit -m wip\" # a note", "add \"--force is wrong\" -t cli -f src/a.ts", "--help", "mcp && echo"] {
         assert_eq!(fault(right), None, "{right}");
     }
 }

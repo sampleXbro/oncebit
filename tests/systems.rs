@@ -83,7 +83,7 @@ fn colours_go_only_to_a_terminal_that_shows_them() {
 
 #[test]
 fn a_read_only_graph_comes_with_the_command_of_the_system() {
-    assert_eq!(unlock_command(".agentsmesh/lessons/lessons.json", true), r"attrib -r .agentsmesh\lessons\lessons.json");
+    assert_eq!(unlock_command(".oncebit/lessons.json", true), r"attrib -r .oncebit\lessons.json");
     assert_eq!(unlock_command(".oncebit/lessons.json", false), "chmod u+w .oncebit/lessons.json");
 }
 

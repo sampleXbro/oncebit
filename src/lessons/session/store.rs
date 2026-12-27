@@ -1,5 +1,5 @@
-//! The file that remembers which lessons a session was shown. It lives in the temp folder and
-//! AgentsMesh uses the same one. It only saves tokens, so no failure here ever reaches recall.
+//! The file that remembers which lessons a session was shown. It lives in the temp folder. It
+//! only saves tokens, so no failure here ever reaches recall.
 //!
 //! Two forms: a list of ids, and `{"v":2,"lastAt":ms,"seen":{id: ms}}` for a session whose
 //! entries expire.
@@ -11,7 +11,7 @@ use std::collections::HashSet;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-const SEEN_DIR: &str = "agentsmesh-lessons-seen";
+const SEEN_DIR: &str = "oncebit-seen";
 /// How long a write waits for another recall before it goes on without the lock.
 const LOCK_WAIT: Duration = Duration::from_secs(2);
 /// An older lock was left by a crash.

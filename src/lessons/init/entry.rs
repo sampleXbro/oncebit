@@ -1,15 +1,12 @@
 //! One entry in the hooks of an agent: whether it starts Oncebit, and how it comes up to date.
-use super::agents::Agent;
 use crate::js::text::trim;
 use crate::js::{Json, Map, Regex};
 use std::sync::LazyLock;
 
 /// A command that starts the hook, by its name or its path: `oncebit hook`, or an older form of it.
 static OURS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"^(.*[/\\\s"'])?oncebit(\.exe|\.cmd)?["']?\s+((agentsmesh\s+)?lessons\s+)?hook(\s*[;&|<>].*|\s+\d[<>].*|\s*)$"#, "")
+    Regex::new(r#"^(.*[/\\\s"'])?oncebit(\.exe|\.cmd)?["']?\s+(lessons\s+)?hook(\s*[;&|<>].*|\s+\d[<>].*|\s*)$"#, "")
 });
-/// The one of AgentsMesh. Both would show the same rules.
-static OF_AGENTSMESH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(npx\s+(-\S+\s+)*)?agentsmesh\s+lessons\s+hook$", ""));
 static PROGRAM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.*[/\\])?oncebit(\.exe|\.cmd)?$", ""));
 /// A line that starts nothing else.
 static ONLY_OURS: LazyLock<Regex> = LazyLock::new(|| {
@@ -19,22 +16,17 @@ static ONLY_OURS: LazyLock<Regex> = LazyLock::new(|| {
 /// The fields with a line for a shell.
 const LINES: [&str; 3] = ["command", "bash", "powershell"];
 
-/// Brings an entry up to date when it starts our hook, or the one of AgentsMesh, and tells whether it did. The program
-/// stays where the user has it: only the words behind it change.
-pub(super) fn refresh(entry: &mut Map<Json>, agent: &Agent, apart: bool) -> bool {
+/// Brings an entry up to date when it starts our hook, and tells whether it did. The program stays where the user has it:
+/// only the words behind it change.
+pub(super) fn refresh(entry: &mut Map<Json>) -> bool {
     let lines = LINES.map(|field| entry.get(field).and_then(Json::as_str).map(|line| trim(line).to_string()));
     if entry.get("args").is_some_and(|args| args.as_arr().is_some()) && lines[0].as_deref().is_some_and(|program| PROGRAM.is_match(program)) {
         let words: Vec<&str> = entry.get("args").and_then(Json::as_arr).into_iter().flatten().filter_map(Json::as_str).collect();
         match words[..] {
             ["hook"] => {}
-            ["lessons", "hook"] | ["agentsmesh", "lessons", "hook"] => drop(entry.insert("args", Json::strings(["hook"]))),
+            ["lessons", "hook"] => drop(entry.insert("args", Json::strings(["hook"]))),
             _ => return false,
         }
-        return true;
-    }
-    if lines.iter().flatten().any(|line| OF_AGENTSMESH.is_match(line)) {
-        ["args", "bash", "powershell"].iter().for_each(|field| drop(entry.remove(field)));
-        agent.command(apart).into_iter().for_each(|(field, value)| drop(entry.insert(field, value)));
         return true;
     }
     let mut is_ours = false;

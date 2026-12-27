@@ -42,12 +42,12 @@ fn a_file_that_another_program_has_open_is_read_and_replaced_a_moment_later() {
         return;
     }
     let dir = TempDir::new();
-    let path = dir.write(".agentsmesh/lessons/lessons.json", GRAPH);
+    let path = dir.write(".oncebit/lessons.json", GRAPH);
     let graph = while_held(&path, || load_graph(&dir.path())).unwrap();
     assert!(while_held(&path, || fs::is_writable(&path)), "busy is not read-only");
     while_held(&path, || save_graph(&dir.path(), &graph)).unwrap();
     assert_eq!(load_graph(&dir.path()), Ok(graph));
-    assert_eq!(fs::list_dir(&dir.join(".agentsmesh/lessons")).unwrap(), ["lessons.json"]);
+    assert_eq!(fs::list_dir(&dir.join(".oncebit")).unwrap(), ["lessons.json"]);
 }
 
 /// Windows PowerShell 5.1 reads the output of programs in the code page of the console.
@@ -57,7 +57,7 @@ fn the_hook_answers_through_powershell_without_a_wrong_letter() {
         return;
     }
     let dir = TempDir::new();
-    dir.write(".agentsmesh/lessons/lessons.json", GRAPH);
+    dir.write(".oncebit/lessons.json", GRAPH);
     dir.write("tmp/keep", "");
     let payload = r#"{"hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"src\\a.ts"}}"#;
     let mut hook = powershell("$answer = & $env:PROGRAM lessons hook; $answer; exit $LASTEXITCODE")

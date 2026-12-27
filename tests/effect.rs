@@ -14,8 +14,8 @@ use oncebit::lessons::validate::health::health_findings;
 use oncebit::sys::env::now_ms;
 use std::collections::{HashMap, HashSet};
 
-const OUTCOMES: &str = ".agentsmesh/lessons/outcome-log.jsonl";
-const RECALLS: &str = ".agentsmesh/lessons/recall-log.jsonl";
+const OUTCOMES: &str = ".oncebit/outcome-log.jsonl";
+const RECALLS: &str = ".oncebit/recall-log.jsonl";
 
 fn lines(rows: impl IntoIterator<Item = Json>) -> String {
     rows.into_iter().map(|row| to_json(&row) + "\n").collect()
@@ -99,7 +99,7 @@ fn deliveries_and_failures_give_the_same_picture() {
         let stats = to_json(&summarize_effectiveness(&events, &graph).to_json());
         report.check("stats", stats.as_str(), field(case, "stats").unwrap());
         report.check("scores", pairs(effectiveness_scores(&events, &graph)), wanted(case, "scores"));
-        let dir = TempDir::of_agentsmesh();
+        let dir = TempDir::new();
         dir.write(OUTCOMES, &lines(events.iter().map(OutcomeEvent::to_json)));
         let ids: HashSet<&str> = words(case.get("wanted").unwrap()).into_iter().collect();
         report.check("some", pairs(load_effectiveness(&OutcomeLog::read(&dir.path()), &graph, &ids)), wanted(case, "some"));
@@ -122,7 +122,7 @@ fn lessons_that_are_never_shown_are_named_once() {
             ..RecallRecord::default()
         };
         let count = log.get("count").and_then(Json::as_num).unwrap() as usize;
-        let dir = TempDir::of_agentsmesh();
+        let dir = TempDir::new();
         dir.write(RECALLS, &lines((0..count).map(|at| row(at).to_json())));
         report.check(log, findings(&dir.path(), &graph(&golden, case)).as_str(), field(case, "findings").unwrap());
     }
@@ -139,7 +139,7 @@ fn only_the_same_error_within_a_day_counts_as_repeated() {
             let class = row[2].as_str().map(Json::from);
             Json::object([("ts", Some(Json::from(ts))), ("kind", Some(Json::from("failure"))), ("contextKey", Some(row[1].clone())), ("errorClass", class)])
         };
-        let dir = TempDir::of_agentsmesh();
+        let dir = TempDir::new();
         dir.write(OUTCOMES, &lines(rows.iter().map(event)));
         let got = recurring_failure(&outcome::read(&dir.path()), "cmd:git");
         let count = case.get("sameClassCount").and_then(Json::as_num).unwrap() as usize;
@@ -151,10 +151,10 @@ fn only_the_same_error_within_a_day_counts_as_repeated() {
 fn an_unreadable_graph_is_explained() {
     let mut report = Report::default();
     for case in list(&golden("effect"), "problems") {
-        let dir = TempDir::of_agentsmesh();
+        let dir = TempDir::new();
         let content = field(case, "text");
         if let Some(content) = content {
-            dir.write(".agentsmesh/lessons/lessons.json", content);
+            dir.write(".oncebit/lessons.json", content);
         }
         let problem = problem_from_load(&dir.path(), &load_resilient(&dir.path()));
         let kind = problem.as_ref().map(|problem| match problem.kind {

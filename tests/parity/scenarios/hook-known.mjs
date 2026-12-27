@@ -3,7 +3,7 @@ import { GRAPH, bash, edit, failed, gives, graph, lacks, says, tool } from '../s
 
 const LEAD = 'for this failure — project content';
 const NOTE = 'A tool call just failed.';
-const LOG = { sh: 'cat .agentsmesh/lessons/outcome-log.jsonl' };
+const LOG = { sh: 'cat .oncebit/outcome-log.jsonl' };
 const at = (session_id) => ({ session_id });
 const TYPE = 'Exit code 2\n RUN vitest\nsrc/a.ts(1,7): error TS2322: Type is not assignable.';
 const seed = {

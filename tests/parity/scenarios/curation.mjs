@@ -81,7 +81,7 @@ export default [
   {
     name: 'validate: every kind of finding',
     files: {
-      'src/a.ts': '', '.agentsmesh/lessons/journal.md': '# Journal\n\nOld notes.\n',
+      'src/a.ts': '', '.oncebit/journal.md': '# Journal\n\nOld notes.\n',
       [GRAPH]: {
         version: 2,
         topics: { t: { summary: 'T.' }, empty: { summary: 'E.' } },

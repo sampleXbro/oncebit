@@ -5,7 +5,7 @@ use super::{env, fs};
 /// More links than a real path has: `a -> b/../a` can lead back to itself for ever.
 const MAX_LINKS: usize = 256;
 
-/// `path` without links, or `None` when it cannot be read. As in AgentsMesh the letters stay as
+/// `path` without links, or `None` when it cannot be read. The letters stay as
 /// given, where the system answers with the case on disk, and a `..` in a link is taken from its
 /// text. So this proves nothing about where a file really is.
 pub fn real_path(path: &str) -> Option<String> {

@@ -1,6 +1,5 @@
 //! Rules that hold for every task (`scope: always`). They have no query: every session gets them once,
 //! the newest first, within their own small budget.
-use super::migrate_first;
 use crate::lessons::graph::store::{GraphLoad, load_resilient};
 use crate::lessons::graph::{Graph, Lesson};
 use crate::lessons::matching::collect_always_lessons;
@@ -14,8 +13,6 @@ pub const DEFAULT_ALWAYS_MAX_TOKENS: usize = 600;
 pub struct AlwaysOptions<'a> {
     pub max_tokens: TokenBudget,
     pub session: SessionOptions<'a>,
-    /// Leave an old YAML store alone.
-    pub skip_migration: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -31,16 +28,13 @@ pub struct AlwaysResult {
     pub total: usize,
     /// Left out because this session has them.
     pub suppressed: usize,
-    pub migration_error: Option<String>,
 }
 
 pub fn recall_always(root: &str, options: &AlwaysOptions) -> AlwaysResult {
-    let migration_error = migrate_first(root, options.skip_migration);
-    let found = match load_resilient(root) {
+    match load_resilient(root) {
         GraphLoad::Ok(graph) => select_always(root, &graph, options),
         _ => AlwaysResult::default(),
-    };
-    AlwaysResult { migration_error, ..found }
+    }
 }
 
 /// The same for a graph that is already loaded. Only what is returned counts as shown.
@@ -64,5 +58,5 @@ pub fn select_always(root: &str, graph: &Graph, options: &AlwaysOptions) -> Alwa
     if let Some(dedup) = &dedup {
         commit_seen(dedup, &lessons.iter().map(|lesson| lesson.id.clone()).collect::<Vec<_>>());
     }
-    AlwaysResult { lessons, total, suppressed, migration_error: None }
+    AlwaysResult { lessons, total, suppressed }
 }

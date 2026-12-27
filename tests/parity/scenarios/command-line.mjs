@@ -2,7 +2,7 @@
 import { GRAPH, cli, graph, has, lessons } from '../steps.mjs';
 
 const seed = { [GRAPH]: graph({ one: ['First rule.', 'alpha', { files: ['src/a.ts'], keywords: ['first'] }] }) };
-const names = ['query', 'add', 'topics', 'show', 'deprecate', 'merge', 'untrigger', 'strip-markers', 'journal', 'validate', 'resolve', 'stats', 'prune', 'import-md'];
+const names = ['query', 'add', 'topics', 'show', 'deprecate', 'merge', 'untrigger', 'strip-markers', 'journal', 'validate', 'resolve', 'stats', 'prune'];
 
 /** A command on a terminal that stays open for a while. A program that waits for input ends after it. */
 const typed = (args, env = {}) => {
@@ -30,7 +30,7 @@ export default [
       lessons('topics', '--nope'), lessons('topics', '--nope', '--json'), lessons('topics', 'extra', 'words'), lessons('show', 'alpha', '--', '--json'), lessons('show', '--', 'alpha'), lessons('validate', '-x'),
       lessons('add', 'unquoted', 'words', 'here', '--topic', 'alpha'), lessons('add', 'Rule.', '--topic', 'alpha', '--topic', 'beta'), lessons('add', 'Rule.', '--trigger-flie', 'x', '--topic', 'alpha'),
       lessons('add', 'Rule.', '--topic', '--keyword', 'x'), lessons('add', 'Rule.', '--topic', 'alpha', '--keyword='), lessons('prune', '--apply', 'yes'), lessons('prune', '--apply=false'), lessons('stats', '--json', '--json'),
-      lessons('strip-markers', '--dry-run', '--dry-run'), lessons('import-md', '--migrated-at', 'yesterday'), lessons('deprecate', 'one', '--superseded-by'), lessons('query', '--always', 'x'),
+      lessons('strip-markers', '--dry-run', '--dry-run'), lessons('deprecate', 'one', '--superseded-by'), lessons('query', '--always', 'x'),
     ],
   },
   {
@@ -47,7 +47,7 @@ export default [
   {
     name: 'a current folder that is gone',
     files: seed,
-    steps: [['lessons topics', 'lessons topics --json', 'lessons topics --help', 'lessons hook', 'lessons add x', 'init --lessons', 'mcp', 'mcp --json']
+    steps: [['lessons topics', 'lessons topics --json', 'lessons topics --help', 'lessons hook', 'lessons add x', 'init', 'mcp', 'mcp --json']
       .map((args) => ({ sh: `mkdir gone && cd gone && rmdir ../gone && $PROGRAM ${args} < /dev/null`, expect: has(args.includes('help') ? 'Options for every command' : 'uv_cwd') }))].flat(),
   },
   {

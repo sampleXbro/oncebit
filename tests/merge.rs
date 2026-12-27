@@ -1,4 +1,4 @@
-//! Merges of the graph with real Git repositories, and their texts and states against AgentsMesh.
+//! Merges of the graph with real Git repositories, and their texts and states against recorded answers.
 mod common;
 mod repo;
 

@@ -32,8 +32,6 @@ pub mod lessons;
 pub mod mcp;
 #[doc(hidden)]
 pub mod sys;
-#[doc(hidden)]
-pub mod yaml;
 
 pub use index::{Index, Match, Reason};
 pub use model::{Error, Lesson, Query};

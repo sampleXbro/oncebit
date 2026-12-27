@@ -1,5 +1,5 @@
 //! Real merges of the graph in Git repositories, with our merge driver and without it. The result must be the
-//! union that AgentsMesh makes of the same three files.
+//! recorded union of the same three files.
 mod common;
 mod repo;
 
@@ -7,7 +7,8 @@ use common::{TempDir, field, golden, list, run, text};
 use oncebit::cli::outcome::{Line, Outcome};
 use oncebit::js::Json;
 use oncebit::lessons::git::operation::{GitOperation, git_operation};
-use repo::{ATTRIBUTE, GRAPH, Repo};
+use oncebit::lessons::union::driver::{ATTRIBUTE, ATTRIBUTES_FILE};
+use repo::{GRAPH, Repo};
 use std::process::Command;
 use std::sync::LazyLock;
 
@@ -21,7 +22,7 @@ const CASES: [&str; 12] = [
     "each retires for the other",
 ];
 
-/// The common ancestor, our side and the other side, and what the merge driver of AgentsMesh made of them.
+/// The common ancestor, our side and the other side, and what the merge driver makes of them.
 struct Case {
     sides: [String; 3],
     clean: bool,
@@ -52,7 +53,7 @@ fn branches(sides: &[String; 3], folder: &str) -> Repo {
         repo.commit(name);
     };
     let [base, ours, theirs] = sides;
-    repo.dir.write(&format!("{folder}.gitattributes"), &format!("{ATTRIBUTE}\n"));
+    repo.dir.write(&format!("{folder}{ATTRIBUTES_FILE}"), &format!("{ATTRIBUTE}\n"));
     commit("base", base);
     repo.git(&["checkout", "-q", "-b", "feature"]);
     commit("theirs", theirs);
@@ -62,7 +63,7 @@ fn branches(sides: &[String; 3], folder: &str) -> Repo {
 }
 
 fn set_driver(repo: &Repo, program: &str) {
-    repo.git(&["config", "merge.agentsmesh-lessons.driver", &format!("'{program}' lessons merge-driver %O %A %B")]);
+    repo.git(&["config", "merge.oncebit.driver", &format!("'{program}' lessons merge-driver %O %A %B")]);
 }
 
 fn resolve(root: &str) -> Outcome {
@@ -72,7 +73,7 @@ fn resolve(root: &str) -> Outcome {
 /// The last line of a good result: what to do now.
 fn next_step(outcome: &Outcome) -> &str {
     match outcome.lines.last() {
-        Some(Line::Info(line)) => line.trim_start().strip_prefix("Next: git add .agentsmesh/lessons/lessons.json").unwrap(),
+        Some(Line::Info(line)) => line.trim_start().strip_prefix("Next: git add .oncebit/lessons.json").unwrap(),
         _ => panic!("{outcome:?}"),
     }
 }
@@ -241,7 +242,7 @@ fn a_side_that_cannot_be_read_stays_in_the_file_until_it_is_corrected() {
     set_driver(&repo, PROGRAM);
     let merged = repo.try_git(&["merge", "--no-edit", "feature"]);
     assert!(!merged.ok());
-    assert!(merged.stderr.contains("✗ oncebit merge-driver: .agentsmesh/lessons/lessons.json on the incoming branch"), "{merged:?}");
+    assert!(merged.stderr.contains("✗ oncebit merge-driver: .oncebit/lessons.json on the incoming branch"), "{merged:?}");
     assert_eq!(repo.dir.read(GRAPH), file);
 
     let refused = resolve(&repo.root());
@@ -287,7 +288,7 @@ fn the_driver_talks_on_stderr_only() {
     assert_eq!(String::from_utf8(nothing.stderr).unwrap(), "✗ oncebit merge-driver: expected base, ours and theirs paths.\n");
 }
 
-/// AgentsMesh keeps half of a Unicode pair. Our texts cannot hold it, so no union may write the graph.
+/// A program in JavaScript can write half of a Unicode pair. Our texts cannot hold it, so no union may write the graph.
 #[test]
 fn half_of_a_unicode_pair_is_never_saved_as_something_else() {
     let merge = case("both add");

@@ -1,5 +1,5 @@
 //! Tells whether a process still runs and when it started. The start goes into a lock and is
-//! compared as text, so it must read the same here and in AgentsMesh.
+//! compared as text, so every version must read it the same way.
 use crate::js::text::trim;
 use crate::sys::{command, env, fs};
 use std::process::Command;

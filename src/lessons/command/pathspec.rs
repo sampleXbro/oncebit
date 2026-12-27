@@ -1,5 +1,5 @@
 //! Whether a path given to `git add` can reach the graph file.
-use crate::lessons::graph::place::Place;
+use crate::lessons::graph::place;
 use crate::sys::path::{is_inside, normalize, relative, resolve, to_slash};
 
 /// Errs towards yes: a wrong yes costs one call of git, a wrong no loses a warning.
@@ -12,8 +12,7 @@ pub(super) fn may_reach_graph(pathspec: &str, start: &str, graph_file: &str) -> 
         return true;
     }
     // The command may have changed folder first, so a part of the path below the project counts too.
-    let place = if to_slash(graph_file).ends_with(Place::AgentsMesh.graph()) { Place::AgentsMesh } else { Place::Own };
-    let graph = place.graph();
+    let graph = place::graph();
     let path = normalize(&word);
     let path = path.trim_end_matches('/');
     if is_inside(graph, path) || is_tail(graph, path) || is_tail(path, graph) {
@@ -39,7 +38,7 @@ fn is_tail(path: &str, tail: &str) -> bool {
     path.strip_suffix(tail).is_some_and(|head| head.is_empty() || head.ends_with('/'))
 }
 
-/// Ranges of UTF-16 units: as in AgentsMesh, `?` takes half of a character above U+FFFF.
+/// Ranges of UTF-16 units: `?` takes half of a character above U+FFFF.
 type Units = Vec<(u16, u16)>;
 
 enum Step {
@@ -74,9 +73,9 @@ fn parse_wildcard(pathspec: &str) -> Option<Vec<Step>> {
     Some(steps)
 }
 
-/// The inside of `[…]`. AgentsMesh knows no negation, so `!` and `^` stand for themselves.
+/// The inside of `[…]`. There is no negation: `!` and `^` stand for themselves.
 fn parse_set(set: &str) -> Option<Units> {
-    // It also reads `*` in a set as `.` or `*`, and `?` as `.`.
+    // A `*` in a set stands for `.` or `*`, and `?` for `.`.
     let units: Vec<u16> = set.replace('*', ".*").replace('?', ".").encode_utf16().collect();
     let mut ranges = Units::new();
     let mut rest = units.as_slice();

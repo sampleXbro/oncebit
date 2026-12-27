@@ -7,12 +7,12 @@ const seed = {
     9: ['Nine.', 'src', { files: ['lib/**'] }], 10: ['Ten.', 'src', { files: ['lib/**'] }],
   }),
 };
-const SEEN = '../tmp/agentsmesh-lessons-seen';
-const LOG = { sh: 'tail -n 1 .agentsmesh/lessons/outcome-log.jsonl' };
+const SEEN = '../tmp/oncebit-seen';
+const LOG = { sh: 'tail -n 1 .oncebit/outcome-log.jsonl' };
 const sets = { sh: `cat ${SEEN}/*` };
 const src = (session_id, extra, options) => edit('src/a.ts', { session_id, ...extra }, options);
 const lib = (session_id, extra, options) => edit('lib/a.ts', { session_id, ...extra }, options);
-const env = (id) => ({ env: { AGENTSMESH_SESSION_ID: id } });
+const env = (id) => ({ env: { ONCEBIT_SESSION_ID: id } });
 const CLAUDE = (id) => ({ env: { CLAUDE_CODE_SESSION_ID: id } });
 const CODEX = (id) => ({ env: { CODEX_THREAD_ID: id } });
 const both = (claude, codex) => ({ env: { CLAUDE_CODE_SESSION_ID: claude, CODEX_THREAD_ID: codex } });
@@ -21,7 +21,7 @@ const query = (file, session, options) => lessons('query', '--ids', '--file', fi
 const helper = (agent_id) => ({ agent_id });
 /** Claude Code reads the file before each shell command. Its sandbox gives them a temp folder of their own. */
 const begin = (source, file = '{side}/env.sh') => start(source, { session_id: 'c1' }, { env: { CLAUDE_CODE_SESSION_ID: 'c1', CLAUDE_ENV_FILE: file } });
-const inShell = { sh: '. ../env.sh; CLAUDE_CODE_SESSION_ID=c1 TMPDIR={side}/box $PROGRAM lessons query --ids --file src/a.ts --session auto 2>&1' };
+const inShell = { sh: '. ../env.sh; CLAUDE_CODE_SESSION_ID=c1 TMPDIR="{side}/box" $PROGRAM lessons query --ids --file src/a.ts --session auto 2>&1' };
 const marks = { sh: "sed -E 's/=[0-9a-z]{8}$/=<mark>/' ../env.sh" };
 /** Replace the content of every set. */
 const store = (content) => ({ edit: SEEN.slice(3), change: () => content });
@@ -50,7 +50,7 @@ export default [
       gives(src('s1', {}, env('e1')), ['tree']), gives(src(undefined, helper('a1'), env('e2')), ['tree']),
       // A blank id uses the set of the environment, and the log keeps the blanks.
       gives(lib('  ', {}, env('e1')), ['10', '9']), says(LOG, '"session":"  "'),
-      says({ sh: `ls ${SEEN}` }, 'hook-notices-auto-<today>__', 'hook-notices-e2__', 'e1__', 'e2__', 's1__'),
+      says({ sh: `ls ${SEEN}` }, 'e1__', 'e2__', 's1__'),
     ],
   },
   {
@@ -79,7 +79,7 @@ export default [
       says(query('src/a.ts', 'auto', CLAUDE('c2')), 'no new matches'), says(query('src/a.ts', 'auto', both('c1', 'x1')), 'no new matches'),
       silent(start('startup', { session_id: 'x1' }, both('c1', 'x1'))), says(query('src/a.ts', 'auto', both('c1', 'x1')), '[tree]'),
       silent(start('resume', { session_id: 'c2' }, CLAUDE('c2'))), says(query('src/a.ts', 'auto', CLAUDE('c2')), 'no new matches'),
-      says(query('src/a.ts', 'auto', { env: { AGENTSMESH_SESSION_ID: 'mine', CLAUDE_CODE_SESSION_ID: 'c2' } }), '[tree]'),
+      says(query('src/a.ts', 'auto', { env: { ONCEBIT_SESSION_ID: 'mine', CLAUDE_CODE_SESSION_ID: 'c2' } }), '[tree]'),
     ],
   },
   {
@@ -103,15 +103,13 @@ export default [
   {
     name: 'sets that are old, odd or broken',
     files: seed,
-    // AgentsMesh leaves its temporary file behind when a folder is in the way.
-    ignoreFiles: ['.tmp'],
     steps: [
       gives(src('s1'), ['tree']), store('{"v":2,"lastAt":1,"seen":{"tree":1,"9":"x"}}'), silent(src('s1')), gives(lib('s1'), ['10', '9']),
-      says(sets, '{"v":2,"lastAt":<now+0m>,"seen":{"9":<now+0m>,"10":<now+0m>,"tree":1,'),
+      says(sets, '{"v":2,"lastAt":<now+0m>,"seen":{"9":<now+0m>,"10":<now+0m>,"tree":1}'),
       ...['not json', '\uFEFF["tree"]', '{"seen":null}', '[["tree"],{"tree":1},null]'].flatMap((content) => [store(content), gives(src('s1'), ['tree'])]),
-      says(sets, '["tree","__notice-version-checked__"]'),
+      says(sets, '["tree"]'),
       store('{"seen":["tree"]}'), gives(src('s1'), ['tree']), says(sets, '{"v":2,'),
-      store('[5,"tree",null,"tree"]'), silent(src('s1')), says(sets, '["tree","__notice-version-checked__"]'),
+      store('[5,"tree",null,"tree"]'), silent(src('s1')), says(sets, '[5,"tree",null,"tree"]'),
       { mode: { [SEEN]: 0o555 } }, gives(lib('s1'), ['10', '9']), { mode: { [SEEN]: 0o755 } }, gives(lib('s1'), ['10', '9']),
       { sh: `f=$(echo ${SEEN}/s1__*); rm "$f"; mkdir "$f"` }, gives(src('s1'), ['tree']), gives(src('s1'), ['tree']),
       gives(lib('s1', {}, tmp('new/deep/')), ['10', '9']), silent(lib('s1', {}, tmp('new/deep'))),
@@ -122,7 +120,7 @@ export default [
     files: seed,
     steps: [
       gives(src('s1'), ['tree']), lock('202601010000'), gives(prompt('hi'), ['on']),
-      says({ sh: `ls ${SEEN}/*; cat ${SEEN}/*` }, 's1__<root>.json\n["tree","__notice-version-checked__","on"]'),
+      says({ sh: `ls ${SEEN}/*; cat ${SEEN}/*` }, 's1__<root>.json\n["tree","on"]'),
       // Dated in the future it never counts as left behind: the hook waits two seconds and writes anyway.
       lock('209901010000'), gives(lib('s1'), ['10', '9']), says({ sh: `ls ${SEEN}/*; cat ${SEEN}/*.json` }, '.lock', '"on","10","9"]'),
     ],

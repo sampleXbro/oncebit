@@ -4,25 +4,26 @@ import {
   chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { normalize } from './normalize.mjs';
 
 const FIXED = '2026-01-02T03:04:05Z';
 const LIMIT = 3 * 60_000;
+
+/** The commands that start the two builds. */
+export const builds = (old, now) => ({ old: [resolve(old)], new: [resolve(now)] });
 
 export class Side {
   constructor(base, name, programs) {
     mkdirSync(join(base, name), { recursive: true });
     this.dir = realpathSync(join(base, name));
     this.names = [this.dir, join(base, name)];
-    this.programs = programs;
     for (const folder of ['project', 'home', 'tmp', 'bin']) mkdirSync(join(this.dir, folder));
-    this.script('bin/agentsmesh', programs.agentsmesh);
-    this.script('bin/oncebit', programs.oncebit);
+    for (const [build, command] of Object.entries(programs)) this.script(`bin/${build}/oncebit`, command);
   }
 
   script(path, command) {
+    mkdirSync(dirname(join(this.dir, path)), { recursive: true });
     writeFileSync(join(this.dir, path), `#!/bin/sh\nexec ${command.map((c) => `"${c}"`).join(' ')} "$@"\n`);
     chmodSync(join(this.dir, path), 0o755);
   }
@@ -42,12 +43,13 @@ export class Side {
     return value;
   }
 
-  /** `$PROGRAM` is the name of the program whose turn it is, for shell steps and for what Git starts. */
+  /** `$PROGRAM` is the build whose turn it is, for shell steps and for what Git starts, and `$OTHER` the other one. */
   env(extra = {}) {
     return {
-      PATH: `${join(this.dir, 'bin')}:/usr/bin:/bin:/usr/sbin:/sbin`,
+      PATH: `${join(this.dir, 'bin', this.program)}:/usr/bin:/bin:/usr/sbin:/sbin`,
       HOME: join(this.dir, 'home'),
-      PROGRAM: this.program,
+      PROGRAM: 'oncebit',
+      OTHER: join(this.dir, 'bin', this.program === 'old' ? 'new' : 'old', 'oncebit'),
       TMPDIR: join(this.dir, 'tmp'),
       LANG: 'en_US.UTF-8',
       GIT_CONFIG_NOSYSTEM: '1',
@@ -122,22 +124,11 @@ export class Side {
         if (name.includes('/.git/')) continue;
         const stat = statSync(path, { throwIfNoEntry: false });
         const mode = stat ? (stat.mode & 0o777).toString(8) : 'broken link';
-        const seen = stat?.isFile() ? `${mode}\n${content(path, this)}` : mode;
+        const seen = stat?.isFile() ? `${mode}\n${normalize(readFileSync(path, 'utf8'), this)}` : mode;
         (files[name] ??= []).push(seen);
       }
     }
     return Object.fromEntries(Object.entries(files).map(([name, all]) => [name, all.sort().join('\n')]));
-  }
-}
-
-/** hooks.yaml files are compared by meaning: we keep the user's formatting, AgentsMesh prints it again. */
-function content(path, side) {
-  const text = readFileSync(path, 'utf8');
-  if (!path.endsWith('/hooks.yaml')) return normalize(text, side);
-  try {
-    return normalize(JSON.stringify(side.programs.yaml.parse(text), null, 1), side);
-  } catch {
-    return normalize(text, side);
   }
 }
 
@@ -148,6 +139,3 @@ function walk(path) {
   const found = names.flatMap((e) => (e.isDirectory() ? walk(join(path, e.name)) : [join(path, e.name)]));
   return found.length ? found : [path];
 }
-
-/** The YAML package AgentsMesh uses. */
-export const yamlOf = (cli) => createRequire(cli)('yaml');

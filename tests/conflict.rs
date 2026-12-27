@@ -1,4 +1,4 @@
-//! The merge driver and `oncebit resolve` on many conflicts, compared with AgentsMesh.
+//! The merge driver and `oncebit resolve` on many conflicts, compared with recorded answers.
 mod common;
 mod repo;
 
@@ -14,7 +14,7 @@ fn run(args: &[&str], root: &str) -> Outcome {
     common::run(args, root).unwrap()
 }
 
-/// The lines as AgentsMesh names them, without the error at the end.
+/// The lines with their kinds, without the error at the end.
 fn lines(outcome: &Outcome) -> Vec<String> {
     let line = |line: &Line| match line {
         Line::Info(text) => Some(format!("info {text}")),
@@ -54,7 +54,7 @@ fn found(dir: &TempDir, name: &str) -> Option<String> {
 fn the_merge_driver_answers_and_writes_the_same() {
     let golden = golden("conflict");
     let texts = Texts(list(&golden, "texts"));
-    let dir = TempDir::of_agentsmesh();
+    let dir = TempDir::new();
     let mut report = Report::default();
     for case in list(&golden, "drives") {
         let name = field(case, "name").unwrap();
@@ -107,7 +107,6 @@ fn unmerge(repo: &Repo, objects: &mut HashMap<String, String>, stages: &[Option<
 /// The runs of a case: got and wanted.
 fn check_states<'j>(texts: &Texts, cases: impl Iterator<Item = &'j Json>) -> Vec<(String, Run, Run)> {
     let (repo, outside, mut objects) = (Repo::new(), TempDir::new(), HashMap::new());
-    repo.dir.write("agentsmesh.yaml", "version: 1\n");
     let mut results = Vec::new();
     for case in cases {
         let marks: Vec<&str> = case.get("marks").unwrap().as_arr().unwrap().iter().map(text).collect();

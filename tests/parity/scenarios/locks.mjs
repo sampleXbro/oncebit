@@ -1,9 +1,8 @@
 // One writer at a time: a lock left behind is taken over at once, a lock in use is waited for, by both programs.
-import { store } from '../legacy.mjs';
 import { exits, holds, version } from '../merges.mjs';
 import { GRAPH, lessons } from '../steps.mjs';
 
-const LOCK = '.agentsmesh/lessons/.lessons.lock';
+const LOCK = '.oncebit/.lessons.lock';
 const graph = version({ both: 'x f-a f-b', left: 'x f-a k-left', dup: 'x f-c', old: ['x k-old', { rule: 'Old rule. See L12.' }] });
 
 /**
@@ -17,7 +16,7 @@ lock() { mkdir -p ${LOCK}; printf '%s' "$1" > ${LOCK}/holder.json; shift; for ow
 aged() { touch -t 202601010000 ${LOCK}; }
 # A lock without a readable holder gets two seconds, and after two seconds a program says that it waits: up to the machine.
 try() {
-  echo "== $1"; $PROGRAM lessons deprecate both 2> err.txt; echo "exit $?"; ls -A .agentsmesh/lessons
+  echo "== $1"; $PROGRAM lessons deprecate both 2> err.txt; echo "exit $?"; ls -A .oncebit
   grep -v 'held by unknown (unreadable lock metadata)' err.txt >&2; rm err.txt
 }
 # seen TEXT FILE PID: wait until the file has the text.
@@ -58,7 +57,7 @@ const queue = (first, second) => ({
     grep -c "^{\\"pid\\":$one,\\"started\\":[0-9]*,\\"hostname\\":\\"$host\\",\\"token\\":\\"$(ls ${LOCK} | sed -n 's/owner-//p')\\",\\"procStart\\":\\"$(started $one)\\"}$" ${LOCK}/holder.json
     ${second} lessons add "Second writer." --topic x --keyword second > two.txt 2>&1 3>&- & two=$!
     seen Waiting two.txt $two; go; wait $two; echo "exit $?"
-    cat one.txt; head -1 two.txt; ls -A .agentsmesh/lessons; rm one.txt two.txt graph.json; cat ${GRAPH}`,
+    cat one.txt; head -1 two.txt; ls -A .oncebit; rm one.txt two.txt graph.json; cat ${GRAPH}`,
   expect: (stdout, status, stderr) => {
     exits(
       0, 'holder.json\nowner-T\n1\nexit 0\nexit 0\n', 'Deprecated both',
@@ -78,10 +77,10 @@ export default [
       } },
       // Another writer may be about to complete a new folder, so it gets two seconds.
       {
-        sh: `began=$(date +%s); mkdir -p ${LOCK}/owner-a; $PROGRAM lessons deprecate both; [ $(date +%s) -gt $began ] && echo waited; ls -A .agentsmesh/lessons`,
+        sh: `began=$(date +%s); mkdir -p ${LOCK}/owner-a; $PROGRAM lessons deprecate both; [ $(date +%s) -gt $began ] && echo waited; ls -A .oncebit`,
         expect: exits(0, 'Deprecated both.\nwaited\nlessons.json'),
       },
-      { ...lessons('deprecate', 'both'), files: { [LOCK]: 'not a folder' }, expect: exits(1, 'is a file, but agentsmesh keeps its lock there as a folder. Delete it') },
+      { ...lessons('deprecate', 'both'), files: { [LOCK]: 'not a folder' }, expect: exits(1, 'is a file, but oncebit keeps its lock there as a folder. Delete it') },
       { ...lessons('add', 'New.', '--topic', 'x', '--keyword', 'new', '--json'), expect: exits(1, 'is a file') }, { files: { [LOCK]: null } },
     ],
   },
@@ -92,26 +91,19 @@ export default [
       { sh: `. ./tools.sh; lock ${holder({ pid: '$$', started: '$now', hostname: HOST, token: '"a"', procStart: '"$(started $$)"' })} a
           $PROGRAM lessons deprecate both > one.txt 2>&1 & one=$!
           $PROGRAM lessons query --file a/x; seen Waiting one.txt $one; $PROGRAM lessons topics; rm -rf ${LOCK}
-          wait $one; echo "exit $?"; cat one.txt; rm one.txt; ls -A .agentsmesh/lessons`,
+          wait $one; echo "exit $?"; cat one.txt; rm one.txt; ls -A .oncebit`,
         expect: exits(0, 'Rule of both', 'exit 0\n', 'Waiting for the lessons lock, held by', 'Deprecated both.') },
       { sh: `. ./tools.sh; lock ${holder({ pid: 1, started: '$soon', hostname: '"elsewhere"', token: '"a"' })} a
           $PROGRAM lessons deprecate left > one.txt 2>&1 & one=$!; $PROGRAM lessons add "New rule." --topic x --keyword new --json > two.txt 2>&1 & two=$!
           seen Waiting one.txt $one; grep -c 'held by elsewhere:pid 1 (running 0ms)' one.txt; rm -rf ${LOCK}
           wait $one; echo "exit $?"; wait $two; echo "exit $?"; grep -c . two.txt; rm one.txt two.txt`,
         expect: (stdout, status) => { if (status !== 0 || stdout !== '1\nexit 0\nexit 0\n1\n') throw new Error(`exit ${status}\n${stdout}`); } },
-      // The import of an old store waits as well, and then finds that somebody else made the graph.
-      { files: { '.agentsmesh': null, ...store({ t: ['- Old rule.'] }), 'graph.json': graph },
-        sh: `. ./tools.sh; lock ${holder({ pid: '$$', started: '$now', hostname: HOST, token: '"a"' })} a
-          $PROGRAM lessons topics > one.txt 2>&1 & one=$!; $PROGRAM lessons import-md > two.txt 2>&1 & two=$!
-          seen Waiting one.txt $one; seen Waiting two.txt $two; mv graph.json ${GRAPH}; rm -rf ${LOCK}
-          wait $one; echo "exit $?"; wait $two; echo "exit $?"; grep -hv Waiting one.txt two.txt; rm one.txt two.txt; ls -A .agentsmesh/lessons`,
-        expect: exits(0, 'exit 0\nexit 1\nx  About x.\n', 'already exists', 'index.yaml\nlessons.json\ntopics\n') },
     ],
   },
   {
-    name: 'AgentsMesh waits for our program and ours for AgentsMesh',
+    name: 'each build waits for the other one',
     files,
-    steps: [queue('agentsmesh', 'oncebit'), { files: { [GRAPH]: graph } }, queue('oncebit', 'agentsmesh')],
+    steps: [queue('$PROGRAM', '"$OTHER"'), { files: { [GRAPH]: graph } }, queue('"$OTHER"', '$PROGRAM')],
   },
   {
     name: 'a writer that lost its lock saves nothing and leaves the lock of the next one alone',
@@ -129,8 +121,8 @@ export default [
     name: 'a writer that is killed, and several writers at once',
     files,
     steps: [
-      { sh: `. ./tools.sh; [ $PROGRAM = oncebit ] && other=agentsmesh || other=oncebit; stop $PROGRAM lessons deprecate both; kill -9 $one; wait $one 2>/dev/null; echo "exit $?"
-          ls -A ${LOCK} | wc -l; rm one.txt; mv -f graph.json ${GRAPH}; $other lessons deprecate left; ls -A .agentsmesh/lessons`,
+      { sh: `. ./tools.sh; stop $PROGRAM lessons deprecate both; kill -9 $one; wait $one 2>/dev/null; echo "exit $?"
+          ls -A ${LOCK} | wc -l; rm one.txt; mv -f graph.json ${GRAPH}; "$OTHER" lessons deprecate left; ls -A .oncebit`,
         expect: exits(0, 'exit 137', '2\n', 'Deprecated left.\nlessons.json\n') },
       { together: [
           ['lessons', 'add', 'Pin the compiler.', '--topic', 'one', '--new-topic', '--topic-summary', 'One.', '--keyword', 'first'],
@@ -139,7 +131,7 @@ export default [
           ['lessons', 'topics', '--json'],
         // How long each one waits is up to the machine, and so is what the reader sees.
         ], view: (text) => text.replace(/^⚠ Waiting for .*\n/gm, '').replace(/^\{.*"topics".*$/m, '') },
-      { sh: `cat ${GRAPH}; ls -A .agentsmesh/lessons`, expect: (stdout, status, stderr) => holds({
+      { sh: `cat ${GRAPH}; ls -A .oncebit`, expect: (stdout, status, stderr) => holds({
         lessons: 'both dup left old one-pin-the-compiler two-sort-the-imports', 'both.status': 'deprecated', 'dup.supersededBy': 'old', 'old.rule': 'Old rule.',
         'left.triggers': 'k-left',
       })(stdout.replace(/^lessons\.json\n/m, ''), status, stderr) },

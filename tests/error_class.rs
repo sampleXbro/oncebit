@@ -1,4 +1,4 @@
-//! Which line of a failed command names the error, against AgentsMesh.
+//! Which line of a failed command names the error, against recorded answers.
 mod common;
 
 use common::{Report, golden, list, text};

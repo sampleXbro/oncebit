@@ -1,5 +1,5 @@
-//! The complete lessons feature of AgentsMesh: recall, capture, curation, merge, hooks and
-//! logs over the shared `.agentsmesh/lessons/lessons.json` graph.
+//! The rules of a project: recall, capture, curation, merge, hooks and logs over one graph,
+//! `.oncebit/lessons.json`.
 //!
 //! The names on this page are the stable API. The modules are public too, but they may change with
 //! any release. `root` is always the project folder.
@@ -21,7 +21,6 @@ pub mod glob;
 pub mod graph;
 pub mod hook;
 pub mod init;
-pub mod legacy;
 pub mod linear;
 pub mod logs;
 pub mod matching;
@@ -35,7 +34,7 @@ pub mod union;
 pub mod validate;
 pub mod work;
 
-// Recall and capture for ordinary use. Both import an old YAML store first.
+// Recall and capture for ordinary use.
 pub use capture::add::{AddInput, AddOptions, AddResult, AddTriggers, Warning};
 pub use capture::{CaptureResult, capture_lesson};
 pub use ranking::{DEFAULT_RECALL_LIMIT, DEFAULT_RECALL_MAX_TOKENS};
@@ -47,17 +46,15 @@ pub use graph::mutate::mutate_graph;
 pub use graph::store::{load_graph, try_load_graph};
 pub use graph::{Graph, Lesson, Status, Topic, Trigger, TriggerKind, parse_graph, serialize_graph};
 
-// Curation, setup and the old YAML store.
+// Curation and setup.
 pub use curate::strip_markers::strip_legacy_markers;
 pub use curate::untrigger::Untriggered;
 pub use curate::{deprecate, merge, strip_markers, untrigger};
 pub use init::agents::{AGENTS, Agent, agent};
-pub use init::{FileChange, HostSetup, InitReport, Tools, contract::PROCEDURAL_RULE, hook_scaffold::HookOutcome, init_lessons};
-pub use legacy::auto_migrate::maybe_auto_migrate;
-pub use legacy::{Existing, ImportOptions, ImportReport, Imported, import_legacy};
+pub use init::{FileChange, InitReport, init_lessons, instructions::RULE};
 pub use union::graph::merge_graphs;
 
-// Places in a project, and the lock that both programs take before they write.
+// Places in a project, and the lock that every program takes before it writes.
 pub use graph::lock::{acquire_lessons_lock, lessons_lock_path};
 pub use graph::paths::{LessonsPaths, find_lessons_project_root, graph_file_path, lessons_paths, to_rel_path};
 

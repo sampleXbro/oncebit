@@ -1,16 +1,16 @@
 // Compares two builds of this program on random calls: the same calls in two equal projects must give the same exit codes,
-// output and files. This is the check for a change that must not be seen, such as a faster one. Unlike run.mjs it needs no
-// AgentsMesh, and it also makes damaged and hostile files, where the two programs may differ on purpose.
+// output and files. This is the check for a change that must not be seen, such as a faster one. Unlike run.mjs it also
+// makes damaged and hostile files.
 //
 // Usage: node tests/parity/builds.mjs OLD NEW [--calls 5000] [--seed 1] [--jobs 4] [--graph lessons.json --log outcome-log.jsonl]
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { talk } from './mcp.mjs';
 import { difference } from './normalize.mjs';
 import { odd, real } from './odd.mjs';
-import { Side } from './side.mjs';
+import { Side, builds } from './side.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -20,11 +20,10 @@ const { values, positionals } = parseArgs({
   },
 });
 if (positionals.length !== 2) throw new Error('usage: builds.mjs OLD NEW [--calls N] [--seed N] [--jobs N] [--graph FILE --log FILE]');
-const [old, now] = positionals.map((path) => [resolve(path)]);
-const programs = { agentsmesh: old, oncebit: now };
+const programs = builds(...positionals);
 const sample = values.graph && { graph: readFileSync(values.graph, 'utf8'), log: readFileSync(values.log, 'utf8') };
 
-/** The other random sequences, made for the comparison with AgentsMesh. */
+/** The other random sequences. */
 Object.assign(process.env, { ONCEBIT_RANDOM: '1', ONCEBIT_SEED: values.seed });
 process.env.ONCEBIT_RANDOM = String(Math.ceil(Number(values.calls) / 250));
 const lists = await Promise.all(['random', 'hook-random'].map((name) => import(`./scenarios/${name}.mjs`)));
@@ -55,7 +54,7 @@ function clean(text, side, since) {
   return side.names.reduce((out, dir) => out.replaceAll(dir, '<side>'), text)
     .replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, time(Date.parse))
     .replace(/\b1[5-9]\d{11}(?:\.\d+)?\b/g, time(Number))
-    .replace(/(__|cmdidx\/)[0-9a-z]+\.json\b/g, '$1<root>.json')
+    .replace(/(__|oncebit-commands\/)[0-9a-z]+\.json\b/g, '$1<root>.json')
     .replace(/\bmcp-\d+-[0-9a-z]+/g, 'mcp-<id>')
     .replace(/\.\d+\.tmp\b/g, '.<temp file>')
     .replace(/\.merge_file_\w+/g, '.merge_file_<id>');
@@ -79,8 +78,8 @@ const count = { calls: 0, projects: 0, recalled: 0, warned: 0 };
 async function compare({ files, steps }, base) {
   const since = Date.now();
   const sides = ['a', 'b'].map((name) => new Side(base, name, programs));
-  sides[0].program = 'agentsmesh';
-  sides[1].program = 'oncebit';
+  sides[0].program = 'old';
+  sides[1].program = 'new';
   for (const side of sides) side.write(files ?? {});
   for (const [i, step] of steps.entries()) {
     const results = await Promise.all(sides.map((side) => perform(side, programs[side.program], step)));

@@ -51,7 +51,7 @@ Good to know:
 - A file that it cannot change safely, such as settings with comments or a text that is not UTF-8, is left alone. The output says why, and you can [add the lines by hand](#connect-an-agent-by-hand).
 - It does nothing in your home folder. The settings there belong to all your projects.
 - Your agent is not in the list? Use the [MCP server](#use-the-mcp-server).
-- A project with an `agentsmesh.yaml` is set up in another way, see [AgentsMesh](#use-it-with-agentsmesh).
+- You have a `lessons.json` from another project or another program? Put it into `.oncebit/` and run `oncebit validate`.
 
 ## Daily use
 
@@ -272,27 +272,6 @@ A recall in a project with many long rules takes 500 to 800 tokens. If that is t
 **What the outcome log stores:** the path of the file or the name of the command, the ids of the rules that were shown, and one line of at most 120 characters that names the error. Tokens, passwords after a known name, e-mail addresses, paths and numbers are masked. A secret in plain words cannot be recognized. Set `outcomeLog` to `false` to store nothing. Then useless rules are not ranked lower, and a failure that comes back is not noticed.
 
 The logs stay on your machine and out of Git. `ONCEBIT_TELEMETRY` and `ONCEBIT_OUTCOME_LOG` (`1` or `0`) override the file. `ONCEBIT_SESSION_ID` names the session for `--session auto`. Without it the session of Claude Code or Codex counts, and in other tools one list per day. With several agents of another tool in one project, give each its own `ONCEBIT_SESSION_ID`.
-
-## Use it with AgentsMesh
-
-[AgentsMesh](https://github.com/sampleXbro/agentsmesh) writes the files of many coding agents from one source. Its command `agentsmesh lessons` is this same feature, and `agentsmesh lessons query` takes the same options as `oncebit query`. Both programs take the same lock, write the same bytes and share the session files, so they can work in one project at the same time.
-
-**The lessons stay where they are.** A project with an `agentsmesh.yaml`, or with lessons in `.agentsmesh/lessons/`, keeps them there. Read `.agentsmesh/lessons/lessons.json` in place of `.oncebit/lessons.json` in this manual then. If both files exist, `.oncebit/lessons.json` counts, and `oncebit validate` warns you.
-
-**With an `agentsmesh.yaml`,** `oncebit init` does not touch the files of your agents. It writes the neutral source: `.agentsmesh/rules/_root.md`, `.agentsmesh/skills/lessons/SKILL.md` and `.agentsmesh/hooks.yaml`. Then `agentsmesh generate` brings them to every tool that `agentsmesh.yaml` names. A few things differ:
-
-- In `.agentsmesh/hooks.yaml` the command is written `oncebit agentsmesh lessons hook`. Every version of AgentsMesh finds its recall hook by the last three words. It adds the hook only to events whose answer an agent reads. So there is no hook before an edit in Cursor or Copilot.
-- `agentsmesh generate` writes the short form of a hook on Windows too, so install Git for Windows there. For Copilot it writes no `powershell` line yet.
-- To use the MCP server, put the `oncebit` entry into `.agentsmesh/mcp.json` and generate again. The `agentsmesh` entry there starts the server of AgentsMesh, which has lessons tools too, and tools for the other parts of AgentsMesh. Remove it if you want only Oncebit.
-- Do not keep the hooks of both programs for one event. The second one finds the rules already shown, but every edit waits for both programs.
-
-An old store of AgentsMesh, with an `index.yaml`, is imported by `init` or by `oncebit import`. Links that lead out of its folder are not followed.
-
-**Back to AgentsMesh alone.** The lessons need no conversion, but three places still name Oncebit:
-
-1. In `.agentsmesh/hooks.yaml` change `oncebit agentsmesh lessons hook` to `agentsmesh lessons hook`. If you added the `oncebit` server to `.agentsmesh/mcp.json`, take it out too. If you removed the `agentsmesh` server there, put it back: `"agentsmesh": { "type": "stdio", "command": "npx", "args": ["-y", "agentsmesh", "mcp"] }`.
-2. Run `git config --remove-section merge.agentsmesh-lessons`. Git keeps the merge driver in each clone, and AgentsMesh never replaces one that it did not set. **Every teammate does this step in their clone.**
-3. Run `agentsmesh init --lessons` and `agentsmesh generate`. They write the texts and the merge driver of AgentsMesh. For a teammate `agentsmesh generate` is enough.
 
 ## Take Oncebit out of a project
 

@@ -7,7 +7,7 @@ if (!expected) throw new Error('Expected: BINARY FILE SYMBOL EXPECTED_LESSON_ID'
 const times = [];
 for (let i = -5; i < 60; i++) {
   const start = performance.now();
-  const r = spawnSync(binary, ['recall', '--agentsmesh', '--file', file, '--symbol', symbol],
+  const r = spawnSync(binary, ['index', 'query', '--project', '--file', file, '--symbol', symbol],
     { encoding: 'utf8', timeout: 5000 });
   const elapsed = performance.now() - start;
   assert.equal(r.status, 0, r.stderr);

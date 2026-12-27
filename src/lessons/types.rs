@@ -75,8 +75,6 @@ pub struct RecallOptions<'a> {
     /// No limit and no budget; logged as a bypass.
     pub all: bool,
     pub trim: Option<Trim<'a>>,
-    /// Leave an old YAML store alone. Hooks set this, because the migration deletes files.
-    pub skip_migration: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -89,7 +87,6 @@ pub struct RecallResult {
     pub newer_version: Option<f64>,
     /// Matches left out because this session has seen them.
     pub suppressed: usize,
-    pub migration_error: Option<String>,
 }
 
 /// Log rows can be edited by hand, so their numbers are kept as JavaScript numbers.

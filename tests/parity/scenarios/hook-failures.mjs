@@ -4,7 +4,7 @@ import { GRAPH, failed, gives, graph, lacks, says, silent, start, tool } from '.
 const seed = {
   [GRAPH]: graph({ tree: ['Keep modules small.', 'src', { files: ['src/**'] }], on: ['Speak simply.', 'style', {}, { scope: 'always' }] }),
 };
-const LOG = { sh: 'cat .agentsmesh/lessons/outcome-log.jsonl' };
+const LOG = { sh: 'cat .oncebit/outcome-log.jsonl' };
 const NOTE =
   'A tool call just failed. If this surfaced a reusable rule (a wrong assumption, a non-obvious fix, a regression, or repeated friction), ' +
   'capture it now — otherwise continue:\\n  oncebit add';

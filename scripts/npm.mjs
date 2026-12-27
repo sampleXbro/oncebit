@@ -63,7 +63,7 @@ function packProgram([target, [os, cpu]]) {
 function packMain() {
   const folder = join(work, 'oncebit');
   cpSync(join(root, 'packaging/npm'), folder, { recursive: true });
-  cpSync(join(root, 'adapters/agentsmesh'), join(folder, 'adapters/agentsmesh'), { recursive: true });
+  cpSync(join(root, 'adapters/node'), join(folder, 'adapters/node'), { recursive: true });
   pack(folder, {
     name: 'oncebit',
     description: setting('description'),

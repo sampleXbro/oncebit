@@ -1,0 +1,12 @@
+[
+  {
+    "id": "links-rule-3",
+    "file": "src/links/token.ts",
+    "symbol": "isQuotedPath",
+    "check": "links.quoted-paths"
+  },
+  {
+    "id": "links-rule-3",
+    "file": "tests/links/token.test.ts"
+  }
+]

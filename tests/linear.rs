@@ -1,4 +1,4 @@
-//! The linear pattern matcher against answers of AgentsMesh.
+//! The linear pattern matcher against recorded answers.
 mod common;
 
 use common::{Report, golden, list, text};

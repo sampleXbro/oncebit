@@ -1,7 +1,7 @@
 // What the recall hook writes to its two logs, what switches them, and logs that are full or in the way.
 import { CONFIG, GRAPH, bash, both, edit, failed, gives, graph, lacks, prompt, says, silent, tool } from '../steps.mjs';
 
-const LESSONS = '.agentsmesh/lessons';
+const LESSONS = '.oncebit';
 const OUTCOME = `${LESSONS}/outcome-log.jsonl`;
 const RECALL = `${LESSONS}/recall-log.jsonl`;
 const seed = {
@@ -17,8 +17,8 @@ const NOTE = 'A tool call just failed.';
 const PATCH = '*** Begin Patch\n*** Update File: src/a.ts\n+migration\n*** Update File: src/b.ts\n+x\n*** End Patch';
 const src = (session_id, env = {}) => gives(edit('src/a.ts', { session_id }, { env }), ['tree']);
 const words = (telemetry, outcome) => ({
-  ...(telemetry === undefined ? {} : { AGENTSMESH_LESSONS_TELEMETRY: telemetry }),
-  ...(outcome === undefined ? {} : { AGENTSMESH_LESSONS_OUTCOME_LOG: outcome }),
+  ...(telemetry === undefined ? {} : { ONCEBIT_TELEMETRY: telemetry }),
+  ...(outcome === undefined ? {} : { ONCEBIT_OUTCOME_LOG: outcome }),
 });
 /** The sessions in a log, in their order. */
 const sessions = (log, ...ids) =>
@@ -115,7 +115,7 @@ export default [
       { files: { [OUTCOME]: added }, mode: { [OUTCOME]: 0o444 } }, src('s2'), sessions(OUTCOME, 's1'),
       { files: { [OUTCOME]: null }, mode: { [LESSONS]: 0o555 } }, src('s3'), { mode: { [LESSONS]: 0o755 } },
       lacks({ sh: `ls ${LESSONS}` }, 'outcome'),
-      // AgentsMesh follows a log that is a link, ours does not write it (tests/links.rs).
+      // A log that is a link is not written (tests/links.rs).
       sessions(RECALL, 's1', 's2', 's3'),
     ],
   },

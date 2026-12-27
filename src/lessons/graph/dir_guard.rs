@@ -1,5 +1,5 @@
 //! Keeps what we write inside the project. Git stores links, so a cloned repository can point
-//! `.oncebit`, or a folder in `.agentsmesh`, anywhere.
+//! `.oncebit` anywhere.
 use super::paths::lessons_paths;
 use crate::lessons::error::{LessonsError, Result};
 use crate::sys::{contain::resolves_inside_root, fs, path::to_slash};

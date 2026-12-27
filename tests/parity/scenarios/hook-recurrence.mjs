@@ -1,9 +1,9 @@
 // Failures that come back: a stronger note when no rule covers them, a warning before the next try when one does.
 import { CONFIG, GRAPH, bash, edit, failed, gives, graph, lacks, says, silent, start, tool } from '../steps.mjs';
 
-const LOG = '.agentsmesh/lessons/outcome-log.jsonl';
+const LOG = '.oncebit/outcome-log.jsonl';
 const NOTE = 'A tool call just failed.';
-const off = { env: { AGENTSMESH_LESSONS_OUTCOME_LOG: '0' } };
+const off = { env: { ONCEBIT_OUTCOME_LOG: '0' } };
 const at = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const row = (contextKey, fields) => JSON.stringify({ kind: 'failure', contextKey, ...fields });
 /** Failures of one action in the outcome log, by their age in hours. */
@@ -193,12 +193,11 @@ export default [
       [GRAPH]: graph(Object.fromEntries([...'abcdefgh'].flatMap((f) =>
         [0, 1, 2].map((i) => [`${f}${i}`, [`Rule ${f}${i} ${'word '.repeat(f < 'c' ? 1 : 390)}end.`, 't', { files: [`${f}.ts`] }]])))),
       [LOG]: [...[...'bcdefgh'].map((f) => rows(`file:${f}.ts`, 'boom', 2, 1)), rows('file:a.ts', 'boom', 4, 3, 2, 1)].join('\n'),
-      '.agentsmesh/.lock': 'lib_version: 9.0.0\n',
     },
     steps: [
-      // The warning comes first, then the notices, then the other rules. The files are taken by path.
+      // The warning comes first, then the other rules. The files are taken by path.
       gives(patch('b', 'none', 'a'), ['a0', 'a1', 'b0', 'b1', 'a2', 'b2'], `"${warnings(2, 4)}\\n<rec`,
-        '</recalled-lessons>\\n\\noncebit: this project was generated', 'Look for a newer oncebit.\\n\\nRecalled oncebit lessons for a.ts, b.ts, none.ts — '),
+        '</recalled-lessons>\\n\\nRecalled oncebit lessons for a.ts, b.ts, none.ts — '),
       gives(patch('a', 'c'), ['c0', 'c1', 'c2'], warning(2)), silent(patch('a', 'c')),
       // The warning keeps to half of the largest answer: the rules of the last file wait for the next call.
       gives(patch('d', 'e', 'f', 'g', 'h'), ['d0', 'd1', 'e0', 'e1', 'f0', 'f1', 'g0', 'g1', 'd2', 'e2', 'f2', 'g2', 'h0'], warnings(4, 2)),

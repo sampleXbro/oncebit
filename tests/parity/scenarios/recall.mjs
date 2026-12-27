@@ -79,22 +79,22 @@ export default [
     steps: [
       q('--file', 'src/x.ts', '--session', 's 1/ü'), q('--file', 'src/x.ts', '--session', 's 1/ü'), q('--file', 'src/x.ts', '--session', 's 1/ü', '--json'),
       q('--file', 'src/app/page.tsx', '--session', 's 1/ü'), q('--file', 'src/x.ts', '--session', 's 1/ü', '--no-dedup'), q('--file', 'src/x.ts', '--session', 'other'),
-      q('--file', 'src/x.ts', '--session', 'auto'), q('--file', 'src/x.ts', '--session', 'auto'), q('--file', 'src/x.ts', '--session', 'auto', { env: { AGENTSMESH_SESSION_ID: 'env-id' } }),
+      q('--file', 'src/x.ts', '--session', 'auto'), q('--file', 'src/x.ts', '--session', 'auto'), q('--file', 'src/x.ts', '--session', 'auto', { env: { ONCEBIT_SESSION_ID: 'env-id' } }),
       q('--always', '--session', 'auto'), q('--always', '--session', 'auto'), q('--always', '--session', 'auto', '--json'),
-      { edit: 'tmp/agentsmesh-lessons-seen', change: (t) => t.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, (d) => new Date(Date.parse(d) - 40 * 60_000).toISOString()).replace(/\b\d{13}\b/g, (n) => String(Number(n) - 40 * 60_000)) },
+      { edit: 'tmp/oncebit-seen', change: (t) => t.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, (d) => new Date(Date.parse(d) - 40 * 60_000).toISOString()).replace(/\b\d{13}\b/g, (n) => String(Number(n) - 40 * 60_000)) },
       q('--file', 'src/x.ts', '--session', 'auto'), q('--file', 'src/x.ts', '--session', 'other'),
-      { edit: 'tmp/agentsmesh-lessons-seen', change: () => '["exact","tree"]' }, q('--file', 'src/app/page.tsx', '--session', 'other', '--ids'),
-      { edit: 'tmp/agentsmesh-lessons-seen', change: () => 'not json' }, q('--file', 'src/app/page.tsx', '--session', 'other', '--ids'),
+      { edit: 'tmp/oncebit-seen', change: () => '["exact","tree"]' }, q('--file', 'src/app/page.tsx', '--session', 'other', '--ids'),
+      { edit: 'tmp/oncebit-seen', change: () => 'not json' }, q('--file', 'src/app/page.tsx', '--session', 'other', '--ids'),
     ],
   },
   {
     name: 'no graph, sub folder, nested project, home folder',
-    files: { 'pkg/deep/x.ts': '', 'inner/.agentsmesh/lessons/lessons.json': graph({ in: ['Inner rule.', 'i', { files: ['**/x.ts', 'x.ts'] }] }), 'inner/a/x.ts': '' },
+    files: { 'pkg/deep/x.ts': '', 'inner/.oncebit/lessons.json': graph({ in: ['Inner rule.', 'i', { files: ['**/x.ts', 'x.ts'] }] }), 'inner/a/x.ts': '' },
     steps: [
       q('--file', 'pkg/deep/x.ts'), q('--keyword', 'abc', '--json'), lessons('topics'), lessons('show', 'x'), lessons('validate'), lessons('stats'), lessons('journal'), lessons('prune'),
       { files: seed }, q('--file', 'x.ts', '--ids', { cwd: 'pkg/deep' }), q('--file', 'x.ts', '--ids', { cwd: 'inner/a' }), q('--file', '{root}/src/x.ts', '--ids', { cwd: 'inner' }),
       lessons('topics', { cwd: 'inner/a' }), lessons('topics', { env: { HOME: '{root}' } }), lessons('add', 'At home.', '--topic', 'src', '--keyword', 'home', { env: { HOME: '{root}' } }),
-      lessons('import-md', { env: { HOME: '{root}' } }),
+      lessons('topics', { env: { HOME: '{root}' } }),
     ],
   },
   {
@@ -102,17 +102,17 @@ export default [
     files: { ...seed, [CONFIG]: { telemetry: true } },
     steps: [
       ...both('stats'), q('--file', 'src/app/page.tsx', '--session', 'a'), q('--file', 'src/app/page.tsx', '--session', 'a'), q('--cmd', 'git commit', '--session', 'a'),
-      q('--keyword', 'zzz'), q('--keyword', 'golden snapshots timestamps'), q('--always'), q('--file', 'src/x.ts', { env: { AGENTSMESH_LESSONS_TELEMETRY: '0' } }),
-      q('--file', 'src/y.ts', { env: { AGENTSMESH_LESSONS_OUTCOME_LOG: '0' } }), ...both('stats'), ...both('validate'),
+      q('--keyword', 'zzz'), q('--keyword', 'golden snapshots timestamps'), q('--always'), q('--file', 'src/x.ts', { env: { ONCEBIT_TELEMETRY: '0' } }),
+      q('--file', 'src/y.ts', { env: { ONCEBIT_OUTCOME_LOG: '0' } }), ...both('stats'), ...both('validate'),
       { files: { [CONFIG]: { outcomeLog: false } } }, q('--cmd', 'git push', '--session', 'b'), ...both('stats'),
-      q('--cmd', 'git push', '--session', 'c', { env: { AGENTSMESH_LESSONS_TELEMETRY: '1' } }), ...both('stats', { env: { AGENTSMESH_LESSONS_TELEMETRY: '1' } }),
+      q('--cmd', 'git push', '--session', 'c', { env: { ONCEBIT_TELEMETRY: '1' } }), ...both('stats', { env: { ONCEBIT_TELEMETRY: '1' } }),
     ],
   },
   {
     name: 'a lesson that did not help sinks below its equal',
     files: {
       [GRAPH]: graph({ 'l-a': ['Do foo carefully.', 't', { keywords: ['foo'] }], 'l-b': ['Do foo carefully too.', 't', { keywords: ['foo'] }] }),
-      '.agentsmesh/lessons/outcome-log.jsonl': [0, 10, 20, 30]
+      '.oncebit/outcome-log.jsonl': [0, 10, 20, 30]
         .flatMap((m) => [
           { ts: new Date(Date.UTC(2026, 0, 1, 0, m)).toISOString(), kind: 'delivered', lessonId: 'l-a', contextKey: 'file:src/foo.ts', session: 's1' },
           { ts: new Date(Date.UTC(2026, 0, 1, 0, m + 1)).toISOString(), kind: 'failure', contextKey: 'file:src/foo.ts', session: 's1' },

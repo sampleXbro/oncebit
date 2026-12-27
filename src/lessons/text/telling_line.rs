@@ -1,5 +1,5 @@
 //! Which lines of a failed command name the error. Tools print a banner or a bare path first, the same one for
-//! every failure. The patterns are the ones of AgentsMesh.
+//! every failure.
 use crate::js::{Regex, text::{lower, slice}};
 use std::sync::LazyLock;
 

@@ -1,7 +1,7 @@
-import type { Advice, Graph, Hit, Options } from './adapters/agentsmesh/index.mjs';
+import type { Advice, Graph, Hit, Options } from './adapters/node/index.mjs';
 
-export { project, sync } from './adapters/agentsmesh/index.mjs';
-export type { Advice, Counts, Graph, Hit, LessonsFailure, Link } from './adapters/agentsmesh/index.mjs';
+export { project, sync } from './adapters/node/index.mjs';
+export type { Advice, Counts, Graph, Hit, LessonsFailure, Link } from './adapters/node/index.mjs';
 
 export interface Place {
   /** The folder of the project. Default: the current folder. */

@@ -78,11 +78,11 @@ class Place {
     this.program = resolve(program);
     this.dir = join(base, name);
     this.project = join(this.dir, 'project');
-    this.log = join(this.project, '.agentsmesh/lessons/outcome-log.jsonl');
-    for (const folder of ['project/.git', 'project/.agentsmesh/lessons', 'project/src/cli', 'empty/.git', 'empty/src/cli', 'tmp', 'home']) {
+    this.log = join(this.project, '.oncebit/outcome-log.jsonl');
+    for (const folder of ['project/.git', 'project/.oncebit', 'project/src/cli', 'empty/.git', 'empty/src/cli', 'tmp', 'home']) {
       mkdirSync(join(this.dir, folder), { recursive: true });
     }
-    writeFileSync(join(this.project, '.agentsmesh/lessons/lessons.json'), graph);
+    writeFileSync(join(this.project, '.oncebit/lessons.json'), graph);
     const { PATH, SystemRoot } = process.env;
     const [tmp, home] = [join(this.dir, 'tmp'), join(this.dir, 'home')];
     this.env = { PATH, SystemRoot, TMPDIR: tmp, TEMP: tmp, TMP: tmp, HOME: home, USERPROFILE: home };

@@ -12,7 +12,7 @@ use crate::lessons::graph::store::{GraphLoad, load_resilient};
 pub fn writable_root<'a>(input: &Input<'a>, tool: &str) -> Result<&'a str> {
     input.root.ok_or_else(|| McpError::new(
         "NO_PROJECT",
-        format!("{tool}: no place to save lessons here. Lessons are saved in a git repository or an agentsmesh project, never in the home folder."),
+        format!("{tool}: no place to save lessons here. Lessons are saved in a git repository, never in the home folder."),
         None,
     ))
 }

@@ -12,9 +12,9 @@ const hasZip = !skip && run('tar', ['--version']).stdout.includes('bsdtar');
 const FILES = [
   'CHANGELOG.md', 'LICENSE', 'NOTICE', 'README.md',
   ...['cache.mjs', 'fields.mjs', 'graph.mjs', 'index.d.mts', 'index.mjs', 'lessons.mjs', 'program.mjs', 'projection.mjs', 'sync.mjs']
-    .map(name => `adapters/agentsmesh/${name}`),
+    .map(name => `adapters/node/${name}`),
   'docs/commands.md', 'docs/contracts.md', 'docs/exact-index.md', 'docs/lessons.md',
-  'examples/agentsmesh-links.json', 'examples/agentsmesh.mjs', 'examples/checkout.oncebit',
+  'examples/checkout.oncebit', 'examples/links.json',
 ];
 
 /** A project with a cargo that writes down its flags and makes a program with the given text. */

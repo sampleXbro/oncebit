@@ -30,11 +30,11 @@ fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p dist "$work/$name/adapters/agentsmesh" "$work/$name/docs" "$work/$name/examples"
+mkdir -p dist "$work/$name/adapters/node" "$work/$name/docs" "$work/$name/examples"
 cp "$program" README.md CHANGELOG.md LICENSE NOTICE "$work/$name/"
-cp adapters/agentsmesh/*.m?s "$work/$name/adapters/agentsmesh/"
+cp adapters/node/*.m?s "$work/$name/adapters/node/"
 cp docs/lessons.md docs/commands.md docs/exact-index.md docs/contracts.md "$work/$name/docs/"
-cp examples/agentsmesh.mjs examples/agentsmesh-links.json examples/checkout.oncebit "$work/$name/examples/"
+cp examples/checkout.oncebit examples/links.json "$work/$name/examples/"
 
 # The same commit in the same folder gives the same archive: sorted names, one time, no owner.
 stamp=$(git log -1 --format=%cd --date=format-local:%Y%m%d%H%M.%S 2>/dev/null) || stamp=202601010000

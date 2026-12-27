@@ -1,4 +1,4 @@
-//! File globs and project-relative paths against answers of AgentsMesh.
+//! File globs and project-relative paths against recorded answers.
 mod common;
 
 use common::{Report, TempDir, golden, list, removed, text};

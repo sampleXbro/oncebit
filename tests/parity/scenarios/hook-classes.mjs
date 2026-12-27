@@ -1,7 +1,7 @@
 // How a failure and a command are named: only the same error and the same action count as a repeat.
 import { GRAPH, bash, failed, gives, graph, lacks, says, silent } from '../steps.mjs';
 
-const LOG = { sh: 'cat .agentsmesh/lessons/outcome-log.jsonl' };
+const LOG = { sh: 'cat .oncebit/outcome-log.jsonl' };
 const seed = {
   [GRAPH]: graph({
     lint: ['Run the linter with --fix first.', 'shell', { commands: ['eslint'] }],

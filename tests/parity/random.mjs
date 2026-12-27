@@ -1,8 +1,8 @@
 // Random projects and command sequences. They reach combinations nobody wrote a scenario for.
 import { createHash } from 'node:crypto';
-import { random } from '../golden/export/host.mjs';
+import { random } from './choices.mjs';
 import { spelled } from './spelling.mjs';
-import { CONFIG, GRAPH, bash, call, edit, failed, git, graph, lessons, mcp, prompt, start, withoutNewName } from './steps.mjs';
+import { CONFIG, GRAPH, bash, call, edit, failed, git, graph, lessons, mcp, prompt, start } from './steps.mjs';
 
 const TOPICS = ['build', 'cli', 'paths', 'release'];
 const FILES = [
@@ -182,7 +182,7 @@ const project = (maker) => {
   return maker.chance(85) ? { ...files, [GRAPH]: maker.graph(4 + maker.int(28)) } : files;
 };
 const known = (steps, maker) =>
-  steps.map((step) => spelled(step.run?.includes('validate') ? { ...step, view: withoutNewName } : step, (names) => maker.pick(names)));
+  steps.map((step) => spelled(step, (names) => maker.pick(names)));
 const begin = [git('init', '-q', '-b', 'main'), git('add', '-A'), git('commit', '-qm', 'one')];
 
 /** One long session in one project. */
@@ -199,8 +199,8 @@ export function branches(seed, length = 8) {
   const files = project(maker);
   const save = (message) => [git('add', '-A'), git('commit', '-qm', message, '--allow-empty')];
   const changes = () => Array.from({ length }, () => maker.pick([() => maker.add(), () => maker.add(), () => maker.curate()])());
-  const driver = [git('config', 'merge.agentsmesh-lessons.driver', '$PROGRAM lessons merge-driver %O %A %B')];
-  const attributes = { files: { '.gitattributes': `${GRAPH} merge=agentsmesh-lessons\n` } };
+  const driver = [git('config', 'merge.oncebit.driver', '$PROGRAM lessons merge-driver %O %A %B')];
+  const attributes = { files: { '.gitattributes': `${GRAPH} merge=oncebit\n` } };
   return {
     name: `branches ${seed}`,
     files,

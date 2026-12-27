@@ -5,9 +5,7 @@ use oncebit::sys::git::{self, GitResult};
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-pub const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
-/// The line of a project of AgentsMesh.
-pub const ATTRIBUTE: &str = ".agentsmesh/lessons/lessons.json merge=agentsmesh-lessons";
+pub const GRAPH: &str = ".oncebit/lessons.json";
 
 pub struct Repo {
     pub dir: TempDir,

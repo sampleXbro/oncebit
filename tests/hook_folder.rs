@@ -20,7 +20,7 @@ struct Place(TempDir);
 impl Place {
     fn new() -> Self {
         let dir = TempDir::new();
-        dir.write("project/.agentsmesh/lessons/lessons.json", GRAPH);
+        dir.write("project/.oncebit/lessons.json", GRAPH);
         dir.write("other/tmp/keep", "");
         Self(dir)
     }

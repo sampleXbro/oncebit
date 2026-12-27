@@ -1,4 +1,4 @@
-//! What does not fit the schema, with the words of AgentsMesh.
+//! What does not fit the schema.
 
 /// The other issues are only counted: a broken file can have one for every second byte.
 const MAX_ISSUES: usize = 100;

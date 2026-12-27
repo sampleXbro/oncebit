@@ -1,7 +1,7 @@
 // Commands no trigger can fit are answered from a small cache; the recall log shows which way was taken.
 import { CONFIG, GRAPH, bash, edit, gives, graph, lacks, lessons, says, silent, tool } from '../steps.mjs';
 
-const CACHE = 'tmp/agentsmesh-lessons-cmdidx';
+const CACHE = 'tmp/oncebit-commands';
 const seed = {
   [CONFIG]: { telemetry: true },
   [GRAPH]: graph({
@@ -12,7 +12,7 @@ const seed = {
     old: ['Retired.', 'git', { commands: ['\\bls\\b'], keywords: ['old'] }, { status: 'deprecated' }],
   }),
 };
-const LOG = { sh: 'tail -n 1 .agentsmesh/lessons/recall-log.jsonl' };
+const LOG = { sh: 'tail -n 1 .oncebit/recall-log.jsonl' };
 /** The last recall read the whole graph, or was answered from the cache. */
 const whole = (key) => says(LOG, `"truncated":false,"contextKey":"${key}","matchedByKind":{"file":0,"command":0,"keyword":0,"text":0}`);
 const quick = (...texts) =>
@@ -33,9 +33,9 @@ export default [
       says(index, '{"stamp":{"mtimeMs":<now+0m>,"size":', '"commandPatterns":["\\\\bgit commit\\\\b","(x","(a)\\\\1"],"keywordPatterns":["release notes"]}'),
       gives(bash('git commit -m "x"'), ['commit']), gives(bash('vi docs/releaseNotes.md'), ['notes']), gives(edit('src/a.ts'), ['tree']),
       silent(tool('PreToolUse', 'Bash', { command: 'ls', content: 'some words' })), whole('cmd:ls'),
-      silent(tool('PostToolUse', 'Bash', { command: 'ls' }, { session_id: undefined }, { env: { AGENTSMESH_SESSION_ID: 'e1' } })), quick('"session":"e1"'),
+      silent(tool('PostToolUse', 'Bash', { command: 'ls' }, { session_id: undefined }, { env: { ONCEBIT_SESSION_ID: 'e1' } })), quick('"session":"e1"'),
       silent(bash('ls', { session_id: undefined })), lacks(quick(), 'session'),
-      silent(bash('git status', {}, { env: { AGENTSMESH_LESSONS_TELEMETRY: '0' } })), lacks(LOG, '"session":"s1"'),
+      silent(bash('git status', {}, { env: { ONCEBIT_TELEMETRY: '0' } })), lacks(LOG, '"session":"s1"'),
     ],
   },
   {

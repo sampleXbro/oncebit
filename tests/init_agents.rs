@@ -1,10 +1,10 @@
-//! `init` in a project without AgentsMesh: it connects the agents itself and leaves alone what belongs to the user.
+//! `init` connects the agents and leaves alone what belongs to the user.
 mod common;
 
 use common::TempDir;
 use oncebit::js::{Json, parse_json};
 use oncebit::lessons::init::agents::{AGENTS, Agent, agent};
-use oncebit::lessons::init::{FileChange, InitReport, Tools, init_lessons};
+use oncebit::lessons::init::{FileChange, InitReport, init_lessons};
 use oncebit::sys::fs;
 
 const OWN_FILES: [&str; 4] = [".oncebit/.gitattributes", ".oncebit/.gitignore", ".oncebit/config.json", ".oncebit/lessons.json"];
@@ -32,8 +32,7 @@ fn names(dir: &TempDir) -> Vec<String> {
 }
 
 fn connected(report: &InitReport) -> Vec<&'static str> {
-    let Tools::Agents(agents) = &report.tools else { panic!("{report:?}") };
-    agents.iter().map(|agent| agent.name).collect()
+    report.agents.iter().map(|agent| agent.name).collect()
 }
 
 #[test]
@@ -55,7 +54,7 @@ fn each_agent_gets_its_hooks_its_manual_and_its_instructions() {
         assert!(rule.starts_with("<!-- oncebit:start -->\n") && rule.ends_with("\n<!-- oncebit:end -->\n"), "{rule}");
         assert!(rule.contains("Manual: `oncebit` skill."), "{rule}");
         for text in [&manual, &rule] {
-            assert!(text.contains(".oncebit/lessons.json") && !text.contains("agentsmesh") && !text.contains('{'), "{text}");
+            assert!(text.contains(".oncebit/lessons.json") && !text.contains('{'), "{text}");
         }
         // The second time everything is there already.
         let before = files(&dir);
@@ -128,8 +127,6 @@ fn the_instructions_go_where_the_agent_reads_them() {
         (&["gemini"], &[(".gemini/settings.json", r#"{ "context": { "fileName": "CONTEXT.md" } }"#)], &["CONTEXT.md"]),
         (&["gemini"], &[(".gemini/settings.json", r#"{ "context": { "fileName": ["CONTEXT.md", "GEMINI.md"] } }"#)], &["GEMINI.md"]),
         (&["gemini"], &[(".gemini/settings.json", r#"{ "context": { "fileName": "../CONTEXT.md" } }"#)], &["GEMINI.md"]),
-        // The way of the first versions.
-        (&["claude"], &[("CLAUDE.md", "@.agentsmesh/rules/_root.md\n"), (".agentsmesh/rules/_root.md", "# R\n")], &[".agentsmesh/rules/_root.md"]),
     ] {
         let dir = TempDir::new();
         before.iter().for_each(|(name, text)| drop(dir.write(name, text)));
@@ -161,7 +158,6 @@ fn the_text_of_the_user_stays_around_the_block() {
         ("# Mine\n\nText.", "# Mine\n\nText.\n\n<block>\n"),
         ("# Mine\n\n\n", "# Mine\n\n<block>\n"),
         ("a\n<!-- oncebit:start -->\nold\n<!-- oncebit:end -->\nb\n", "a\n<block>\nb\n"),
-        ("a\n\n<!-- agentsmesh:lessons-contract:start -->\nold\n<!-- agentsmesh:lessons-contract:end -->\n\nb", "a\n\n<block>\n\nb"),
         ("a\r\nb\r\n", "a\r\nb\r\n\r\n<block>\r\n"),
         // A sentence about the marks is no block.
         ("Between <!-- oncebit:start --> and <!-- oncebit:end --> nothing is yours.\n", "Between <!-- oncebit:start --> and <!-- oncebit:end --> nothing is yours.\n\n<block>\n"),

@@ -1,7 +1,7 @@
 //! The project's settings in `config.json`, beside the graph. Reading never fails, because
 //! recall runs before every edit; `config_warning` says what is wrong.
 use crate::js::{Json, parse_json, text};
-use crate::lessons::graph::{paths::lessons_paths, place::Place};
+use crate::lessons::graph::{paths::lessons_paths, place};
 use crate::lessons::ranking::{DEFAULT_RECALL_LIMIT, DEFAULT_RECALL_MAX_TOKENS};
 use crate::sys::fs;
 
@@ -56,7 +56,7 @@ pub fn load_recall_config(root: &str) -> RecallConfig {
 /// What is wrong with a settings file that exists, for the user to fix.
 pub fn config_warning(root: &str) -> Option<String> {
     let Ok(config) = read(root)? else {
-        let path = Place::of(root).config();
+        let path = place::config();
         return Some(format!("lessons config.json is not valid JSON — using built-in recall defaults. Fix or delete {path}."));
     };
     let Some(fields) = config.as_obj() else {

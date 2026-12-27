@@ -1,23 +1,11 @@
 // The MCP server itself: greeting, list of tools, requests of every kind, broken input, wrong calls.
-import { CONFIG, GRAPH, answers, call, graph, has, lacks, lessons, mcp, says, stream, told } from '../steps.mjs';
+import { CONFIG, GRAPH, call, graph, has, lacks, lessons, mcp, says, stream, told } from '../steps.mjs';
 
 const REPO = { '.git': { dir: true }, 'src/a.ts': '' };
 const STORE = { [GRAPH]: graph({ a: ['Rule A.', 'one', { files: ['src/**'] }] }) };
-const INDEX = '.agentsmesh/lessons/index.yaml';
 const [ACTIVE, NONE] = ['## Lessons (BLOCKING)', 'No lessons exist here yet'];
 /** The greeting of a server that starts with these files must have this text. */
 const greets = (text, files = {}, options = {}) => ({ ...mcp([], options), files, expect: has(text) });
-
-/** In a project the host offers all its tools, ours only those for lessons (a decision). */
-const inProject = (() => {
-  const step = mcp([{ method: 'tools/list' }]);
-  const view = (text, key) => {
-    if (key !== 'stdout') return text;
-    const [hello, { result }] = answers(step.view(text));
-    return JSON.stringify([hello, result.tools.filter(({ name }) => name.startsWith('lessons_'))], null, 1);
-  };
-  return { ...step, view, files: { 'agentsmesh.yaml': 'version: 1\n' }, expect: has(NONE, '"name": "lessons_deprecate"') };
-})();
 
 const HELLO = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'x', version: '1' } };
 const ask = (id, method, params) => JSON.stringify({ jsonrpc: '2.0', id, method, params });
@@ -28,7 +16,7 @@ const long = (size) => `${ask(1, 'ping', { x: 'x'.repeat(size) })}\n${ask(2, 'pi
 /** A server may answer in any order, each answer has its id. */
 const sorted = (text) => {
   const step = stream(text);
-  return { ...step, view: (out) => step.view(out).split('\n').sort().join('\n') };
+  return { ...step, view: (out) => out.split('\n').sort().join('\n') };
 };
 const raw = (id, message) => ({ raw: typeof message === 'string' ? message : JSON.stringify(message), ...(id === undefined ? {} : { id }) });
 
@@ -94,8 +82,9 @@ export default [
   {
     name: 'instructions with lessons, without them, and with a broken graph',
     files: { 'src/a.ts': '' },
+    place: false,
     steps: [
-      greets(NONE), inProject, greets(NONE, { '.git': { dir: true }, 'agentsmesh.yaml': null, [INDEX]: 'version: 1\nclusters: []\n' }),
+      greets(NONE), greets(NONE, { '.git': { dir: true } }),
       greets(ACTIVE, { [CONFIG]: '{}' }), greets(ACTIVE, { [CONFIG]: null, [GRAPH]: '{ broken' }, { cwd: 'src' }),
       greets(NONE, {}, { env: { HOME: '{root}' } }),
     ],

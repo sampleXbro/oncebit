@@ -8,8 +8,8 @@ use oncebit::sys::env::now_ms;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
-const LOGS: &str = ".agentsmesh/lessons";
+const GRAPH: &str = ".oncebit/lessons.json";
+const LOGS: &str = ".oncebit";
 
 /// A project with one trigger for `src/a.ts` and the temp folder of its programs.
 struct Project(TempDir);
@@ -189,26 +189,4 @@ fn a_new_context_gives_the_shell_a_new_list() {
     }
     // The first start of a session: there is no file yet.
     assert!(start("startup").starts_with("\nexport ONCEBIT_CONTEXT="));
-}
-
-/// Both programs may work in one project, and an older hook may have set the mark of the context.
-#[test]
-fn a_variable_of_agentsmesh_counts_while_ours_is_not_set() {
-    let project = Project::new(&[("a", "Keep the quoted paths.", false)]);
-    let auto = ["--file", "src/a.ts", "--session", "auto"];
-    for (ours, theirs) in [("ONCEBIT_SESSION_ID", "AGENTSMESH_SESSION_ID"), ("ONCEBIT_CONTEXT", "AGENTSMESH_LESSONS_CONTEXT")] {
-        assert_eq!(project.query(&auto, &[(theirs, ours)]), ["a"], "{theirs}");
-        assert_eq!(project.query(&auto, &[(ours, ours)]), [""; 0], "{ours} names the same list");
-        assert_eq!(project.query(&auto, &[(ours, theirs), (theirs, ours)]), ["a"], "{ours} wins");
-    }
-    let log = format!("{LOGS}/recall-log.jsonl");
-    let rows = || std::fs::read_to_string(project.0.join(&log)).map_or(0, |log| log.lines().count());
-    for (variables, want) in [
-        (&[("AGENTSMESH_LESSONS_TELEMETRY", "1")][..], 1),
-        (&[("ONCEBIT_TELEMETRY", "0"), ("AGENTSMESH_LESSONS_TELEMETRY", "1")], 1),
-        (&[("ONCEBIT_TELEMETRY", "1"), ("AGENTSMESH_LESSONS_TELEMETRY", "0")], 2),
-    ] {
-        project.query(&["--file", "src/a.ts"], variables);
-        assert_eq!(rows(), want, "{variables:?}");
-    }
 }

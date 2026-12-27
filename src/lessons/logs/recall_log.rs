@@ -8,24 +8,18 @@ use crate::sys::env::var;
 
 const LOG: LogFile = LogFile("recall-log.jsonl");
 
-/// Each variable with its name in AgentsMesh, which counts while ours is not set.
-type Variable = [&'static str; 2];
-const TELEMETRY_ENV: Variable = ["ONCEBIT_TELEMETRY", "AGENTSMESH_LESSONS_TELEMETRY"];
-const OUTCOME_LOG_ENV: Variable = ["ONCEBIT_OUTCOME_LOG", "AGENTSMESH_LESSONS_OUTCOME_LOG"];
-const SESSION_ENV: Variable = ["ONCEBIT_SESSION_ID", "AGENTSMESH_SESSION_ID"];
+const TELEMETRY_ENV: &str = "ONCEBIT_TELEMETRY";
+const OUTCOME_LOG_ENV: &str = "ONCEBIT_OUTCOME_LOG";
+const SESSION_ENV: &str = "ONCEBIT_SESSION_ID";
 
 /// The session id a host exported, if any.
 pub fn session_id() -> Option<String> {
-    first_set(SESSION_ENV).filter(|id| !text::trim(id).is_empty())
-}
-
-pub fn first_set(names: Variable) -> Option<String> {
-    names.into_iter().find_map(var)
+    var(SESSION_ENV).filter(|id| !text::trim(id).is_empty())
 }
 
 /// A variable that forces a switch on or off; anything else leaves it to the project.
-fn forced(names: Variable) -> Option<bool> {
-    match text::lower(text::trim(&first_set(names)?)).as_str() {
+fn forced(name: &str) -> Option<bool> {
+    match text::lower(text::trim(&var(name)?)).as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
         _ => None,

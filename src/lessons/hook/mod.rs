@@ -26,7 +26,7 @@ use emit::{Injection, inject, recall_text};
 use failure::failure_nudge;
 use hosts::Host;
 use merge_guard::merge_staging_notice;
-use notices::session_notices;
+use notices::unreadable_notice;
 use payload::{Action, text_field};
 use project::Project;
 use prompt::task_recall;
@@ -107,16 +107,15 @@ fn tool_recall(project: &Project, action: &Action, event: &str) -> Option<Inject
         }
     }
     if warned.is_empty() && matches_nothing(project, action) {
-        parts.extend(session_notices(project, None));
         return inject(event, &parts);
     }
     let recalled = collect_recall(project, &queries[..queries.len().min(MAX_PATCH_RECALLS)], &warned, &log);
-    parts.extend(session_notices(project, Some(project.graph())));
+    parts.extend(unreadable_notice(project));
     if !recalled.is_empty() {
         let files = &action.files[..action.files.len().min(MAX_PATCH_RECALLS)];
         let target = if files.is_empty() { command.unwrap_or_default().into() } else { files.join(", ") };
         let lead = format!("Recalled oncebit lessons for {}", safe_rule_line(&target, MAX_TARGET_CHARS));
-        parts.push(recall_text(&project.root, &lead, &recalled));
+        parts.push(recall_text(&lead, &recalled));
     }
     inject(event, &parts)
 }

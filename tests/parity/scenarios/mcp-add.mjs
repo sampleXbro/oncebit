@@ -98,14 +98,14 @@ export default [
   {
     name: 'where a lesson goes: nearest lessons, nearest project, repository, home folder, nowhere',
     place: false,
-    files: { 'packages/app/src/a.ts': '', 'packages/app/agentsmesh.yaml': 'version: 1\n', 'lib/b.ts': '' },
+    files: { 'packages/app/src/a.ts': '', 'packages/app/.oncebit/config.json': '{}\n', 'lib/b.ts': '' },
     steps: [
       { ...mcp(EVERY, { cwd: 'lib' }), expect: NOWHERE },
-      { ...mcp(EVERY, { env: { HOME: '{root}' } }), files: { ...REPO, ...STORE, 'agentsmesh.yaml': 'version: 1\n' }, expect: NOWHERE },
+      { ...mcp(EVERY, { env: { HOME: '{root}' } }), files: { ...REPO, ...STORE }, expect: NOWHERE },
       { ...mcp(EVERY, { cwd: 'packages/app/src', env: { HOME: '{root}' } }), expect: SAVED },
-      { ...mcp(EVERY, { cwd: 'packages/app/src' }), files: { 'packages/app/.agentsmesh': null }, expect: SAVED },
-      { ...mcp(EVERY, { cwd: 'lib' }), files: { [GRAPH]: null, 'agentsmesh.yaml': null, '.agentsmesh/lessons/notes.md': '' }, expect: SAVED },
-      { sh: 'find . -name lessons.json | sort; cat .gitignore packages/app/.gitignore', expect: has('./.agentsmesh/lessons/lessons.json\n.agentsmesh/lessons/recall-log.jsonl\n') },
+      { ...mcp(EVERY, { cwd: 'packages/app/src' }), files: { 'packages/app/.oncebit': null }, expect: SAVED },
+      { ...mcp(EVERY, { cwd: 'lib' }), files: { [GRAPH]: null, '.oncebit/notes.md': '' }, expect: SAVED },
+      { sh: 'find . -name lessons.json | sort; cat .oncebit/.gitignore', expect: has('./.oncebit/lessons.json\nrecall-log.jsonl\n') },
     ],
   },
   {

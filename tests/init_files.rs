@@ -30,13 +30,14 @@ fn a_text_that_is_not_utf_8_stays_as_it_is() {
 
 #[test]
 fn a_gitignore_that_is_not_utf_8_only_gets_longer() {
-    let dir = TempDir::of_agentsmesh();
-    std::fs::write(dir.join(".gitignore"), b"caf\xe9/").unwrap();
+    let dir = TempDir::new();
+    dir.write(".oncebit/.gitignore", "");
+    std::fs::write(dir.join(".oncebit/.gitignore"), b"caf\xe9/").unwrap();
     init_lessons(&dir.path(), None).unwrap();
-    let bytes = std::fs::read(dir.join(".gitignore")).unwrap();
-    assert!(bytes.starts_with(b"caf\xe9/\n.agentsmesh/lessons/recall-log.jsonl\n"), "{}", String::from_utf8_lossy(&bytes));
+    let bytes = std::fs::read(dir.join(".oncebit/.gitignore")).unwrap();
+    assert!(bytes.starts_with(b"caf\xe9/\nrecall-log.jsonl\n"), "{}", String::from_utf8_lossy(&bytes));
     init_lessons(&dir.path(), None).unwrap();
-    assert_eq!(std::fs::read(dir.join(".gitignore")).unwrap(), bytes);
+    assert_eq!(std::fs::read(dir.join(".oncebit/.gitignore")).unwrap(), bytes);
 }
 
 /// With a personal file Claude Code reads no `AGENTS.md`. A `CLAUDE.md` with the rules alone would take it away from the
@@ -93,17 +94,5 @@ fn a_link_and_the_rights_of_a_file_stay() {
         set_mode(&real, 0o440);
         assert!(init(&dir, &["codex"]).warnings.concat().contains("AGENTS.md"));
         assert_eq!(dir.read("docs/agents.md"), "# Mine\n");
-    }
-}
-
-#[test]
-fn hooks_and_rules_of_agentsmesh_that_are_not_utf_8_stop_the_setup() {
-    for name in [".agentsmesh/hooks.yaml", ".agentsmesh/rules/_root.md"] {
-        let dir = TempDir::of_agentsmesh();
-        dir.write(name, "");
-        std::fs::write(dir.join(name), b"# Caf\xe9\n").unwrap();
-        let said = init_lessons(&dir.path(), None).unwrap_err().message;
-        assert!(said.contains(name) && said.contains("UTF-8"), "{said}");
-        assert_eq!(std::fs::read(dir.join(name)).unwrap(), b"# Caf\xe9\n");
     }
 }

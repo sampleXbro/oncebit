@@ -1,11 +1,10 @@
-//! The MCP server against what the one of AgentsMesh answered, recorded by `golden/export/mcp.mts`.
+//! The MCP server against recorded answers.
 mod common;
 mod server;
 
 use common::{Report, TempDir, golden, list, text};
 use oncebit::js::{Json, parse_json, to_json};
 use oncebit::mcp::calls::{Calls, work};
-use oncebit::mcp::errors::{McpError, redact_absolute_paths};
 use oncebit::mcp::suggest::nearest_key;
 use server::Server;
 use std::cell::RefCell;
@@ -15,7 +14,7 @@ const PING: &str = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
 const PONG: &str = r#"{"result":{},"jsonrpc":"2.0","id":1}"#;
 
 #[test]
-fn every_line_gets_the_answers_of_agentsmesh() {
+fn every_line_gets_the_recorded_answers() {
     let golden = golden("mcp");
     let tools = to_json(&parse_json(include_str!("../src/mcp/tools.json")).unwrap());
     let inactive = to_json(golden.get("inactive").unwrap());
@@ -42,24 +41,6 @@ fn every_line_gets_the_answers_of_agentsmesh() {
 }
 
 #[test]
-fn error_texts_do_not_tell_where_things_lie() {
-    let mut report = Report::default();
-    for case in list(&golden("mcp"), "paths") {
-        let [message, redacted, refused] = case.as_arr().unwrap() else { panic!("{case:?}") };
-        let message = text(message);
-        report.check(message, redact_absolute_paths(message).as_str(), text(redacted));
-        let error = McpError::new("NOT_FOUND", message, Some(Json::Null)).to_json();
-        let told = |key: &str| error.get(key).and_then(Json::as_str).unwrap_or_default();
-        let want = if refused.as_bool().unwrap() {
-            ("IO_ERROR", redact_absolute_paths(&format!("McpError refuses absolute fs path in message: {message}")))
-        } else {
-            ("NOT_FOUND", message.to_string())
-        };
-        report.check(message, (told("code"), told("message").to_string()), want);
-    }
-}
-
-#[test]
 fn an_unknown_name_gets_the_closest_known_one() {
     let mut report = Report::default();
     for case in list(&golden("mcp"), "names") {
@@ -72,7 +53,7 @@ fn an_unknown_name_gets_the_closest_known_one() {
 #[test]
 fn a_project_with_lessons_gets_their_rules_at_the_start() {
     let folder = TempDir::new();
-    folder.write("a/.agentsmesh/lessons/config.json", "{}");
+    folder.write("a/.oncebit/config.json", "{}");
     let answer = parse_json(&Server::start(&folder, "a/b").ask(HELLO)[0]).unwrap();
     let told = answer.get("result").and_then(|result| result.get("instructions"));
     assert_eq!(told, golden("mcp").get("active"));
@@ -97,7 +78,6 @@ fn a_line_without_end_ends_the_server() {
     assert_eq!(server.finish(), (vec![], Some(0)));
 }
 
-/// AgentsMesh offers resources of its projects as well; this server has the lessons tools only.
 #[test]
 fn there_are_no_resources() {
     let folder = TempDir::new();

@@ -107,7 +107,6 @@ fn a_lock_file_of_an_older_version_is_left_to_the_user() {
     dir.write("lessons.oncebit.lock", "existing");
     let (code, error) = teach(&dir, "a");
     assert!(code == Some(2) && error.contains("cannot acquire") && error.contains("lessons.oncebit.lock is a file"), "{error}");
-    assert!(!error.contains("agentsmesh"), "{error}");
     assert_eq!(dir.read("lessons.oncebit.lock"), "existing");
 }
 

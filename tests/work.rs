@@ -52,13 +52,13 @@ fn log(failed: &[&str]) -> String {
 /// One call in a new project, and the work for it. A first call fills the small caches.
 fn call(tool: &str, input: &[(&str, Json)], failed: &[&str]) -> (String, Work) {
     let dir = TempDir::new();
-    dir.write(".agentsmesh/lessons/lessons.json", &graph());
+    dir.write(".oncebit/lessons.json", &graph());
     let send = |tool: &str, input: Json| {
         let payload = [("hook_event_name", "PreToolUse".into()), ("session_id", "s".into()), ("tool_name", tool.into()), ("tool_input", input)];
         build_recall_hook_output(&to_json(&object(&payload)), &dir.path()).output
     };
     send("Edit", object(&[("file_path", "src/0.ts".into())]));
-    dir.write(".agentsmesh/lessons/outcome-log.jsonl", &log(failed));
+    dir.write(".oncebit/outcome-log.jsonl", &log(failed));
     work::take();
     let output = if tool.is_empty() {
         let payload = [("hook_event_name", "UserPromptSubmit".into()), ("session_id", "s2".into()), ("prompt", input[0].1.clone())];

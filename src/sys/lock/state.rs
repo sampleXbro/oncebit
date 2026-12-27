@@ -1,5 +1,5 @@
 //! What a lock folder says about its holder: `owner-<token>/` marks the one who has the lock
-//! and `holder.json` describes it. A lock of an old AgentsMesh has only `holder.json`, without
+//! and `holder.json` describes it. A lock of an older program has only `holder.json`, without
 //! a token.
 use super::identity::{self, Process};
 use crate::js::{Json, number::num, parse_json, to_json};
@@ -138,7 +138,7 @@ pub fn owner_tokens(lock: &str) -> IoResult<Option<Vec<String>>> {
         Err(fail) if fail.code == "ENOENT" => Ok(None),
         Err(fail) if fail.code == "ENOTDIR" => Err(IoFail {
             message: format!(
-                "{lock} is a file, but agentsmesh keeps its lock there as a folder. \
+                "{lock} is a file, but oncebit keeps its lock there as a folder. \
                  Delete it and run the command again."
             ),
             ..fail

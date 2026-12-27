@@ -1,21 +1,20 @@
 # Oncebit 0.5.0 validation
 
-27 December 2026. Local checks on macOS arm64 with Rust 1.90.0, Node.js 24.22.2, Git and AgentsMesh `d445fe40`, one commit after 0.44.0, with seven newer changes that have no release yet: the commands of today ([decision 27](docs/decisions.md#27-oncebit-is-its-own-product-27-december-2026)), the choice of rules in the hook ([decision 14](docs/decisions.md)), the names of failures ([decision 15](docs/decisions.md)), the session of `--session auto` with clearer texts ([decision 16](docs/decisions.md)), several files in one query with a new list for each context ([decision 17](docs/decisions.md)), the known rule after a failure ([decision 18](docs/decisions.md)), and the limits for links and memory ([decision 13](docs/decisions.md)).
+27 December 2026. Local checks on macOS arm64 with Rust 1.90.0, Node.js 24.22.2 and Git.
 
-**The questions.** Does a new user get from the installation to the first rule without help? And do the commands, the hook and the MCP server give the same results as AgentsMesh, which works with the same files? For the second one AgentsMesh itself gives the expected answers: some are recorded in the repository, others come from both programs running side by side.
+**The questions.** Does a new user get from the installation to the first rule without help? And are the answers of the commands, the hook and the MCP server right?
+
+**Where the expected answers come from.** The lessons began in another program, called the first program below. Its answers are recorded in [tests/golden](tests/golden). Until 27 December 2026 the two programs also ran side by side. The last comparison had no difference: 26 of 26 files with recorded answers, and 219 of 219 scenarios. Then the ties were cut ([decision 31](docs/decisions.md#31-oncebit-stands-alone-27-december-2026)), and the recorded answers belong to this repository.
 
 ## What passed
 
 | Check | Size | What it shows |
 | --- | --- | --- |
-| [Rust tests](tests) | 413 tests | The recorded answers of AgentsMesh for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs neither Node.js nor AgentsMesh. |
-| [Side-by-side runs](tests/parity) | 219 scenarios, each run twice | Exit code, output and every file are equal. In the second run the programs take turns in one project. |
-| Random sequences | 180 sequences | The same comparison for commands, hook events and merges picked at random. Each command line mixes older, new and short option names. |
-| Random patches (25 December) | 2,400 projects, about 8,300 hook calls | The same answers and logs for patches of up to ten files, commands and failures, with warnings and small token budgets. |
-| [Before and after the work on speed](tests/parity/builds.mjs) | 10,301 random calls, and 5,053 after the last fixes | The faster program gives the same answers and files as the one before. |
-| [Acceptance tests](tests/reference) on the pinned graph | 10 tests | The promises of the [roadmap](ROADMAP.md) on 695 real lessons, see below. |
-| Mixed locks (`sys_processes --ignored`) | 4 tests | Many processes of both programs share the lock and the session files. No write is lost. |
-| [Node adapter](tests/adapter.test.mjs) | 26 tests, one of them only for Windows | Links, snapshot, safe fallback, warnings, the frozen 0.1.1 snapshot, the `lessons` entry. |
+| [Rust tests](tests) | 368 tests | The recorded answers for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs no Node.js. |
+| [Scenarios](tests/parity/run.mjs) | 183 scenarios, each run twice | Two equal projects give the same exit code, output and files, and what each scenario expects. In the second run two builds take turns in one project. |
+| [Random calls](tests/parity/builds.mjs) | 5,000 or more calls for each change that nobody may see | Two builds give the same answers and files, also with damaged and hostile files. |
+| [Locks and processes](tests/sys_processes.rs) | 8 tests | Many processes share the lock and the session files, some are killed while they have the lock. No write is lost. |
+| [Node.js library](tests/adapter.test.mjs) | 26 tests, one of them only for Windows | Links, snapshot, safe fallback, warnings, the bytes of a snapshot, the `lessons` entry. |
 | [Examples of hooks](tests/guide.rs) | 13 entries for 5 tools in the manual, 13 on the website | Each entry starts the program with an event as its tool sends it, and the answer has the form that the tool reads. |
 | [Commands on the pages](tests/pages.rs) | every command in the documents and on the website | It is written in the form of today, and the program knows each option. |
 | [Command reference](tests/commands_doc.rs) | every command and option | [docs/commands.md](docs/commands.md) and the help say the same. |
@@ -25,37 +24,31 @@
 | [Release scripts](tests/release) and [names](tests/release_files.rs) | 12 and 7 tests | The content of each archive, checksums, the Homebrew formula, the Scoop manifest, the steps of publishing with a fake `gh`, pinned actions and equal names in every file. |
 | [Homebrew](packaging/homebrew/try.sh) | 1 walk | Install, test, update and remove in a separate copy of Homebrew 7.0.21 on macOS arm64. The hook and the merge driver of an old project work after the update. In this copy the check of the build tools was switched off, because the ones on this computer are older than Homebrew wants. |
 | [npm packages](tests/release/npm.test.mjs) | 12 tests | The packages of a release, installed from a registry on the same computer: with npm, pnpm and Yarn 1 the real program does the whole smoke test. Yarn 4 uses the Node.js module. No tool may ask another registry. |
-| [Website](website/tests) | 54 tests | Links, headings, titles, descriptions, sitemap and structured data of 22 pages, before and after the first release. In a real browser with the size and the touch screen of a phone the paused page drew nothing in two passes over the whole page. Lighthouse gives each page of the sitemap 100 of 100 for accessibility, best practices and SEO. |
-| [Host comparison](tests/agentsmesh.integration.mjs) of the adapter | 4 tests | Schema checks against the installed parser, the declared types, and ranking with links on the pinned graph. |
+| [Website](website/tests) | 53 tests | Links, headings, titles, descriptions, sitemap and structured data of 22 pages, before and after the first release. In a real browser with the size and the touch screen of a phone the paused page drew nothing in two passes over the whole page. Lighthouse gives each page of the sitemap 100 of 100 for accessibility, best practices and SEO. |
+| [No tie to another program](tests/alone.rs) | 1 test | No file but the license names the first program. |
 
 Before the release we also looked for what these tests may miss:
 
-- **Hostile projects.** Everything in a cloned project may come from a stranger. Links that lead out of it or to a device, 8,000 huge patterns, 20,000 lessons with the same rule, 60,000 broken ones, 300,000 wrong references and ids of a million letters: each command ended after about a second and stayed below 300 MB. Only YAML takes more, up to 250 times the size of the file, so a file above 2 MB is refused. [Limits](tests/limits.rs) and [links](tests/links.rs) have their own tests.
-- **Broken input.** Texts, graphs, hook events, MCP messages and `hooks.yaml` files were changed at random and given to 34 functions, more than 3,000 times each in the last run and more than 25,000 times in the longest one. The program never crashed.
-- **Independent reviews.** Six reviews read the program next to AgentsMesh: Git, setup, MCP, safety, completeness and quality. Two more read only the fixes, and one the first changes of 26 December. Later that day three audits compared the program with its design document, looked for faults on Windows and Linux, and measured the speed. Five more reviews then read the result and the last fixes. Each finding was tried out, then fixed or listed as an [intended difference](docs/agentsmesh-port.md#intended-differences).
-- **Wide random rounds.** The recorded answers are a small sample. Before the release each module also ran against thousands of fresh random cases of the host, for example 24,000 three-way merges, 20,000 validated graphs, 20,000 log files, 10,000 sessions, 10,000 recalls in 2,100 projects and 4,400 imports of old stores. After the change of the failure names we did this again for the error class (256,000 texts, 60,000 of them with an address or a token) and the command class (24,000 commands), and after the change for several files with 6,644 recalls, 1,157 of them with more than one file. No difference was left.
+- **Hostile projects.** Everything in a cloned project may come from a stranger. Links that lead out of it or to a device, 8,000 huge patterns, 20,000 lessons with the same rule, 60,000 broken ones, 300,000 wrong references and ids of a million letters: each command ended after about a second and stayed below 300 MB. [Limits](tests/limits.rs) and [links](tests/links.rs) have their own tests.
+- **Broken input.** Texts, graphs, hook events and MCP messages were changed at random and given to 34 functions, more than 3,000 times each in the last run and more than 25,000 times in the longest one. The program never crashed.
+- **Independent reviews.** Six reviews read the program next to the first one: Git, setup, MCP, safety, completeness and quality. Two more read only the fixes, and one the first changes of 26 December. Later that day three audits compared the program with its design document, looked for faults on Windows and Linux, and measured the speed. Five more reviews then read the result and the last fixes. Each finding was tried out, then fixed or decided.
+- **Wide random rounds.** The recorded answers are a small sample. Before the cut each module also ran against thousands of fresh random cases of the first program, for example 24,000 three-way merges, 20,000 validated graphs, 20,000 log files, 10,000 sessions and 10,000 recalls in 2,100 projects. After the change of the failure names we did this again for the error class (256,000 texts, 60,000 of them with an address or a token) and the command class (24,000 commands), and after the change for several files with 6,644 recalls, 1,157 of them with more than one file. No difference was left.
 - **Deliberate breaks.** We changed single lines of the program and expected a test to fail. A break that no test caught led to a new test, unless it changed nothing that a user could see.
 
-## Acceptance tests of the roadmap
+## The promises of each release
 
-The [pinned graph](https://github.com/sampleXbro/agentsmesh/blob/a79e3c032f52a99a4997a9d332109f44edef707d/.agentsmesh/lessons/lessons.json) holds 695 active lessons.
+These were checked before the cut on a real graph with 695 active lessons, side by side with the first program:
 
 | Release | Result |
 | --- | --- |
-| 0.2.0 | A round trip and a series of edits give the same bytes as AgentsMesh. Refused changes leave the file as it was. |
+| 0.2.0 | A round trip and a series of edits give the same bytes. Refused changes leave the file as it was. |
 | 0.3.0 | The same queries and budgets give the same IDs, order and text. With three matches and two already shown, the third one appears. |
 | 0.4.0 | A shown lesson comes back only after its own failure repeats. Only printed lessons count as shown. |
 | 0.5.0 | Command line, hook, MCP server and Node.js entry agree. A missing program and a damaged cache leave ordinary recall in place. |
-| 1.0.0, in part | Both programs capture at the same time, branches merge, and the old graph opens in AgentsMesh again. Other platforms are still open. |
 
 ## How long an agent waits
 
-One hook call on the pinned graph without logs, from start to end of the process, median of 11 on an Apple laptop:
-
-| Call | AgentsMesh 0.44 | Oncebit 0.5.0 |
-| --- | ---: | ---: |
-| Before an edit, with recall | 216 ms | 8 ms |
-| Before a command that no lesson matches | 185 ms | 3 ms |
+One hook call on a real graph with 695 lessons and without logs takes 8 ms before an edit, and 3 ms before a command that no lesson matches. This is the median of 11 calls on an Apple laptop, from start to end of the process.
 
 A project that is in use for months also has logs. This is one with 817 lessons and an outcome log of 1.7 MB, 40 calls each. "Before" is the program of the morning of 26 December, without [decision 22](docs/decisions.md):
 
@@ -68,9 +61,9 @@ A project that is in use for months also has logs. This is one with 817 lessons 
 | With a prompt | 32 ms | 12 ms | 13 ms | 16 MB | 9 MB |
 | `oncebit query --file` | 28 ms | 10 ms | 11 ms | 16 MB | 9 MB |
 
-The design document asks for 100 ms at p95 for a cold hook. The program file has 2.5 MB. On 27 December the program of today and the one from before that work ran in turns on a busy computer: a start took the same time, and each call in a project with a log took less than half of it.
+The design document asks for 100 ms at p95 for a cold hook. The program file has 2.2 MB. On 27 December the program of today and the one from before that work ran in turns on a busy computer: a start took the same time, and each call in a project with a log took less than half of it.
 
-The time varies by machine and load. Measure yours with `node scripts/bench.mjs --graph lessons.json --log outcome-log.jsonl target/release/oncebit`, or run `node --test tests/reference/recall.test.mjs` with the inputs below.
+The time varies by machine and load. Measure yours with `node scripts/bench.mjs --graph lessons.json --log outcome-log.jsonl target/release/oncebit`.
 
 ## Sessions with real agents
 
@@ -87,7 +80,7 @@ Tests with events written by hand cannot show how an agent behaves. So we ran Cl
 - **The hook alone.** Without the instructions in `CLAUDE.md` the hook showed the known rule right after the failure, and 3 of 3 runs named the fix at once. Without the hook the agent could not name it.
 - **The MCP server.** An agent without a shell in another folder asked for rules, saved one and listed the topics with `oncebit mcp --root`.
 - **With the commands of today.** On 27 December Claude Code with Haiku 5.5 worked in a project where only `oncebit init --agent claude` had run. It asked with `oncebit query`, met the failure, repaired it and saved one rule with `oncebit add` at the first try. In a fresh clone the hook brought this rule with the next task, and the agent kept the step that the rule protects.
-- **Earlier runs.** On 26 December, 32 runs of Claude Code and Codex called AgentsMesh or Oncebit 137 times, and no call was refused. After `/compact` in the sandbox of Claude Code, the rule came back.
+- **Earlier runs.** On 26 December, 32 runs of Claude Code and Codex called the lessons 137 times, and no call was refused. After `/compact` in the sandbox of Claude Code, the rule came back.
 - **What went wrong.** Two of ten saves were refused at first, one for a wrong flag and one for a new topic without `--new-topic`. The messages say what is right, and the second try worked. Since then `--topic-summary` alone makes a new topic. Small models in Codex often save nothing: Codex does not tell its hooks that a command failed, so nothing reminds them. An agent that pipes a command (`npm test | tail`) hides the failure from every hook.
 
 These are few runs of small tasks. They do not measure how much time or how many mistakes the lessons save.
@@ -98,16 +91,14 @@ The code of the exact index is the one of 0.1.2, so its measurements still stand
 
 ## Repeat the checks
 
-`./scripts/check.sh` runs everything that needs no AgentsMesh. The comparisons need a trusted build of it. Without these variables the script says what it skipped.
+`./scripts/check.sh` runs everything that works on your computer, and says what it skipped. For a change that nobody may see, build the program before and after it and compare:
 
 ```sh
-export ONCEBIT_AGENTSMESH_CLI=/absolute/path/to/agentsmesh/dist/cli.js
-export ONCEBIT_AGENTSMESH_API=/absolute/path/to/agentsmesh/dist/lessons.js
-export ONCEBIT_GRAPH=/absolute/path/to/reference/.agentsmesh/lessons/lessons.json
-./scripts/check.sh
+node tests/parity/run.mjs OLD NEW
+node tests/parity/builds.mjs OLD NEW --calls 5000
 ```
 
-All tests work on copies in the temporary folder, also when its path has a space. To check a packed program, run `sh scripts/package.sh`, unpack the archive from `dist/` and set `ONCEBIT_BIN` to its program. `dist/SHA256SUMS` lists the checksums. The guide [Oncebit and AgentsMesh](docs/agentsmesh-port.md#how-the-comparison-works) explains the golden files and the wide rounds.
+All tests work on copies in the temporary folder, also when its path has a space. To check a packed program, run `sh scripts/package.sh`, unpack the archive from `dist/` and set `ONCEBIT_BIN` to its program. `dist/SHA256SUMS` lists the checksums.
 
 ## Not verified
 

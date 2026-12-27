@@ -53,8 +53,7 @@ pub(super) fn teach(path: &Path, rule: Lesson) -> Result<()> {
             "cannot acquire the lock: {lock} is a file, as older versions made it. Delete it when no `oncebit index add` is running"
         ).into());
     }
-    let held = lock::acquire(&lock, &LOCK)
-        .map_err(|e| e.to_string().replace("no agentsmesh process", "no oncebit process"))?;
+    let held = lock::acquire(&lock, &LOCK).map_err(|e| e.to_string())?;
     let standing = standing(path)?;
     let mut index = if standing.is_some() { load(path)? } else { Index::default() };
     index.teach(rule)?;

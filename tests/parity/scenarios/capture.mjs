@@ -1,5 +1,5 @@
 // Adding lessons: ids, merging, warnings, refusals and what is written.
-import { CONFIG, GRAPH, both, git, graph, learn, lessons, withoutNewName } from '../steps.mjs';
+import { CONFIG, GRAPH, both, git, graph, learn, lessons } from '../steps.mjs';
 
 const seed = { [GRAPH]: graph({ base: ['Keep the build green.', 'build', { files: ['src/build/*.ts'] }] }), 'src/a.ts': '', 'src/build/x.ts': '' };
 const add = (rule, ...args) => lessons('add', rule, '--topic', 'build', ...args);
@@ -87,7 +87,7 @@ export default [
       add('Nine keywords.', ...Array.from({ length: 9 }, (_, i) => ['--keyword', `word${i}`]).flat()),
       add('Keep the build always green today.', '--keyword', 'greenish'),
       add('Keep the build always green now.', '--keyword', 'greener', '--json'),
-      ...[lessons('validate'), lessons('validate', '--json')].map((step) => ({ ...step, view: withoutNewName })),
+      ...both('validate'),
     ],
   },
   {

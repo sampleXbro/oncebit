@@ -48,7 +48,7 @@ export default [
       of(block(ours, theirs, base, ['', '', '']).replace(/ $/gm, '').trimEnd(), exits(0, '3 lessons')),
       of(twoBlocks, exits(0, '"baseKnown":false'), '--json'), shown('both', { version: 2, 'both.rationale': 'Theirs.' }),
       of(block(ours, theirs, `${base.slice(0, 99)}\n`), exits(0, 'git config merge.conflictStyle diff3')),
-      { ...of(block(ours, theirs, base), exits(0, '3 lessons')), cwd: '.agentsmesh/lessons', env: { PATH: '{side}/bin:/bin' } },
+      { ...of(block(ours, theirs, base), exits(0, '3 lessons')), cwd: '.oncebit', env: { PATH: '{side}/bin:/bin' } },
     ],
   },
   {

@@ -44,7 +44,7 @@ export default [
     steps: [
       ...[[], ['base.json'], ['base.json', 'ours.json'], ['base.json', 'ours.json', '--json']]
         .map((args) => ({ ...lessons('merge-driver', ...args), expect: exits(1, 'expected base, ours and theirs paths') })),
-      { sh: '$PROGRAM lessons merge-driver base.json "../a folder/ours.json" "$PWD/theirs.json" 7 .agentsmesh/lessons/lessons.json --unknown', cwd: 'a folder', expect: exits(0) },
+      { sh: '$PROGRAM lessons merge-driver base.json "../a folder/ours.json" "$PWD/theirs.json" 7 .oncebit/lessons.json --unknown', cwd: 'a folder', expect: exits(0) },
       { ...drive([base, { link: 'real.json' }, theirs], holds({ lessons: 'both left right' }), show(DRIVER)), mode: { 'real.json': 0o600 } },
       { files: { 'locked.json': ours }, mode: { 'locked.json': 0o444 }, run: ['lessons', 'merge-driver', 'base.json', 'locked.json', 'theirs.json'], expect: exits(1, 'EACCES') },
       ...['.', 'none/ours.json'].map((path) => ({ ...lessons('merge-driver', 'base.json', path, 'theirs.json'), expect: exits(1) })),
@@ -72,7 +72,7 @@ export default [
       drive([base, ours, null], exits(1)), drive([null, CUT, CUT], exits(1)),
       ...['null', '[]', '"text"', '{"version":2}'].map((odd) => drive([base, ours, odd], exits(1))),
       drive([text(base), text(base).replaceAll('\n', '\r\n'), CUT], exits(1)), drive([CUT, CUT, `${CUT}more\n`], exits(1)),
-      { ...drive([base, CUT, theirs], exits(1, 'as a line merge')), env: { PATH: '{side}/bin:/bin' } },
+      { ...drive([base, CUT, theirs], exits(1, 'as a line merge')), env: { PATH: '{side}/bin/new:/bin' } },
     ],
   },
   {

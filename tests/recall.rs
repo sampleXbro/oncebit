@@ -1,4 +1,4 @@
-//! Series of recalls in small projects against answers of AgentsMesh: matches, order, limits, sessions,
+//! Series of recalls in small projects against recorded answers: matches, order, limits, sessions,
 //! settings, broken graphs and the recall log.
 mod common;
 
@@ -11,7 +11,7 @@ use oncebit::lessons::session::{fastpath::current_stamp, store::seen_store_path}
 use oncebit::lessons::types::{Query, Ranked, RecallOptions, SessionOptions, TokenBudget};
 use oncebit::sys::{env::now_ms, fs};
 
-const FOLDER: &str = ".agentsmesh/lessons";
+const FOLDER: &str = ".oncebit";
 
 fn number(value: &Json, key: &str) -> Option<usize> {
     value.get(key).and_then(Json::as_num).map(|number| number as usize)
@@ -48,7 +48,7 @@ fn answer(root: &str, step: &Json) -> Json {
     };
     let count = |count: usize| Some(Json::Num(count as f64));
     if is_on(step, "always") {
-        let found = recall_always(root, &AlwaysOptions { max_tokens, session, skip_migration: false });
+        let found = recall_always(root, &AlwaysOptions { max_tokens, session });
         let ids = Json::strings(found.lessons.iter().map(|lesson| &lesson.id));
         return Json::object([("always", Some(ids)), ("total", count(found.total)), ("suppressed", count(found.suppressed))]);
     }
@@ -59,7 +59,7 @@ fn answer(root: &str, step: &Json) -> Json {
     let queries: Vec<Query> = together.iter().map(|file| Query { file: Some(text(file).replace("$ROOT", root)), ..one.clone() }).collect();
     let trim = number(step, "trim");
     let cut = |lessons: Vec<Ranked>| lessons.into_iter().take(trim.unwrap_or(usize::MAX)).collect::<Vec<_>>();
-    let options = RecallOptions { limit: number(step, "limit"), max_tokens, session, all: is_on(step, "all"), trim: Some(&cut), skip_migration: false };
+    let options = RecallOptions { limit: number(step, "limit"), max_tokens, session, all: is_on(step, "all"), trim: Some(&cut) };
     let stamp = current_stamp(root);
     let found = match load_resilient(root) {
         GraphLoad::Ok(graph) if queries.len() > 1 => recall_from_graph(root, &graph, queries, &options, stamp),

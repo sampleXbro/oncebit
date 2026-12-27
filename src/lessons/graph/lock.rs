@@ -1,6 +1,6 @@
-//! The lock around every write to the lessons graph, shared with AgentsMesh.
+//! The lock around every write to the lessons graph.
 use super::dir_guard::assert_lessons_dir_inside_project;
-use super::place::Place;
+use super::place;
 use crate::lessons::error::{LessonsError, Result};
 use crate::sys::console;
 use crate::sys::lock::{self, HeldLock, LockError, LockOptions};
@@ -21,7 +21,7 @@ const LESSONS_LOCK_OPTIONS: LockOptions = LockOptions {
 };
 
 pub fn lessons_lock_path(root: &str) -> String {
-    resolve(root, &format!("{}/{LESSONS_LOCK_FILENAME}", Place::of(root).folder()))
+    resolve(root, &format!("{}/{LESSONS_LOCK_FILENAME}", place::folder()))
 }
 
 /// Takes the lock, waiting for other writers. `retries` limits the wait for callers that must

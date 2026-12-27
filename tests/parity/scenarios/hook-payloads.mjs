@@ -70,12 +70,12 @@ export default [
     name: 'hooks that run at the same time add to one set',
     files: { [GRAPH]: graph(Object.fromEntries([...'abcdef'].map((f) => [f, [`Rule ${f}.`, 't', { files: [`${f}.ts`] }]]))) },
     // The order inside the set and the log is chance.
-    ignoreFiles: ['agentsmesh-lessons-seen', 'outcome-log'],
+    ignoreFiles: ['oncebit-seen', 'outcome-log'],
     steps: [
       // The two programs name themselves, which must not decide the order.
-      gives({ sh: `{ ${[...'abcdef'].map((f, i) => one(i % 2 ? 'oncebit' : 'agentsmesh', f)).join(' ')} wait; } | sed 's/agentsmesh lessons/oncebit lessons/' | sort` }, [...'abcdef']),
-      says({ sh: `cat ../tmp/agentsmesh-lessons-seen/* | tr ',' '\\n' | tr -d '[]' | sort` }, '"__notice-version-checked__"\n"a"\n"b"\n"c"\n"d"\n"e"\n"f"\n'),
-      says({ sh: 'cut -d, -f3 .agentsmesh/lessons/outcome-log.jsonl | sort | uniq -c | wc -l' }, '6'),
+      gives({ sh: `{ ${[...'abcdef'].map((f, i) => one(i % 2 ? '$PROGRAM' : '"$OTHER"', f)).join(' ')} wait; } | sort` }, [...'abcdef']),
+      says({ sh: `cat ../tmp/oncebit-seen/* | tr ',' '\\n' | tr -d '[]' | sort` }, '"a"\n"b"\n"c"\n"d"\n"e"\n"f"\n'),
+      says({ sh: 'cut -d, -f3 .oncebit/outcome-log.jsonl | sort | uniq -c | wc -l' }, '6'),
     ],
   },
 ];

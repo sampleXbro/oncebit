@@ -23,7 +23,7 @@ pub fn append_text(path: &str, text: &str) -> IoResult<()> {
     file.and_then(|mut f| f.write_all(text.as_bytes())).map_err(|e| fail(&e, "open", path, None))
 }
 
-/// The temporary name AgentsMesh uses too, so either program sweeps leftovers of both.
+/// The next program sweeps what a stopped one left behind by this name.
 pub fn temp_name(path: &str) -> String {
     format!("{path}.{}.tmp", pid())
 }

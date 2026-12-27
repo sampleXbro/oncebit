@@ -78,7 +78,7 @@ pub struct Command {
 }
 
 /// For every command. Older rules for agents write `--session auto` behind each of them, and only `query` has a use for it.
-/// `--verbose` is an option of AgentsMesh.
+/// Some write `--verbose` too.
 pub const GLOBAL: &[Opt] = &[
     switch('j', "json", "Print the answer as JSON"),
     switch('h', "help", "Print this help"),

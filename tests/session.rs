@@ -1,4 +1,4 @@
-//! What a session remembers, step by step, against answers of AgentsMesh.
+//! What a session remembers, step by step, against recorded answers.
 mod common;
 
 use common::{Report, TempDir, golden, is_root, list, set_mode, text};

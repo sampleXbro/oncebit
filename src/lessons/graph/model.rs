@@ -1,7 +1,7 @@
 //! Graph records. Maps keep the order of the file, because recall and reports follow it.
 use crate::js::Map;
 
-/// The version this build writes. A higher one comes from a newer AgentsMesh.
+/// The version this build writes. A higher one comes from a newer program.
 pub const CURRENT_GRAPH_VERSION: u32 = 2;
 
 /// A rule is one sentence. Capture refuses a longer one and hooks cut it, but the schema

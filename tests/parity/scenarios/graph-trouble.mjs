@@ -4,12 +4,11 @@ import { GRAPH, both, lessons } from '../steps.mjs';
 
 const COMMANDS = [
   'query --file a/x', 'query --keyword left --ids', 'add New. --topic x --keyword new', 'add New.', 'topics', 'journal', 'show both', 'show nope', 'show', 'stats',
-  'validate', 'prune', 'prune --apply', 'deprecate both', 'merge left both', 'untrigger both f-a', 'strip-markers', 'strip-markers --dry-run', 'import-md',
-  'import-md --force', 'resolve',
+  'validate', 'prune', 'prune --apply', 'deprecate both', 'merge left both', 'untrigger both f-a', 'strip-markers', 'strip-markers --dry-run', 'resolve',
 ];
 const SOME = [
   'query --file a/x', 'add New. --topic x --keyword new', 'journal', 'show nope', 'prune --apply', 'merge left both', 'strip-markers',
-  'import-md --force', 'validate', 'resolve',
+  'validate', 'resolve',
 ];
 const on = (content, commands, codes, texts, more) => each(commands, { codes, texts, more, files: { [GRAPH]: content } });
 
@@ -21,13 +20,13 @@ const ODD = { ...ours, lessons: { ...ours.lessons, a: { rule: '' }, 'B!': 1 }, m
 const more = (table) => Object.fromEntries(Object.entries(table).map(([id, fields]) => [id, { ...fields, more: 1 }]));
 const UNKNOWN = { ...sides[0], topics: more(sides[0].topics), triggers: more(sides[0].triggers), lessons: more(sides[0].lessons), more: 1 };
 /** Only recall never fails; wrong usage is reported before the graph is read. */
-const codes = '001211112111111111110';
-const some = (content, ...texts) => on(content, SOME, '0111111111', texts);
+const codes = '0012111121111111110';
+const some = (content, ...texts) => on(content, SOME, '011111111', texts);
 const program = (content, ...texts) => on(content, ['query --file a/x', 'validate', 'show both', 'prune'], '0111', texts, '--json');
 
 /** A repository in a merge that its driver gave up: the file is still ours. */
 const NO_DRIVER = { driver: 'git config merge.x.driver false', files: { '.gitattributes': `${GRAPH} merge=x\n` } };
-const unmerged = (versions) => [{ files: { '.git': null, '.agentsmesh': null } }, repository(versions, NO_DRIVER), { sh: 'git merge other', expect: exits(1, 'CONFLICT') }];
+const unmerged = (versions) => [{ files: { '.git': null, '.oncebit': null } }, repository(versions, NO_DRIVER), { sh: 'git merge other', expect: exits(1, 'CONFLICT') }];
 const check = (content, code, ...texts) => ({ ...lessons('validate'), ...(content && { files: { [GRAPH]: content } }), expect: exits(code, ...texts) });
 const UNMERGED = [1, 'git still has', 'BEFORE'];
 const edits = three({ both: ['x f-a', ['x f-a', { evidence: ['o1'] }], ['x f-a k-more', { evidence: ['t1'] }]] });

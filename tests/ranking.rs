@@ -118,7 +118,7 @@ fn concurrent_readers_share_one_index_without_sharing_query_state() -> Result<()
     Ok(())
 }
 
-/// Recalled lessons against answers of AgentsMesh.
+/// Recalled lessons against recorded answers.
 mod recalled {
     use super::common::{Report, field, golden, list, text};
     use oncebit::js::Json;

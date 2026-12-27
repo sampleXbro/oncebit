@@ -1,4 +1,4 @@
-//! The graph as JSON text. Sorted keys keep diffs small and equal to AgentsMesh output.
+//! The graph as JSON text. Sorted keys keep diffs small.
 use super::model::{Graph, Lesson};
 use crate::js::{Json, Map, text, to_json, to_json_pretty};
 
@@ -24,7 +24,7 @@ fn sorted(value: &Json) -> Json {
     }
 }
 
-/// Fields in schema order, as AgentsMesh prints them.
+/// Fields in schema order.
 pub fn lesson_to_json(lesson: &Lesson) -> Json {
     Json::object([
         ("rule", Some(Json::from(lesson.rule.as_str()))),

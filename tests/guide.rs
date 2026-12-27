@@ -55,7 +55,7 @@ fn check(event: &str, entry: &Json) {
     starts_the_hook(entry);
     let (payload, place, code) = sent(event, entry.get("bash").is_some());
     let dir = TempDir::new();
-    dir.write(".agentsmesh/lessons/lessons.json", GRAPH);
+    dir.write(".oncebit/lessons.json", GRAPH);
     let mut hook = Command::new(env!("CARGO_BIN_EXE_oncebit"));
     hook.args(["hook"]).current_dir(dir.path()).env("TMPDIR", dir.path()).env("TEMP", dir.path());
     let mut hook = hook.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();

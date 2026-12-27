@@ -12,7 +12,7 @@ const fresh = () => edit('src/a.ts', { session_id: `t${(calls += 1)}` });
 const patch = (files, extra) =>
   tool('PreToolUse', 'apply_patch', { patch: ['*** Begin Patch', ...files.map((f) => `*** Update File: ${f}.ts`)].join('\n') }, extra);
 const full = 'recall injects at most 5 rules per call. Narrow these lessons';
-const budget = 'did not fit the recall token budget — raise recallMaxTokens in .agentsmesh/lessons/config.json';
+const budget = 'did not fit the recall token budget — raise recallMaxTokens in .oncebit/config.json';
 const five = ['r6', 'r5', 'r4', 'r3', 'r2'];
 const ALWAYS = '(2 more always-on lessons did not fit their fixed token budget; shorten or merge the always-on lessons so each one fits.)';
 
@@ -64,7 +64,7 @@ export default [
     steps: [
       gives(patch(['a', 'b', 'c']), ['a2', 'b2', 'c2', 'a1', 'b1'], `(4 more matched; ${full}`), gives(patch(['c', 'b', 'a']), ['a0', 'b0', 'c1', 'c0']),
       silent(patch(['a', 'b', 'c'])), gives(patch(['c', 'none', 'a'], { session_id: 's2' }), ['a2', 'c2', 'a1', 'c1', 'a0'], `(1 more matched; ${full}`),
-      says({ sh: 'grep -c delivered .agentsmesh/lessons/outcome-log.jsonl' }, '14'),
+      says({ sh: 'grep -c delivered .oncebit/outcome-log.jsonl' }, '14'),
     ],
   },
   {
@@ -77,7 +77,7 @@ export default [
       ...[['docs/a', 'src/pay'], ['src/pay', 'docs/a'], ['./src/pay', 'docs/a', 'docs/b', 'src/pay']].map((files, i) =>
         gives(patch(files, { session_id: `s${i}` }), ['pay', 'doc5', 'doc4', 'doc3', 'doc2'], `(2 more matched; ${full}`)),
       // One row for each file, and each rule in only one of them.
-      says({ sh: 'wc -l < .agentsmesh/lessons/recall-log.jsonl' }, '7'), says({ sh: 'grep -c \'"pay"\' .agentsmesh/lessons/recall-log.jsonl' }, '3'),
+      says({ sh: 'wc -l < .oncebit/recall-log.jsonl' }, '7'), says({ sh: 'grep -c \'"pay"\' .oncebit/recall-log.jsonl' }, '3'),
     ],
   },
   {

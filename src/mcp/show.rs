@@ -4,13 +4,11 @@ use super::guards::readable_graph;
 use super::tools::{Input, clamped};
 use crate::js::{Json, text};
 use crate::lessons::graph::{Graph, Lesson, MAX_RULE_LENGTH};
-use crate::lessons::legacy::auto_migrate::maybe_auto_migrate;
 use crate::lessons::text::rule_line::{MAX_RECALL_PAYLOAD_CHARS, cap_rule_payload, clamp_text};
 
 /// The graph for a tool that only reads. Outside a project it is empty.
 fn read_graph(input: &Input) -> Result<Graph> {
     let Some(root) = input.root else { return Ok(Graph::default()) };
-    maybe_auto_migrate(root)?;
     Ok(readable_graph(root)?.unwrap_or_default())
 }
 

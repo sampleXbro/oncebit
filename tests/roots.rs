@@ -4,23 +4,22 @@ mod common;
 use common::TempDir;
 use oncebit::lessons::graph::paths::{find_lessons_project_root, find_lessons_root, lessons_activated, resolve_lessons_root};
 
-const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
+const GRAPH: &str = ".oncebit/lessons.json";
 
 #[test]
 fn the_nearest_lessons_win_inside_one_checkout() {
     let dir = TempDir::new();
     dir.write(".git", "gitdir: elsewhere");
-    dir.write("agentsmesh.yaml", "");
     dir.write("a/b/file.ts", "");
     let deep = dir.join("a/b");
-    assert_eq!(resolve_lessons_root(&deep), dir.path(), "the config folder without lessons");
+    assert_eq!(resolve_lessons_root(&deep), dir.path(), "the top of the checkout");
     assert_eq!(find_lessons_root(&deep), None);
     dir.write(&format!("a/{GRAPH}"), "{}");
     assert_eq!(find_lessons_root(&deep), Some(dir.join("a")));
     dir.write(&format!("a/b/{GRAPH}"), "{}");
     assert_eq!(resolve_lessons_root(&deep), deep);
     assert!(!lessons_activated(&deep));
-    dir.write("a/b/.agentsmesh/lessons/config.json", "{}");
+    dir.write("a/b/.oncebit/config.json", "{}");
     assert!(lessons_activated(&deep));
 }
 

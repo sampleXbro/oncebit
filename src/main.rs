@@ -4,9 +4,9 @@
 #[cfg(panic = "abort")]
 compile_error!("The hook and the MCP server catch panics: build this program with panic = \"unwind\".");
 
-mod agentsmesh;
 mod exact;
 mod output;
+mod project_index;
 mod projection;
 mod storage;
 

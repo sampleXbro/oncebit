@@ -9,7 +9,7 @@ const inner = (id) => graph({ [id]: [`Rule of ${id}.`, 'a', { files: ['src/**', 
 const seed = {
   [GRAPH]: root, [`packages/a/${GRAPH}`]: inner('pkg'), 'packages/a/src/x.ts': '',
   // A package with other settings and no lessons, and one with nothing but an empty lessons config.
-  'packages/b/.agentsmesh/rules/_root.md': '', [`packages/c/${CONFIG}`]: {},
+  'packages/b/.oncebit/rules/_root.md': '', [`packages/c/${CONFIG}`]: {},
 };
 /** The end of a step: its session, the `cwd` in the payload and the options. */
 const at = (session_id, cwd, options) => [{ session_id, cwd }, options];
@@ -30,7 +30,7 @@ export default [
       // The empty config makes package c a lessons project, which hides the rules above it.
       silent(edit('packages/c/src/x.ts')),
       says(failed({ file_path: 'packages/c/src/x.ts' }, 'boom'), "--file 'src/x.ts'"),
-      says({ sh: 'cat packages/c/.agentsmesh/lessons/outcome-log.jsonl' }, '"contextKey":"file:src/x.ts"'),
+      says({ sh: 'cat packages/c/.oncebit/outcome-log.jsonl' }, '"contextKey":"file:src/x.ts"'),
       gives(edit('packages\\a\\src\\x.ts', ...at('s2')), ['pkg'], 'lessons for src/x.ts —'),
       gives(bash('npm test', ...at('s3')), ['root']), gives(bash('npm test', ...at('s3', '{root}/packages/a')), ['pkg']),
       gives(edit('../../src/x.ts', ...at('s4', 'packages/a')), ['root'], 'lessons for src/x.ts —'),
@@ -46,7 +46,7 @@ export default [
       gives(tool('PreToolUse', 'apply_patch', { command: patch('a.md', ...Array.from({ length: 8 }, (_, i) => `packages/a/${i}.ts`), 'src/y.ts') }, ...at('s10')), ['root'], 'lessons for a.md, src/y.ts, packages/a/0.ts,'),
       ...[['x.ts: bad', '../../x.ts'], ['bad {root}/x.ts', '../../x.ts'], ['bad {root}/packages/a/x.ts', 'x.ts']].map(([error, file], i) =>
         says(tool('PostToolUseFailure', 'apply_patch', { command: patch('packages/a/x.ts', 'x.ts') }, { ...at(`f${i}`)[0], error }), file.startsWith('..') ? "--file '<glob>'" : `--file '${file}'`)),
-      says({ sh: 'grep -c "file:../../x.ts" packages/a/.agentsmesh/lessons/outcome-log.jsonl' }, '2'),
+      says({ sh: 'grep -c "file:../../x.ts" packages/a/.oncebit/outcome-log.jsonl' }, '2'),
       silent(prompt('hi', ...at('s1', 'packages/a'))), gives(prompt('hi'), ['on']),
       silent(start('compact', ...at('s1', '{root}/packages/a/src'))), gives(edit('packages/a/src/x.ts'), ['pkg']),
       silent(edit('packages/b/src/x.ts')),
@@ -54,6 +54,7 @@ export default [
   },
   {
     name: 'a patch with files outside every project',
+    place: false,
     files: { [`packages/a/${GRAPH}`]: inner('pkg') },
     steps: [
       ...['README.md', '.changeset/fix.md', 'zz.md', '/etc/hosts'].map((other, i) =>
@@ -91,7 +92,7 @@ export default [
   {
     name: 'checkouts, the home folder and places without lessons',
     files: {
-      [GRAPH]: root, 'wt/.git': 'gitdir: elsewhere\n', 'wt/src/a.ts': '', 'app/agentsmesh.yaml': '',
+      [GRAPH]: root, 'wt/.git': 'gitdir: elsewhere\n', 'wt/src/a.ts': '', 'app/.oncebit/links.json': '[]',
       'sub/.git/HEAD': 'x', [`sub/${GRAPH}`]: inner('sub'),
       [`../home/${GRAPH}`]: inner('home'), [`../home/work/${GRAPH}`]: inner('work'), '../homelink': { link: '{side}/home' },
       // We look further when a named folder does not exist, so this one does.
@@ -106,35 +107,32 @@ export default [
       silent(edit('src/a.ts', ...at('s5', '{side}/home', env({ HOME: '{side}/homelink' })))),
       gives(edit('src/a.ts', ...at('s5', '{side}/home', env({ HOME: '' }))), ['home']),
       silent(edit('src/a.ts', ...at('s6', '{root}', env({ HOME: '{root}' })))),
-      { files: { '.agentsmesh': null } }, ...nothing('{root}'), silent(edit('src/a.ts', ...at('n1', 'app'))), silent(prompt('hi')),
-      lacks(says({ sh: 'find . -type f' }, 'wt/src/a.ts'), './.agentsmesh', 'wt/.agentsmesh', 'app/.agentsmesh'),
+      { files: { '.oncebit': null } }, ...nothing('{root}'), silent(edit('src/a.ts', ...at('n1', 'app'))), silent(prompt('hi')),
+      lacks(says({ sh: 'find . -type f' }, 'wt/src/a.ts'), './.oncebit', 'wt/.oncebit', 'app/.oncebit/outcome-log'),
     ],
   },
   {
-    name: 'a config without a graph, the old store and a store outside the project',
+    name: 'a config without a graph, and a store outside the project',
     files: { [CONFIG]: {}, 'src/a.ts': '' },
     steps: [
       silent(edit('src/a.ts')), says(failed(npm, 'boom'), NOTE),
-      // The old store stays as it is: only the commands for people take it over.
-      { files: Object.fromEntries(['index.yaml', 'journal.md', 'topics/a.md'].map((f) => [`.agentsmesh/lessons/${f}`, '# Old\n'])) },
-      silent(edit('src/a.ts')), silent(prompt('hi')),
-      lacks(says({ sh: 'ls -R .agentsmesh' }, 'index.yaml', 'journal.md', 'a.md', 'outcome-log.jsonl'), 'lessons.json'),
+      lacks(says({ sh: 'ls -R .oncebit' }, 'outcome-log.jsonl'), 'lessons.json'),
       { files: { [CONFIG]: null } }, ...nothing('{root}'),
       // Through this link the rules can be read, and nothing is written.
-      { files: { '.agentsmesh': null, [`../home/store/${GRAPH.slice(12)}`]: root } },
-      { files: { '.agentsmesh': { link: '{side}/home/store' } } },
+      { files: { '.oncebit': null, [`../home/store/${GRAPH.slice(9)}`]: root } },
+      { files: { '.oncebit': { link: '{side}/home/store' } } },
       gives(edit('src/a.ts', ...at('s2')), ['root']), says(failed(npm, 'boom', ...at('s2')), NOTE),
       lacks(says({ sh: 'ls -R ../home/store' }, 'lessons.json'), 'outcome-log'),
     ],
   },
   {
     name: 'only the logs change in the project',
-    files: { [GRAPH]: root, [CONFIG]: { telemetry: true }, 'src/a.ts': '', '.agentsmesh/.lock': 'lib_version: 0.44.0\n' },
+    files: { [GRAPH]: root, [CONFIG]: { telemetry: true }, 'src/a.ts': '', '.oncebit/.lock': 'lib_version: 0.44.0\n' },
     steps: [
       git('init', '-q'), git('add', '-A'), git('commit', '-qm', 'start'),
       silent(start('startup')), gives(prompt('npm'), ['on']), gives(edit('src/a.ts'), ['root']), says(failed(npm, 'boom'), NOTE),
       silent(bash('git add -A')), silent(tool('PostToolUse', 'Edit', { file_path: 'src/a.ts' })),
-      says(git('status', '--porcelain', '-uall'), '?? .agentsmesh/lessons/outcome-log.jsonl\n?? .agentsmesh/lessons/recall-log.jsonl\n'),
+      says(git('status', '--porcelain', '-uall'), '?? .oncebit/outcome-log.jsonl\n?? .oncebit/recall-log.jsonl\n'),
     ],
   },
 ];

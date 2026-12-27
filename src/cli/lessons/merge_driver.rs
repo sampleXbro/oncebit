@@ -8,7 +8,7 @@ use super::Call;
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::Json;
 use crate::lessons::error::Result;
-use crate::lessons::graph::{place::graph_path, serialize_graph};
+use crate::lessons::graph::{place, serialize_graph};
 use crate::lessons::union::sides::{describe_unreadable_base, describe_unreadable_side, union_graph_texts};
 use crate::lessons::union::textual::write_textual_merge;
 use crate::sys::fs;
@@ -18,7 +18,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
         return Ok(outcome(false, None, Some("oncebit merge-driver: expected base, ours and theirs paths.".into())));
     };
     // Settings of older versions leave the name out.
-    let graph = named.first().map_or_else(|| graph_path(call.root), String::as_str);
+    let graph = named.first().map_or(place::graph(), String::as_str);
     let read = |path: &str| fs::read_any(path).unwrap_or_default();
     let union = match union_graph_texts(Some(&read(base)), Some(&read(ours)), Some(&read(theirs))) {
         Ok(union) => union,
