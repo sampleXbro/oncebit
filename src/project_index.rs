@@ -4,13 +4,12 @@ use super::Result;
 use super::projection::{parse_graph, project};
 use super::storage::read;
 use oncebit::Index;
-use oncebit::links::{LINKS_PATH, parse_links};
+use oncebit::links::parse_links;
 use oncebit::lessons::graph::{paths::{find_lessons_root, graph_file_path}, place};
 use oncebit::sys::fs;
 use oncebit::sys::console::notice;
 use std::path::PathBuf;
 
-const SNAPSHOT: &str = ".oncebit/cache/project.idx";
 const DAMAGED: &str = "damaged snapshot of the project, run `sync` again";
 
 struct Sources {
@@ -27,7 +26,7 @@ impl Sources {
         let root = root.ok_or("there are no rules here: no lessons.json in this folder or above it")?;
         let name = place::graph();
         let root = PathBuf::from(root);
-        let links = root.join(LINKS_PATH);
+        let links = root.join(place::links());
         Ok(Self {
             graph: read(&root.join(name))?,
             name,
@@ -53,7 +52,7 @@ pub(super) fn load() -> Result<Index> {
             notice(&format!("{DAMAGED}. The graph and the links are read instead."));
         }
         let graph = parse_graph(&sources.graph).map_err(|e| format!("{}: {e}", sources.name))?;
-        let links = parse_links(sources.links.as_deref().unwrap_or("[]")).map_err(|e| format!("{LINKS_PATH}: {e}"))?;
+        let links = parse_links(sources.links.as_deref().unwrap_or("[]")).map_err(|e| format!("{}: {e}", place::links()))?;
         for problem in &links.broken {
             notice(problem);
         }
@@ -64,14 +63,14 @@ pub(super) fn load() -> Result<Index> {
 /// Reports a snapshot that `load` would pass over.
 pub(super) fn validate() -> Result<Index> {
     let sources = Sources::read()?;
-    if sources.root.join(SNAPSHOT).symlink_metadata().is_err() {
-        return Err(format!("no snapshot in {SNAPSHOT} yet, run `sync` of the Node.js library").into());
+    if sources.root.join(place::snapshot()).symlink_metadata().is_err() {
+        return Err(format!("no snapshot in {} yet, run `sync` of the Node.js library", place::snapshot()).into());
     }
     snapshot(&sources)
 }
 
 fn snapshot(sources: &Sources) -> Result<Index> {
-    let cached = read(&sources.root.join(SNAPSHOT))?;
+    let cached = read(&sources.root.join(place::snapshot()))?;
     let (header, records) = cached.split_once('\n').ok_or(DAMAGED)?;
     let mut fields = header.split(' ');
     if fields.next() != Some("oncebit-project-v1") {

@@ -1,19 +1,22 @@
 //! Refuses a wrong command line, so that a typing mistake never changes what is saved or shown.
+use crate::host::ME;
 use super::commands::{COMMANDS, INDEX};
 use super::flags::Flag;
 use super::parse::Parsed;
 use super::spec::Command;
 use crate::js::text;
 
-const LOST_QUOTES: &str =
-    " Windows PowerShell 5.1 takes the double quotes inside a value away: leave them out, or use the tools of `oncebit mcp`.";
+/// Windows PowerShell 5.1 is the reason for many extra words.
+fn lost_quotes() -> String {
+    format!(" Windows PowerShell 5.1 takes the double quotes inside a value away: leave them out, or use the tools of `{ME} mcp`.")
+}
 
 /// Why this command line is refused.
 pub fn problem(parsed: &Parsed, command: &Command, windows: bool) -> Option<String> {
     let usage = command.signature();
     if let Some(unknown) = &parsed.unknown {
         let advice = closest_option(command, unknown).map_or_else(String::new, |name| format!(" Did you mean --{name}?"));
-        return Some(format!("Unknown option {unknown} for `oncebit {}`.{advice}\n{usage}", command.name));
+        return Some(format!("Unknown option {unknown} for `{ME} {}`.{advice}\n{usage}", command.name));
     }
     let of_value = |(name, value): (&str, &Flag)| {
         let opt = command.option(name)?;
@@ -45,8 +48,8 @@ fn extra_arguments(parsed: &Parsed, command: &Command, usage: &str, windows: boo
         n => format!("takes {n} arguments; quote a value of several words."),
     };
     // The server takes only a folder, and an agent starts it.
-    let hint = if windows && command.name != "mcp" { LOST_QUOTES } else { "" };
-    Some(format!("Unexpected extra argument(s): {extra} — `oncebit {}` {takes}{hint}\n{usage}", command.name))
+    let hint = if windows && command.name != "mcp" { lost_quotes() } else { String::new() };
+    Some(format!("Unexpected extra argument(s): {extra} — `{ME} {}` {takes}{hint}\n{usage}", command.name))
 }
 
 /// The option that was probably meant.
@@ -64,8 +67,8 @@ fn closest_command(unknown: &str) -> Option<&'static str> {
 
 /// The answer to a command that does not exist.
 pub fn unknown_command(name: &str) -> String {
-    let advice = closest_command(name).map_or_else(String::new, |name| format!(" Did you mean `oncebit {name}`?"));
-    format!("Unknown command: {name}.{advice} Run `oncebit --help` to see all commands.")
+    let advice = closest_command(name).map_or_else(String::new, |name| format!(" Did you mean `{ME} {name}`?"));
+    format!("Unknown command: {name}.{advice} Run `{ME} --help` to see all commands.")
 }
 
 fn closest(wanted: &str, names: impl Iterator<Item = (&'static str, &'static str)>) -> Option<&'static str> {

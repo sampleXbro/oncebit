@@ -17,7 +17,7 @@ export const RELEASED = false
 export const NAV = [['docs/', 'Docs'], ['agents/', 'Agents'], ['guides/', 'Guides'], ['compare/', 'Compare'], ['install/', 'Install']]
 
 export const FOOTER = [
-  ['Use it', [['install/', 'Install'], ['docs/', 'Manual'], ['docs/commands/', 'Commands'], ['how-it-works/', 'How it works'], ['changelog/', 'Changelog']]],
+  ['Use it', [['install/', 'Install'], ['docs/', 'Manual'], ['docs/commands/', 'Commands'], ['docs/library/', 'For your own tool'], ['how-it-works/', 'How it works'], ['changelog/', 'Changelog']]],
   ['Agents', [['agents/claude-code/', 'Claude Code'], ['agents/codex/', 'Codex'], ['agents/cursor/', 'Cursor'], ['agents/gemini-cli/', 'Gemini CLI'], ['agents/github-copilot/', 'GitHub Copilot'], ['agents/mcp-server/', 'Any MCP client']]],
   ['Guides', [['guides/claude-code-keeps-making-the-same-mistake/', 'Claude Code repeats mistakes'], ['guides/claude-md-too-long/', 'CLAUDE.md is too long'], ['guides/agents-md-or-claude-md/', 'AGENTS.md or CLAUDE.md?'], ['guides/share-agent-memory-with-git/', 'Share agent memory with Git'], ['guides/lessons-md-to-triggers/', 'From lessons.md to triggers'], ['compare/', 'Compare'], ['faq/', 'Questions']]],
 ]

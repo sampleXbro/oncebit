@@ -1,7 +1,9 @@
 //! `oncebit init`: sets Oncebit up in the current folder, connects the agents and tells what was done.
 mod agents;
 
+use crate::host::ME;
 use super::flags::{Flags, repeated};
+use super::host::is_set;
 use super::outcome::{Line, Outcome};
 use crate::js::{Json, text::edit_distance};
 use crate::lessons::error::Result;
@@ -9,18 +11,22 @@ use crate::lessons::init::agents::{AGENTS, Agent, agent};
 use crate::lessons::init::{FileChange, InitReport, init_lessons};
 use crate::sys::env;
 
-const HOME_REFUSAL: &str = "This is your home folder, not a project, and its settings belong to all your projects. \
-    Run `oncebit init` in the folder of a project.";
+fn home_refusal() -> String {
+    format!("This is your home folder, not a project, and its settings belong to all your projects. Run `{ME} init` in the folder of a project.")
+}
 
 pub fn run(flags: &Flags, cwd: &str) -> Result<Outcome> {
     let refused = |why: &str| Ok(Outcome::failed(2, why, Json::Null));
     if env::is_home(&env::home_dirs(), cwd) {
-        return refused(HOME_REFUSAL);
+        return refused(&home_refusal());
     }
     let chosen = match chosen(&repeated(flags, "agent")) {
         Ok(chosen) => chosen,
         Err(why) => return refused(&why),
     };
+    if is_set(flags) && chosen.as_ref().is_none_or(|agents| !agents.is_empty()) {
+        return refused("With --folder or --as, init makes the rules and connects no agent: that is the work of your host program. Add `--agent none`.");
+    }
     let report = init_lessons(cwd, chosen.as_deref())?;
     Ok(Outcome::ok(agents::data(&report), agents::lines(&report, cwd)))
 }
@@ -52,10 +58,10 @@ fn paths(report: &InitReport, change: FileChange) -> Option<Json> {
 /// What to type next.
 fn first_steps() -> [Line; 4] {
     [
-        "Save a rule:      oncebit add \"<rule>\" --topic <id> --topic-summary \"<line>\" --file \"<glob>\"",
-        "Ask for rules:    oncebit query --file <path>",
-        "Look at them:     oncebit topics, oncebit show <id>, oncebit validate",
-        "All commands:     oncebit --help",
+        format!("Save a rule:      {ME} add \"<rule>\" --topic <id> --topic-summary \"<line>\" --file \"<glob>\""),
+        format!("Ask for rules:    {ME} query --file <path>"),
+        format!("Look at them:     {ME} topics, {ME} show <id>, {ME} validate"),
+        format!("All commands:     {ME} --help"),
     ]
-    .map(|step| Line::Info(step.into()))
+    .map(Line::Info)
 }

@@ -1,4 +1,5 @@
 //! `oncebit resolve`: combine both sides of a conflicted graph. Staging it stays with the user.
+use crate::host::ME;
 use super::{Call, counted};
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::Json;
@@ -65,13 +66,13 @@ fn lines(graph: &str, resolved: &Resolved) -> Vec<Line> {
         )));
         if !introduced.is_empty() {
             lines.push(Line::Warn(format!(
-                "The combined graph has new validation errors: {}. Review them with `oncebit validate` before \
+                "The combined graph has new validation errors: {}. Review them with `{ME} validate` before \
                  staging.",
                 introduced.join("; ")
             )));
         }
         if !resolved.base_known {
-            lines.push(Line::Warn(without_base(*source).into()));
+            lines.push(Line::Warn(without_base(*source)));
         }
     }
     let step = |step| Line::Info(format!("  Next: git add {graph}{}", next(step)));
@@ -79,16 +80,16 @@ fn lines(graph: &str, resolved: &Resolved) -> Vec<Line> {
     lines
 }
 
-fn without_base(source: Source) -> &'static str {
+fn without_base(source: Source) -> String {
     match source {
-        Source::Index => {
+        Source::Index => format!(
             "The merge base in git could not be read, so a trigger or topic that one branch deleted may be back. Check \
-             with `oncebit validate`."
-        }
-        Source::Markers => {
+             with `{ME} validate`."
+        ),
+        Source::Markers => format!(
             "The conflict markers carry no merge base, so a trigger or topic that one branch deleted may be back. Check \
-             with `oncebit validate`; set `git config merge.conflictStyle diff3` so later conflicts keep the base."
-        }
+             with `{ME} validate`; set `git config merge.conflictStyle diff3` so later conflicts keep the base."
+        ),
     }
 }
 

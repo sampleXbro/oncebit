@@ -18,7 +18,7 @@ python3 -m http.server --directory website/dist   # look at it, after: node webs
 
 | Place | What it holds |
 | --- | --- |
-| `content/` | One Markdown file for each inner page. The lines at the top hold the title and the description for search engines. `docs.md`, `docs/commands.md` and `changelog.md` take their text from `docs/lessons.md`, `docs/commands.md` and `CHANGELOG.md` of the repository, so nothing is written twice. |
+| `content/` | One Markdown file for each inner page. The lines at the top hold the title and the description for search engines. `docs.md`, `docs/commands.md`, `docs/library.md` and `changelog.md` take their text from `docs/lessons.md`, `docs/commands.md`, `docs/library.md` and `CHANGELOG.md` of the repository, so nothing is written twice. |
 | `pages/` | The home page. |
 | `lib/` | Markdown, code blocks, head, header, footer, sitemap. `site.mjs` holds the names, the menu and `RELEASED`. |
 | `styles/`, `scripts/*.js` | Written into each page: the copy buttons, the menu of small screens, the contents list. The pages work without JavaScript. |

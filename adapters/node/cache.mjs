@@ -3,7 +3,7 @@ import { existsSync, readFileSync, lstatSync, mkdirSync, renameSync, writeFileSy
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { validateGraph } from './graph.mjs';
-import { relative } from './fields.mjs';
+import { placeOf, relative } from './fields.mjs';
 import { project, unavailable } from './projection.mjs';
 
 const max = 32 * 1024 * 1024;
@@ -23,9 +23,14 @@ function stamp(bytes) {
   return n.toString(16).padStart(16, '0');
 }
 
-function directory(path) {
-  if (!lstatSync(path, { throwIfNoEntry: false })) mkdirSync(path, { mode: 0o700 });
-  if (!lstatSync(path).isDirectory()) throw new Error('Refusing linked or non-directory cache path');
+/** Makes the folder below `root` when it is missing, and follows no link on the way. */
+function directory(root, below) {
+  return below.split('/').reduce((parent, name) => {
+    const path = join(parent, name);
+    if (!lstatSync(path, { throwIfNoEntry: false })) mkdirSync(path, { mode: 0o700 });
+    if (!lstatSync(path).isDirectory()) throw new Error('Refusing linked or non-directory cache path');
+    return path;
+  }, root);
 }
 
 /** Links to files that are gone, for example after a move. */
@@ -47,9 +52,8 @@ export function move(from, to, { rename = renameSync, windows = process.platform
 }
 
 /** Publish a complete snapshot atomically. The lessons are only read. */
-export function sync(root, validate) {
-  const out = join(root, '.oncebit');
-  directory(out);
+export function sync(root, validate, { folder } = {}) {
+  const out = directory(root, placeOf(folder));
   const bytes = regular(join(out, 'lessons.json'));
   const links = regular(join(out, 'links.json'), true);
   const parse = buf => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buf));
@@ -64,8 +68,7 @@ export function sync(root, validate) {
   const header = ['oncebit-project-v1', stamp(bytes), stamp(links), body.length, stamp(body), stats.indexed];
   const data = header.join(' ') + '\n' + text;
   if (Buffer.byteLength(data) > max) throw new Error('Snapshot too large');
-  const cache = join(out, 'cache');
-  directory(cache);
+  const cache = directory(out, 'cache');
   const tmp = join(cache, randomUUID() + '.tmp');
   try {
     writeFileSync(tmp, data, { mode: 0o600, flag: 'wx' });

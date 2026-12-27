@@ -1,4 +1,5 @@
 //! What describes a command: the parser, the checks and the help all read it.
+use crate::host::ME;
 
 /// An option of a command.
 pub struct Opt {
@@ -21,9 +22,14 @@ pub const fn value(short: char, long: &'static str, value: &'static str, about: 
     Opt { long, short: Some(short), value, many: false, about, old: &[] }
 }
 
+/// An option without a short form.
+pub const fn long(long: &'static str, value: &'static str, about: &'static str) -> Opt {
+    Opt { long, short: None, value, many: false, about, old: &[] }
+}
+
 /// An option without a place in the help.
 pub const fn hidden(long: &'static str, value: &'static str) -> Opt {
-    Opt { long, short: None, value, many: false, about: "", old: &[] }
+    self::long(long, value, "")
 }
 
 impl Opt {
@@ -83,6 +89,9 @@ pub const GLOBAL: &[Opt] = &[
     switch('j', "json", "Print the answer as JSON"),
     switch('h', "help", "Print this help"),
     switch('V', "version", "Print the version"),
+    long("root", "<path>", "Work in this folder and not in the current one"),
+    long("folder", "<path>", "The folder of the rules in the project (default .oncebit), for a host program"),
+    long("as", "<command>", "The command that texts show in place of oncebit, for a host program"),
     hidden("session", "<id>"),
     hidden("verbose", ""),
 ];
@@ -105,7 +114,7 @@ impl Command {
 
     fn call(&self) -> String {
         let args: String = self.args.iter().map(|arg| format!(" {arg}")).collect();
-        format!("Usage: oncebit {}{args}", self.name)
+        format!("Usage: {ME} {}{args}", self.name)
     }
 
     pub fn usage(&self) -> String {

@@ -29,6 +29,8 @@ async function place(t, version = '1.2.3') {
 function install(env, shell = ['sh'], text) {
   const [name, ...options] = shell;
   const child = spawn(which(name), text === undefined ? [...options, script] : options, { env, timeout: 30_000 });
+  // It can refuse something and end before this reaches it.
+  child.stdin.on('error', () => {});
   child.stdin.end(text ?? '');
   const out = { output: '' };
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { out.output += data; });

@@ -44,9 +44,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: >-
-          npx --yes --package typescript@6.0.3 -- tsc --strict --noEmit --target es2022 --module nodenext
-          adapters/node/index.d.mts
+      - run: npm install --global --ignore-scripts typescript@6.0.3
+      - run: tsc --strict --noEmit --target es2022 --module nodenext adapters/node/index.d.mts tests/types.mts
+      - name: The types of the answers fit the answers
+        run: |
+          cargo build --locked
+          ONCEBIT_BIN=target/debug/oncebit node --test tests/answers.test.mjs
 
   website:
     name: Website

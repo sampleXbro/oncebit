@@ -84,8 +84,8 @@ describe('the npm packages', { concurrency: 4 }, () => {
     assert.deepEqual(files.map(file => basename(file)), [`oncebit-${version}.tgz`, ...systems.map(system => `oncebit-${system}-${version}.tgz`)]);
     const [main, ...programs] = files;
     assert.deepEqual(filesOf(main), [
-      'LICENSE', 'NOTICE', 'README.md', ...['cache.mjs', 'fields.mjs', 'graph.mjs', 'index.d.mts', 'index.mjs', 'lessons.mjs', 'program.mjs', 'projection.mjs', 'sync.mjs']
-        .map(name => `adapters/node/${name}`), 'bin/oncebit.cjs', 'index.d.mts', 'index.mjs', 'lib/program.cjs', 'package.json',
+      'LICENSE', 'NOTICE', 'README.md', ...['answers.d.mts', 'cache.mjs', 'errors.mjs', 'fields.mjs', 'graph.mjs', 'index.d.mts', 'index.mjs', 'lessons.mjs', 'program.mjs', 'projection.mjs', 'sync.mjs']
+        .map(name => `adapters/node/${name}`), 'bin/oncebit.cjs', 'index.d.mts', 'index.mjs', 'lib/program.cjs', 'package.json', 'tools.json',
     ]);
     const all = [...systems, 'win32-arm64', 'win32-x64'].map(system => [`@oncebit/${system}`, version]);
     assert.deepEqual(Object.entries(manifestOf(main).optionalDependencies).sort(), all);

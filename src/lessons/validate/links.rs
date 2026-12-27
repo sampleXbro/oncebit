@@ -2,21 +2,21 @@
 use super::liveness::new_name;
 use crate::lessons::finding::Finding;
 use crate::lessons::git::project_files::ProjectFiles;
-use crate::lessons::graph::Graph;
-use crate::links::{LINKS_PATH, Link, parse_links};
+use crate::lessons::graph::{Graph, place};
+use crate::links::{Link, parse_links};
 use crate::sys::{fs, regular::{MAX_BYTES, read_regular}};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 /// Nothing without a links file.
 pub fn link_findings(root: &str, graph: &Graph, files: Option<&ProjectFiles>) -> Vec<Finding> {
-    let path = format!("{root}/{LINKS_PATH}");
+    let path = format!("{root}/{}", place::links());
     if Path::new(&path).symlink_metadata().is_err() {
         return Vec::new();
     }
     let links = match read_regular(Path::new(&path)).map_err(|error| error.to_string()).and_then(|text| parse_links(&text)) {
         Ok(links) => links,
-        Err(error) => return vec![Finding::warning("LINKS_UNREADABLE", format!("{LINKS_PATH}: {error}"))],
+        Err(error) => return vec![Finding::warning("LINKS_UNREADABLE", format!("{}: {error}", place::links()))],
     };
     let broken = links.broken.into_iter().map(|problem| Finding::warning("LINK_INVALID", problem));
     let gone = missing_names(root, graph, &links.good);
@@ -61,7 +61,7 @@ fn missing_names<'l>(root: &str, graph: &Graph, links: &'l [Link]) -> HashSet<Na
 fn check(root: &str, graph: &Graph, files: Option<&ProjectFiles>, gone: &HashSet<Name>, link: &Link) -> Option<Finding> {
     let id = &link.id;
     if let Some(reason) = unavailable(graph, id) {
-        return Some(Finding::warning("LINK_UNAVAILABLE", format!("A link has no effect: {reason}. Remove it from {LINKS_PATH}.")));
+        return Some(Finding::warning("LINK_UNAVAILABLE", format!("A link has no effect: {reason}. Remove it from {}.", place::links())));
     }
     let file = link.file.as_deref()?;
     let path = format!("{root}/{file}");

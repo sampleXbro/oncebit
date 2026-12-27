@@ -11,6 +11,7 @@ export const version = readFileSync(join(root, 'Cargo.toml'), 'utf8').match(/^ve
 
 /** What a caller can see of a program: its arguments, its input, its exit code and how it ends. */
 const FAKE = target => `#!/bin/sh
+while :; do case "$1" in --json | --root=* | --folder=* | --as=*) shift ;; *) break ;; esac; done
 case "$1" in
   --target) echo ${target} ;;
   args) shift; printf '<%s>' "$@" ;;

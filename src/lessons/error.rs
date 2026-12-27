@@ -1,4 +1,5 @@
 //! Failures of lessons operations. Programs read the codes, so a code never changes.
+use crate::host::ME;
 use super::finding::Finding;
 use crate::js::{Regex, quote, text};
 use crate::sys::fs::IoFail;
@@ -139,7 +140,7 @@ impl LessonsError {
     pub fn last_trigger(id: &str) -> Self {
         Self::coded("LAST_TRIGGER", format!(
             "Refusing to remove the only trigger of active lesson \"{id}\" — it would become unreachable. \
-             Add a replacement trigger first (oncebit add \"<same rule>\" --topic ...), then untrigger."
+             Add a replacement trigger first ({ME} add \"<same rule>\" --topic ...), then untrigger."
         ))
     }
 }

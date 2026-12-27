@@ -1,4 +1,5 @@
 //! `oncebit stats`: what recall costs, what was captured, and whether shown lessons helped.
+use crate::host::ME;
 use super::Call;
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::Json;
@@ -21,10 +22,16 @@ fn enable_telemetry() -> String {
     )
 }
 
-const NOTHING_YET: &str = "(telemetry is ON here, but nothing has been recorded yet — telemetry is written by `oncebit query` \
-    recalls and `oncebit add` captures, not by `stats`. Use them for a while, then run stats again.)";
-const NO_TELEMETRY: &str = "(no lessons telemetry yet — recording happens during `oncebit query` recalls and `oncebit add` \
-    captures, NOT during `stats`.)";
+fn nothing_yet() -> String {
+    format!(
+        "(telemetry is ON here, but nothing has been recorded yet — telemetry is written by `{ME} query` recalls and `{ME} add` \
+         captures, not by `stats`. Use them for a while, then run stats again.)"
+    )
+}
+
+fn no_telemetry() -> String {
+    format!("(no lessons telemetry yet — recording happens during `{ME} query` recalls and `{ME} add` captures, NOT during `stats`.)")
+}
 
 pub fn run(call: &Call) -> Result<Outcome> {
     let root = call.root;
@@ -39,8 +46,8 @@ pub fn run(call: &Call) -> Result<Outcome> {
 
     let mut lines = Vec::new();
     match logs {
-        [false, false, false] if telemetry => lines.push(NOTHING_YET.to_string()),
-        [false, false, false] => lines.extend([NO_TELEMETRY.to_string(), enable_telemetry()]),
+        [false, false, false] if telemetry => lines.push(nothing_yet()),
+        [false, false, false] => lines.extend([no_telemetry(), enable_telemetry()]),
         [has_recalls, has_captures, has_outcomes] => {
             if has_recalls {
                 lines.extend(recall_lines(&recall));
@@ -120,7 +127,7 @@ fn effect_lines(stats: &EffectivenessStats) -> Vec<String> {
         ),
         format!(
             "  {} ineffective (delivered ≥{INEFFECTIVE_MIN_DELIVERIES}×, missed every time), {} failures observed — run \
-             `oncebit validate` for the actionable list",
+             `{ME} validate` for the actionable list",
             stats.ineffective_lessons, stats.failures_observed
         ),
     ]

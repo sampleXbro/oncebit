@@ -10,11 +10,12 @@
 
 | Check | Size | What it shows |
 | --- | --- | --- |
-| [Rust tests](tests) | 368 tests | The recorded answers for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs no Node.js. |
+| [Rust tests](tests) | 379 tests | The recorded answers for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs no Node.js. |
 | [Scenarios](tests/parity/run.mjs) | 183 scenarios, each run twice | Two equal projects give the same exit code, output and files, and what each scenario expects. In the second run two builds take turns in one project. |
 | [Random calls](tests/parity/builds.mjs) | 5,000 or more calls for each change that nobody may see | Two builds give the same answers and files, also with damaged and hostile files. |
 | [Locks and processes](tests/sys_processes.rs) | 8 tests | Many processes share the lock and the session files, some are killed while they have the lock. No write is lost. |
-| [Node.js library](tests/adapter.test.mjs) | 26 tests, one of them only for Windows | Links, snapshot, safe fallback, warnings, the bytes of a snapshot, the `lessons` entry. |
+| [Node.js library](tests/library.test.mjs) | 37 tests, one of them only for Windows | Any command with its input, exit code and messages, each error code, the settings of a host, links, snapshot, safe fallback, the bytes of a snapshot. The types are compiled against [real answers](tests/answers.test.mjs) of every command. |
+| [Settings of a host](tests/host.rs) | 9 tests, and one round of all scenarios | `--root`, `--folder` and `--as` for commands, hook, server, setup and exact index. On 27 December 2026 all scenarios also ran once with the rules in another folder. The result was the same, apart from steps whose own paths did not fit that folder. |
 | [Examples of hooks](tests/guide.rs) | 13 entries for 5 tools in the manual, 13 on the website | Each entry starts the program with an event as its tool sends it, and the answer has the form that the tool reads. |
 | [Commands on the pages](tests/pages.rs) | every command in the documents and on the website | It is written in the form of today, and the program knows each option. |
 | [Command reference](tests/commands_doc.rs) | every command and option | [docs/commands.md](docs/commands.md) and the help say the same. |
@@ -23,8 +24,8 @@
 | [Install script](tests/release/unix.test.mjs) for macOS and Linux | 21 tests | Good, wrong, cut and missing files, other systems, curl and wget, four shells, and an update of a program that runs. |
 | [Release scripts](tests/release) and [names](tests/release_files.rs) | 12 and 7 tests | The content of each archive, checksums, the Homebrew formula, the Scoop manifest, the steps of publishing with a fake `gh`, pinned actions and equal names in every file. |
 | [Homebrew](packaging/homebrew/try.sh) | 1 walk | Install, test, update and remove in a separate copy of Homebrew 7.0.21 on macOS arm64. The hook and the merge driver of an old project work after the update. In this copy the check of the build tools was switched off, because the ones on this computer are older than Homebrew wants. |
-| [npm packages](tests/release/npm.test.mjs) | 12 tests | The packages of a release, installed from a registry on the same computer: with npm, pnpm and Yarn 1 the real program does the whole smoke test. Yarn 4 uses the Node.js module. No tool may ask another registry. |
-| [Website](website/tests) | 53 tests | Links, headings, titles, descriptions, sitemap and structured data of 22 pages, before and after the first release. In a real browser with the size and the touch screen of a phone the paused page drew nothing in two passes over the whole page. Lighthouse gives each page of the sitemap 100 of 100 for accessibility, best practices and SEO. |
+| [npm packages](tests/release/npm.test.mjs) | 14 tests | The packages of a release, installed from a registry on the same computer: with npm, pnpm and Yarn 1 the real program does the whole smoke test. Yarn 4 uses the Node.js module. No tool may ask another registry. |
+| [Website](website/tests) | 53 tests | Links, headings, titles, descriptions, sitemap and structured data of 23 pages, before and after the first release. In a real browser with the size and the touch screen of a phone the paused page drew nothing in two passes over the whole page. Lighthouse gives each page of the sitemap 100 of 100 for accessibility, best practices and SEO. |
 | [No tie to another program](tests/alone.rs) | 1 test | No file but the license names the first program. |
 
 Before the release we also looked for what these tests may miss:

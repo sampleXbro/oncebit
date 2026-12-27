@@ -2,7 +2,7 @@
 use super::{command, fs, path::{from_system, from_windows, resolve, same_path}};
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::process::Command;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// An environment variable; unreadable text counts as missing.
@@ -10,8 +10,22 @@ pub fn var(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
 
+/// The folder that `start_in` chose, as it was named: a link in it stays.
+static CHOSEN: OnceLock<String> = OnceLock::new();
+
+/// Goes on in another folder, as if the program had been started there. A relative one begins where we are.
+pub fn start_in(folder: &str) -> Result<(), String> {
+    let folder = absolute(&from_system(folder));
+    std::env::set_current_dir(&folder).map_err(|_| format!("--root: {folder} is not a folder"))?;
+    let _ = CHOSEN.set(folder);
+    Ok(())
+}
+
 /// `process.cwd()`: the folder a command works in. It fails when that folder is gone.
 pub fn start_dir() -> fs::IoResult<String> {
+    if let Some(folder) = CHOSEN.get() {
+        return Ok(folder.clone());
+    }
     std::env::current_dir().map(from_system).map_err(|e| {
         let (code, text) = fs::describe(&e);
         let hint = if code == "ENOENT" {

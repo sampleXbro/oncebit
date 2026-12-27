@@ -3,6 +3,7 @@
 //!
 //! Two forms: a list of ids, and `{"v":2,"lastAt":ms,"seen":{id: ms}}` for a session whose
 //! entries expire.
+use crate::lessons::graph::place;
 use crate::js::{Json, Map, number::base36, parse_json, to_json};
 use crate::sys::fs::{self, IoResult};
 use crate::sys::path::join;
@@ -23,9 +24,11 @@ pub fn short_hash(value: &str) -> String {
     base36(value.encode_utf16().fold(5381, add).into())
 }
 
-/// Tells projects apart in the names of files in the temp folder.
+/// Tells projects apart in the names of files in the temp folder, and the rules of a host from the usual ones.
 pub fn root_hash(root: &str) -> String {
     let root = env::absolute(root);
+    let folder = Some(place::folder()).filter(|folder| *folder != place::USUAL).map_or(String::new(), |folder| format!("/{folder}"));
+    let root = root + &folder;
     short_hash(&if cfg!(windows) { root.replace('/', "\\") } else { root })
 }
 

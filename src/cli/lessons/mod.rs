@@ -10,9 +10,11 @@ mod query_render;
 pub mod resolve;
 pub mod show;
 pub mod stats;
+pub mod status;
 pub mod topics;
 pub mod validate;
 
+use crate::host::ME;
 use super::flags::Flags;
 use super::outcome::Outcome;
 use super::parse::Parsed;
@@ -37,11 +39,12 @@ impl<'a> Call<'a> {
     }
 }
 
-const HOME_REFUSAL: &str = "This is your home folder, not a project. Run this inside your project (set it up once with \
-    `oncebit init`).";
+fn home_refusal() -> String {
+    format!("This is your home folder, not a project. Run this inside your project (set it up once with `{ME} init`).")
+}
 
 /// The advice for a project where agents were never told to recall.
-fn setup_hint(root: &str) -> Option<&'static str> {
+fn setup_hint(root: &str) -> Option<String> {
     (!lessons_activated(root)).then(lessons_setup_hint)
 }
 
@@ -62,11 +65,11 @@ pub fn run(command: &'static Command, parsed: &Parsed, cwd: &str) -> Result<Outc
     let own_place = matches!(name, "hook" | "merge-driver");
     let root = if own_place { cwd.to_string() } else { resolve_lessons_root(cwd) };
     if name == "add" && is_home_directory(&root) {
-        return Ok(refused(HOME_REFUSAL));
+        return Ok(refused(home_refusal()));
     }
     let call = Call { command, flags: &parsed.flags, args: &parsed.args, root: &root, cwd };
     let result = dispatch(name, &call);
-    if own_place || matches!(name, "query" | "validate" | "resolve") {
+    if own_place || matches!(name, "query" | "validate" | "resolve" | "status") {
         return result;
     }
     // A failure caused by an unreadable graph gets the shared diagnosis, not parser text.
@@ -93,6 +96,7 @@ fn dispatch(name: &str, call: &Call) -> Result<Outcome> {
         "validate" => validate::run(call),
         "resolve" => resolve::run(call),
         "stats" => stats::run(call),
+        "status" => status::run(call),
         "prune" => prune::run(call),
         "hook" => hook::run(call),
         "merge-driver" => merge_driver::run(call),

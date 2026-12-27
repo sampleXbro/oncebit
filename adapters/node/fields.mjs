@@ -15,6 +15,15 @@ export function relative(value) {
   return path;
 }
 
+/** The folder of the rules, relative to the project. */
+export function placeOf(folder = '.oncebit') {
+  try {
+    const place = relative(folder);
+    if (!/^\.git(\/|$)/i.test(place)) return place;
+  } catch { /* the same answer */ }
+  throw new Error('Expected a folder inside the project for the rules, not ' + folder);
+}
+
 const real = path => {
   try { return realpathSync(path); } catch { return path; }
 };

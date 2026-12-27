@@ -19,7 +19,7 @@ test('the sitemap lists each page once, with the day of its last change', () => 
   assert.deepEqual(rows.map(row => row[0]), pages.filter(p => p.path !== '404.html').map(p => url + p.path))
   const today = new Date().toISOString().slice(0, 10)
   // The manual and the changelog change in their own files, and nobody would keep a date here right.
-  const undated = [`${url}changelog/`, `${url}docs/`, `${url}docs/commands/`]
+  const undated = [`${url}changelog/`, `${url}docs/`, `${url}docs/commands/`, `${url}docs/library/`]
   assert.deepEqual(rows.filter(row => row[1] === undefined).map(row => row[0]), undated)
   for (const [loc, day] of rows) if (day) assert.ok(/^\d{4}-\d\d-\d\d$/.test(day) && day <= today, `${loc}: ${day}`)
   assert.equal(read('robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${url}sitemap.xml\n`)
@@ -61,7 +61,7 @@ test('guides are articles with a date that people see too', () => {
   }
   for (const { path, updated } of pages) {
     const dates = [...page(path === '404.html' ? '' : path).matchAll(/<time datetime="([^"]*)">([^<]*)<\/time>/g)].map(m => [m[1], m[2]])
-    const own = ['', '404.html', 'docs/', 'docs/commands/', 'changelog/'].includes(path)
+    const own = ['', '404.html', 'docs/', 'docs/commands/', 'docs/library/', 'changelog/'].includes(path)
     assert.deepEqual(dates, own ? [] : [[updated, new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })]], path)
   }
 })

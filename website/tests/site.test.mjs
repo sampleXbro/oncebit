@@ -7,7 +7,7 @@ import { build } from '../build.mjs'
 
 const PAGES = [
   '', '404.html', 'agents/', 'agents/claude-code/', 'agents/codex/', 'agents/cursor/', 'agents/gemini-cli/', 'agents/github-copilot/', 'agents/mcp-server/',
-  'changelog/', 'compare/', 'docs/', 'docs/commands/', 'faq/', 'guides/', 'guides/agents-md-or-claude-md/', 'guides/claude-code-keeps-making-the-same-mistake/', 'guides/claude-md-too-long/',
+  'changelog/', 'compare/', 'docs/', 'docs/commands/', 'docs/library/', 'faq/', 'guides/', 'guides/agents-md-or-claude-md/', 'guides/claude-code-keeps-making-the-same-mistake/', 'guides/claude-md-too-long/',
   'guides/lessons-md-to-triggers/', 'guides/share-agent-memory-with-git/', 'how-it-works/', 'install/',
 ]
 const FILES = [
@@ -125,6 +125,7 @@ test('our own documents link to pages of the site, and other files to GitHub', (
   const links = page => new Set(all(read(VARIANTS[0], file(page)).match(/<article[\s\S]*<\/article>/)[0], /href="([^"]*)"/g))
   assert.ok(links('docs/').has('/oncebit/docs/commands/'))
   assert.ok(links('docs/commands/').has('/oncebit/docs/'))
+  assert.ok(links('docs/commands/').has('/oncebit/docs/library/'))
   assert.ok(links('changelog/').has('/oncebit/docs/commands/'))
   for (const page of PAGES) for (const href of all(read(VARIANTS[0], file(page)), /href="https:\/\/github\.com\/sampleXbro\/oncebit\/blob\/main\/([^"#]*)/g)) assert.ok(existsSync(new URL(`../../${href}`, import.meta.url)), `${page}: ${href}`)
 })
