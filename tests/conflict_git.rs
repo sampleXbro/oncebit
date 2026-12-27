@@ -334,6 +334,10 @@ fn a_lesson_of_another_program_with_half_of_a_unicode_pair_survives_a_second_res
 
 #[test]
 fn a_file_that_the_user_locked_is_left_alone() {
+    // Root may write every file.
+    if common::is_root() {
+        return;
+    }
     let merge = case("both add");
     let repo = branches(&merge.sides, "");
     set_driver(&repo, "oncebit-not-installed-xyz");
