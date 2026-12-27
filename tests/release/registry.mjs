@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { packFakes, root } from './release.mjs';
 
 const isWindows = process.platform === 'win32';
@@ -31,8 +31,15 @@ export function makePackages(dir, dist) {
   return readdirSync(out).sort().map(name => join(out, name));
 }
 
-export const filesOf = file => spawnSync('tar', ['-tzf', file], { encoding: 'utf8' }).stdout.trim().split('\n').map(name => name.replace(/^package\//, '')).sort();
-export const manifestOf = file => JSON.parse(spawnSync('tar', ['-xOzf', file, 'package/package.json'], { encoding: 'utf8' }).stdout);
+/** In the folder of the file: for the `tar` of Git the `D:` of a Windows path is the name of another computer. */
+function tar(what, file, ...names) {
+  const done = spawnSync('tar', [what, basename(file), ...names], { cwd: dirname(file), encoding: 'utf8' });
+  if (done.status !== 0) throw new Error(`tar ${what} ${file}: ${done.error?.message ?? done.stderr}`);
+  return done.stdout;
+}
+
+export const filesOf = file => tar('-tzf', file).trim().split('\n').map(name => name.replace(/^package\//, '')).sort();
+export const manifestOf = file => JSON.parse(tar('-xOzf', file, 'package/package.json'));
 
 /**
  * Serves the packages. `taken` gets the name of each one that was downloaded. It is also the proxy for other addresses:
