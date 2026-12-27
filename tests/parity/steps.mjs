@@ -49,18 +49,6 @@ export const has = (...texts) => (stdout, status, stderr = '') => {
   if (missing !== undefined) throw new Error(`no ${JSON.stringify(missing)}; exit ${status}\n${said.slice(0, 3000)}`);
 };
 
-/** An AgentsMesh project: here `init --lessons` adds the lessons part only, without it the host makes a full project. */
-export const PROJECT = { 'agentsmesh.yaml': 'version: 1\ntargets: [claude-code]\n', 'package.json': '{}' };
-
-/**
- * Set lessons up in the project. The hint for teammates without the program and the last words about the next steps
- * are our own (a decision), so the view hides them. The host gives the hint only next to a package.json, ours always.
- */
-export const init = (...args) => ({
-  view: (text) => text.replace(/Lessons recall hooks call [^\n"]*/, '<team hint>').replace(/^\S*✓ \S*Lessons (?:subsystem|are) ready [^]*/m, '<next steps>'),
-  ...cli('init', '--lessons', ...args),
-});
-
 /** A step with one more check: `wrong` tells what is wrong with the output, or nothing. */
 const also = (step, wrong) => ({
   ...step,
@@ -91,17 +79,11 @@ export const gives = (step, ids, ...texts) =>
     return given.join() === ids.join() ? '' : `gives [${given}], not [${ids}]`;
   });
 
-/** By decisions the MCP server has its own name and version, and tools only, while AgentsMesh offers resources too. */
-const hideServer = (text) =>
-  text
-    .replace(/"name":(\s*)"(?:agentsmesh|oncebit)-mcp",\s*"version":\s*"[^"]*"/g, '"name":$1"<server>"')
-    .replace(/("tools":\s*\{\}),\s*"resources":\s*\{\}/g, '$1');
-
 /** Talk to the MCP server (see mcp.mjs). */
-export const mcp = (requests, options = {}) => ({ mcp: requests, view: hideServer, ...options });
+export const mcp = (requests, options = {}) => ({ mcp: requests, ...options });
 
 /** Send this text to the MCP server at once and close its input. */
-export const stream = (text, options = {}) => ({ ...cli('mcp', { stdin: text }), view: hideServer, ...options });
+export const stream = (text, options = {}) => cli('mcp', { stdin: text, ...options });
 
 /** Call a lessons tool in an `mcp` step; without `args` the call has no arguments at all. */
 export const call = (name, args) => ({ tool: `lessons_${name}`, args });
@@ -117,8 +99,8 @@ export const answers = (stdout) =>
 /** An `expect` for `mcp` steps: the tools must have answered with all these texts, written here without backslashes. */
 export const told = (...texts) => (stdout, status, stderr) => has(...texts)(stdout.replace(/\\+"/g, '"'), status, stderr);
 
-export const GRAPH = '.agentsmesh/lessons/lessons.json';
-export const CONFIG = '.agentsmesh/lessons/config.json';
+export const GRAPH = '.oncebit/lessons.json';
+export const CONFIG = '.oncebit/config.json';
 
 /**
  * A graph from short rows: `id: [rule, topic, { files, commands, keywords }, more fields]`.
@@ -144,6 +126,3 @@ export function graph(rows, extra = {}) {
   }
   return { ...made, ...extra };
 }
-
-/** A view: only our program tells the new path of a renamed file (a decision). */
-export const withoutNewName = (text) => text.replaceAll(/ Git shows that the file is now \\?".*?\\?"\./g, '');

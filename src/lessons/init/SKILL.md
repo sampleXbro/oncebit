@@ -1,5 +1,5 @@
 ---
-name: lessons
+name: oncebit
 description: Use when about to edit a file or run a state-changing command, or after any failure, correction, or surprising result.
 ---
 
@@ -13,7 +13,7 @@ Violating the letter is violating the spirit. Edited a file or ran a state-chang
 command without recall? Process violation. Did the turn hit a failure / correction /
 regression / wrong assumption / surprise and you have not captured (nor stated
 `Lesson: none`)? The task is INCOMPLETE — and the user will check. The graph
-`.agentsmesh/lessons/lessons.json` is canonical — never hand-edit.
+`.oncebit/lessons.json` is canonical — never hand-edit.
 
 ## Recall — before each edit/command, and at task start
 
@@ -53,7 +53,7 @@ At least one _effective_ trigger is required (or `--always` for a universal rule
 the capture is rejected (`UNRECALLABLE_LESSON`); prefer `--file`. No shell → MCP `lessons_query`,
 `lessons_add`, `lessons_topics`, `lessons_show`, `lessons_deprecate`. Run
 `oncebit --help` for every subcommand and flag: query, add, topics, show,
-deprecate, merge, untrigger, strip-markers, prune, list, validate, resolve, stats, import.
+deprecate, merge, untrigger, strip-markers, prune, list, validate, resolve, stats.
 A git merge conflict in `lessons.json` → run `oncebit resolve`; never hand-edit it.
 
 ### Rationalization Prevention — these excuses mean STOP

@@ -1,4 +1,4 @@
-//! The checks for ids and dates against the patterns of AgentsMesh that they stand for.
+//! The checks for ids and dates against the patterns that they stand for.
 mod common;
 
 use common::{Report, random::Random};

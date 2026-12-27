@@ -24,7 +24,8 @@ cd oncebit
 
 Some rules save you a second round:
 
-- **Old projects must keep working.** An older command or file is never dropped, and AgentsMesh works in the same projects. See the [port guide](docs/agentsmesh-port.md#change-a-behavior) before you change a text, an order, an exit code or a file.
+- **Projects must keep working.** A command, an option, an exit code or a file that a release has is never dropped. A change of one of them needs a [decision](docs/decisions.md).
+- **Oncebit knows no other program.** It must work alone, so nothing in the code, the texts or the tests may depend on a host program ([decision 31](docs/decisions.md#31-oncebit-stands-alone-27-december-2026)).
 - No new dependency and no `unsafe`.
 - Source files have at most 200 lines. Keep the style of the file: the code is not formatted by rustfmt, so please do not run it over whole files.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example `fix(hook): keep the order of equal rules`.

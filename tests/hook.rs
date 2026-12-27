@@ -1,9 +1,9 @@
-//! Answers of the recall hook to lists of payloads, against AgentsMesh.
+//! Answers of the recall hook to lists of payloads, against recorded answers.
 mod common;
 
 use common::{Report, TempDir, golden, list, steps_to_top, text};
 use oncebit::js::{Json, date, parse_json, to_json};
-use oncebit::lessons::hook::{HookResult, build_recall_hook_output, notices::is_older_version};
+use oncebit::lessons::hook::{HookResult, build_recall_hook_output};
 use oncebit::sys::env::now_ms;
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -50,7 +50,7 @@ fn one_word_for_the_folder(rows: &str, root: &str) -> String {
     rows.replace(&shown.join(" "), "…")
 }
 
-const LESSONS: &str = ".agentsmesh/lessons";
+const LESSONS: &str = ".oncebit";
 
 /// One test for everything that touches files, because it moves the temp folder of this process.
 #[test]
@@ -85,23 +85,10 @@ fn payloads_get_the_same_answers_and_leave_the_same_logs() {
     }
 }
 
-#[test]
-fn versions_have_the_same_order() {
-    let mut report = Report::default();
-    let golden = golden("hook");
-    let versions: Vec<&str> = list(&golden, "versions").iter().map(text).collect();
-    let older: Vec<Vec<&str>> = list(&golden, "older").iter().map(|pair| pair.as_arr().unwrap().iter().map(text).collect()).collect();
-    for a in &versions {
-        for b in &versions {
-            report.check((a, b), is_older_version(a, b), older.contains(&vec![a, b]));
-        }
-    }
-}
-
-/// Sends bytes to the hook, spelled as in hooks.yaml, and gives the exit code and what it printed.
+/// Sends bytes to the hook, in its older form, and gives the exit code and what it printed.
 fn send(dir: &TempDir, flags: &[&str], input: &[u8]) -> (Option<i32>, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_oncebit"));
-    command.args(["agentsmesh", "lessons", "hook"]).args(flags).current_dir(dir.path()).env("TMPDIR", dir.path()).env("TEMP", dir.path());
+    command.args(["lessons", "hook"]).args(flags).current_dir(dir.path()).env("TMPDIR", dir.path()).env("TEMP", dir.path());
     let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     // A program that stopped early would break this pipe.
     child.stdin.take().unwrap().write_all(input).unwrap();
@@ -113,7 +100,7 @@ fn send(dir: &TempDir, flags: &[&str], input: &[u8]) -> (Option<i32>, String) {
 #[test]
 fn the_command_prints_the_answer_and_exits_with_its_code() {
     let dir = TempDir::new();
-    dir.write(".agentsmesh/lessons/config.json", "{}");
+    dir.write(".oncebit/config.json", "{}");
     let failure = br#"{"sessionId":"s1","toolName":"bash","toolArgs":{"command":"npm test"},"error":"boom"}"#;
     let (exit, output) = send(&dir, &[], failure);
     assert_eq!(exit, Some(2));
@@ -127,7 +114,7 @@ fn the_command_prints_the_answer_and_exits_with_its_code() {
 #[test]
 fn input_that_is_too_long_is_read_to_its_end_and_dropped() {
     let dir = TempDir::new();
-    dir.write(".agentsmesh/lessons/config.json", "{}");
+    dir.write(".oncebit/config.json", "{}");
     let sized = |bytes: usize| {
         let text = r#"{"hook_event_name":"PostToolUseFailure","pad":""}"#;
         text.replace(r#""}"#, &format!(r#"{}"}}"#, "x".repeat(bytes - text.len()))).into_bytes()

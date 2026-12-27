@@ -1,4 +1,4 @@
-//! The graph schema, its text form and path rules against answers of AgentsMesh.
+//! The graph schema, its text form and path rules against recorded answers.
 mod common;
 
 use oncebit::js::{Json, to_json};

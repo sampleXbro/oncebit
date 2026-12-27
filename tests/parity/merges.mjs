@@ -92,9 +92,9 @@ export const drive = ([base, ours, theirs], expect, command = DRIVER) => ({
 export const union = ([base, ours, theirs], wanted) =>
   [[base, ours, theirs], [base, theirs, ours]].map((sides) => drive(sides, holds(wanted), `${DRIVER} && cat ours.json`));
 
-export const ATTRIBUTE = '.agentsmesh/lessons/lessons.json merge=agentsmesh-lessons\n';
+export const ATTRIBUTE = '.oncebit/lessons.json merge=oncebit\n';
 /** Git starts the program whose turn it is as the merge driver of this clone. */
-export const SET_DRIVER = `git config merge.agentsmesh-lessons.driver '$PROGRAM lessons merge-driver %O %A %B'`;
+export const SET_DRIVER = `git config merge.oncebit.driver '$PROGRAM lessons merge-driver %O %A %B'`;
 
 /**
  * A repository where `main` (checked out) and `other` hold two versions of the graph over a common one. A
@@ -105,10 +105,10 @@ export const repository = ([base, ours, theirs], { driver = 'true', files = {}, 
   const at = (name) => `${step.cwd ?? '.'}/${name}`;
   return {
     files: { [at('base.json')]: base, [at('ours.json')]: ours, [at('theirs.json')]: theirs, ...files },
-    sh: `G=.agentsmesh/lessons/lessons.json
+    sh: `G=.oncebit/lessons.json
       put() { rm -f $G; [ ! -e $1.json ] || mv $1.json $G; git add -A . && git commit -q --allow-empty -m $1; }
-      git init -q -b main ${top} && ${driver} && mkdir -p .agentsmesh/lessons && printf 'base.json\\nours.json\\ntheirs.json\\n' > ${top}/.git/info/exclude &&
-      put base && git checkout -q -b other && put theirs && git checkout -q main && mkdir -p .agentsmesh/lessons && put ours && git status --short`,
+      git init -q -b main ${top} && ${driver} && mkdir -p .oncebit && printf 'base.json\\nours.json\\ntheirs.json\\n' > ${top}/.git/info/exclude &&
+      put base && git checkout -q -b other && put theirs && git checkout -q main && mkdir -p .oncebit && put ours && git status --short`,
     expect: exits(0),
     ...step,
   };

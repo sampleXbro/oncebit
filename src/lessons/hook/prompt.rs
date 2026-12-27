@@ -1,7 +1,7 @@
 //! Recall for a whole task: the always-on lessons, and those that fit the words of the task. Only a prompt
 //! has these words; a later tool call does not show what the user wants.
 use super::emit::{HOOK_INJECT_LIMIT, Injection, Recalled, Rule, hidden_by_caps, inject, recall_text};
-use super::notices::session_notices;
+use super::notices::unreadable_notice;
 use super::project::Project;
 use crate::lessons::graph::store::GraphLoad;
 use crate::lessons::recall::always::{AlwaysOptions, select_always};
@@ -21,9 +21,9 @@ pub fn task_recall(project: &Project, task: Option<&str>) -> Option<Injection> {
         recalled.hidden = hidden_by_caps(&found);
         recalled.triggered = found.lessons.into_iter().map(Rule::from).collect();
     }
-    let mut parts = session_notices(project, Some(project.graph()));
+    let mut parts: Vec<String> = unreadable_notice(project).into_iter().collect();
     if !recalled.is_empty() {
-        parts.push(recall_text(&project.root, "Recalled oncebit lessons for this task", &recalled));
+        parts.push(recall_text("Recalled oncebit lessons for this task", &recalled));
     }
     inject("UserPromptSubmit", &parts)
 }

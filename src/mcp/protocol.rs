@@ -10,7 +10,7 @@ const VERSIONS: [&str; 5] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-
 const METHOD_NOT_FOUND: f64 = -32601.0;
 const INTERNAL_ERROR: f64 = -32603.0;
 
-/// The shapes of the messages, exported from the MCP library that AgentsMesh uses.
+/// The shapes of the messages, exported from the MCP library for TypeScript.
 static SHAPES: LazyLock<Json> = LazyLock::new(|| parse_json(include_str!("requests.json")).unwrap_or_default());
 
 /// What a line asks the server to do.

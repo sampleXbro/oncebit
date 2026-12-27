@@ -41,55 +41,49 @@ Matching is case-sensitive. Supply repository-relative paths. Backslashes are no
 
 ## Links for the rules of a project
 
-The rules that you save with `oncebit add` can get links to functions and checks, too. The index reads them from the file with the rules (`.oncebit/lessons.json`, or `.agentsmesh/lessons/lessons.json` in a project of AgentsMesh) and never writes it.
+The rules that you save with `oncebit add` can get links to functions and checks, too. The index reads the rules from `.oncebit/lessons.json` and never writes this file.
 
 **Scope matters.** The exact index holds the literal paths of active rules and the reviewed links. Globs, command patterns, keywords, rules for every task, ranking, sessions and token limits belong to `oncebit query` and the hook. A miss in the exact index says nothing about them. They in turn do not read the links ([decision 8](decisions.md#8-the-exact-index-stays-separate-24-december-2026)).
 
 ### 1. Add reviewed links
 
-Create or extend `.oncebit/links.json` in the target project. The following example is specific to the [AgentsMesh snapshot](https://github.com/sampleXbro/agentsmesh/tree/a79e3c032f52a99a4997a9d332109f44edef707d). Other projects should use their own active lesson IDs and real symbols.
+Create or extend `.oncebit/links.json` in the target project. The example is made up. Use the ids of your own active rules and real functions of your project.
 
 ```json
 [
   {
-    "id": "link-rebaser-rule-27",
-    "file": "src/core/reference/link-token-context.ts",
-    "symbol": "shouldRewritePathToken",
-    "check": "reference.quoted-paths"
+    "id": "links-rule-3",
+    "file": "src/links/token.ts",
+    "symbol": "isQuotedPath",
+    "check": "links.quoted-paths"
   }
 ]
 ```
 
-The check ID is a proposed label. The host must associate it with the relevant test result. The [full example](../examples/agentsmesh-links.json) also attaches the rule to the classifier tests. A link to an unknown or retired rule, or to one for every task, is left out, and sync reports it together with links to files that are gone. Correct such links when you see the report. A malformed link stops the sync. `oncebit validate` checks the links too, without Node.js: it names links to retired lessons, missing files and functions that are gone.
+The check ID is a proposed label. The host must associate it with the relevant test result. The [full example](../examples/links.json) also attaches the rule to a test file. A link to an unknown or retired rule, or to one for every task, is left out, and sync reports it together with links to files that are gone. Correct such links when you see the report. A malformed link stops the sync. `oncebit validate` checks the links too, without Node.js: it names links to retired lessons, missing files and functions that are gone.
 
-Commit the links if approved. The folder `.oncebit/cache/` is disposable: it only saves the time to read the graph. `oncebit init` keeps it out of Git. In a project of AgentsMesh add it to `.gitignore`.
+Commit the links if approved. The folder `.oncebit/cache/` is disposable: it only saves the time to read the graph. `oncebit init` keeps it out of Git.
 
 ### 2. Query
 
 ```sh
-oncebit index query --project --file src/core/reference/link-token-context.ts --symbol shouldRewritePathToken
+oncebit index query --project --file src/links/token.ts --symbol isQuotedPath
 ```
 
 This works at once. In a large project a snapshot saves some time. Set `ONCEBIT_HOME` to the folder with the Node.js files: your checkout, the unpacked archive of a release, `$(brew --prefix oncebit)/share/oncebit` or `$(npm root --global)/oncebit`. Run from the top folder of the project:
 
 ```sh
-node "$ONCEBIT_HOME/adapters/agentsmesh/sync.mjs" .
+node "$ONCEBIT_HOME/adapters/node/sync.mjs" .
 oncebit index validate --project
 ```
 
-`sync` writes only to `.oncebit/cache/agentsmesh.idx`. It reports the counts of active, indexed, explicitly linked and deferred lessons. A lesson with both literal and wildcard triggers can be indexed for only its literal portion. Sync validates the complete v2 input, including topics and records outside the index, before publishing a new snapshot. The bundled offline validator targets the 0.44 graph schema. The integration example also passes the installed host’s `parseGraph` to `sync(root, parseGraph)`. A rejected graph leaves the previous snapshot intact.
+`sync` writes only to `.oncebit/cache/project.idx`. It reports the counts of active, indexed, explicitly linked and deferred lessons. A lesson with both literal and wildcard triggers can be indexed for only its literal portion. Sync validates the complete v2 input, including topics and records outside the index, before publishing a new snapshot. A host with a stricter check of its own can pass it: `sync(root, check)`. A rejected graph leaves the previous snapshot intact.
 
 Recall uses the snapshot only while it fits both sources and is undamaged. Else it reads the graph and the links directly, with the same result. `index validate --project` tells you when a new sync is due. The checks find changes and accidental damage. They do not authenticate the content, so never take a cache from a stranger.
 
 ### 3. Add the links to your own results
 
-This is for a Node.js program that builds the final answer for the agent, such as AgentsMesh. [Run the example](../examples/agentsmesh.mjs) (the npm package does not have it) in a checkout with the example links and the installed AgentsMesh package. You can provide the path to its built `dist/lessons.js` as a second argument.
-
-```sh
-node "$ONCEBIT_HOME/examples/agentsmesh.mjs" "$(command -v oncebit)"
-```
-
-The example shows the top IDs before and after enrichment using the actual AgentsMesh query and ranking functions. It writes no session or delivery state. In a program of your own, use the package `oncebit`, or [the same functions](../adapters/agentsmesh/index.mjs) from a checkout with their [types](../adapters/agentsmesh/index.d.mts). There `binary` is required.
+This is for a Node.js program that builds the final answer for the agent itself. Use the package `oncebit`, or [the same functions](../adapters/node/index.mjs) from a checkout with their [types](../adapters/node/index.d.mts). There `binary` is required. The functions write no session or delivery state.
 
 ```js
 import { augment } from 'oncebit';

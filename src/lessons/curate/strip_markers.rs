@@ -1,8 +1,7 @@
-//! Removes line numbers of the old Markdown store from rules: they point to nothing now.
+//! Removes line numbers of a Markdown list from rules: such a list is where many of them stood first.
 use crate::js::{Regex, text::{trim, trim_end, trim_start}};
 use crate::lessons::error::Result;
 use crate::lessons::graph::{Graph, mutate::mutate_graph, store::try_load_graph};
-use crate::lessons::legacy::auto_migrate::maybe_auto_migrate;
 use std::sync::LazyLock;
 
 /// `See L128.`, `(L92, L163)` and `[L161]`. Only the first one owns its period: the others stand
@@ -15,7 +14,6 @@ static LINE_REFS: LazyLock<[Regex; 3]> = LazyLock::new(|| {
 
 /// Cleans the rules of all lessons and returns the ids of the changed ones. A dry run changes nothing.
 pub fn strip_markers(root: &str, dry_run: bool) -> Result<Vec<String>> {
-    maybe_auto_migrate(root)?;
     match try_load_graph(root)? {
         None => Ok(Vec::new()),
         Some(mut graph) if dry_run => Ok(strip_all(&mut graph)),

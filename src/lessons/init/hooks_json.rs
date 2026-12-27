@@ -39,7 +39,7 @@ fn sync_event(hooks: &mut Map<Json>, agent: &Agent, event: &Event, apart: bool) 
     }
     let Some(Json::Arr(items)) = hooks.get_mut(event.name) else { return Err(format!("its `{}` is not a list", event.name)) };
     let mut kept = Vec::new();
-    sync_items(items, None, agent, apart, &mut kept);
+    sync_items(items, None, &mut kept);
     if kept.is_empty() {
         items.push(agent.item(event, apart));
     }
@@ -48,16 +48,16 @@ fn sync_event(hooks: &mut Map<Json>, agent: &Agent, event: &Event, apart: bool) 
 
 /// Brings the entries of ours up to date. One goes when another before it runs for the same calls, with a group that held
 /// nothing else.
-fn sync_items(items: &mut Vec<Json>, matcher: Option<&Json>, agent: &Agent, apart: bool, kept: &mut Vec<Scope>) {
+fn sync_items(items: &mut Vec<Json>, matcher: Option<&Json>, kept: &mut Vec<Scope>) {
     items.retain_mut(|item| {
         let Json::Obj(entry) = item else { return true };
         let own_matcher = entry.get("matcher").cloned();
         if let Some(Json::Arr(inner)) = entry.get_mut("hooks") {
             let was_empty = inner.is_empty();
-            sync_items(inner, own_matcher.as_ref(), agent, apart, kept);
+            sync_items(inner, own_matcher.as_ref(), kept);
             return was_empty || !inner.is_empty();
         }
-        if !refresh(entry, agent, apart) {
+        if !refresh(entry) {
             return true;
         }
         let scope = Scope::of(matcher, entry);

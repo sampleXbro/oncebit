@@ -44,9 +44,6 @@ fn older_entries_become_the_new_one() {
         (vec![], vec![new.clone()]),
         (vec![mine.clone()], vec![mine.clone(), new.clone()]),
         (vec![group("oncebit lessons hook")], vec![new.clone()]),
-        (vec![group("oncebit agentsmesh lessons hook"), mine.clone()], vec![new.clone(), mine.clone()]),
-        (vec![group("agentsmesh lessons hook")], vec![new.clone()]),
-        (vec![group("npx --no agentsmesh lessons hook")], vec![new.clone()]),
         (vec![group("oncebit lessons hook"), mine.clone(), group("oncebit hook")], vec![new.clone(), mine.clone()]),
         // The guide tells people with a short PATH to write where the program is.
         (vec![group("/opt/homebrew/bin/oncebit hook")], vec![group("/opt/homebrew/bin/oncebit hook")]),
@@ -75,7 +72,7 @@ fn an_entry_goes_only_when_another_one_does_its_work() {
         (&[("", NEW), ("Bash", NEW)], &[("", NEW)]),
         (&[("*", NEW), ("", NEW)], &[("*", NEW)]),
         (&[("Bash", NEW), ("*", NEW)], &[("Bash", NEW), ("*", NEW)]),
-        (&[("*", NEW), ("Edit", r#""/opt/my tools/oncebit" lessons hook"#), ("Bash", "npx agentsmesh lessons hook")], &[("*", NEW)]),
+        (&[("*", NEW), ("Edit", r#""/opt/my tools/oncebit" lessons hook"#), ("Bash", "npx oncebit lessons hook")], &[("*", NEW)]),
         // The line does something else, too.
         (&[("*", NEW), ("*", "cd sub && oncebit lessons hook"), ("*", "oncebit hook; ./log.sh")], &[("*", NEW), ("*", "cd sub && oncebit hook"), ("*", "oncebit hook; ./log.sh")]),
         (&[("*", "oncebit hook || true")], &[("*", "oncebit hook || true")]),
@@ -139,7 +136,7 @@ fn no_mix_of_entries_loses_one_of_the_user() {
         let mut groups = Vec::new();
         for _ in 0..random.below(5) {
             let entries: Vec<String> = (0..random.below(4)).map(|_| {
-                let command = random.pick(&["oncebit hook", "oncebit lessons hook", "/a/oncebit hook", "agentsmesh lessons hook", "mine", "mine; oncebit hook", "oncebit list"]);
+                let command = random.pick(&["oncebit hook", "oncebit lessons hook", "/a/oncebit hook", "npx oncebit lessons hook", "mine", "mine; oncebit hook", "oncebit list"]);
                 foreign += usize::from(command.contains("mine") || command.contains("list"));
                 format!(r#"{{"type":"command","command":"{command}"}}"#)
             }).collect();

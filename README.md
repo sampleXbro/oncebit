@@ -40,7 +40,6 @@ The last command prints the rule. With the hooks in place your agent gets it wit
 | [Command reference](docs/commands.md) | Every command, option and short form, and the older forms |
 | [Changelog](CHANGELOG.md) | What is new |
 | [Architecture](ARCHITECTURE.md), [contracts](docs/contracts.md), [decisions](docs/decisions.md) | How it is built, what stays stable, and why |
-| [Oncebit and AgentsMesh](docs/agentsmesh-port.md) | How both work in one project |
 | [Validation](VALIDATION.md), [roadmap](ROADMAP.md) | What was tested, what was not, and what is open |
 
 ## Install
@@ -166,4 +165,4 @@ oncebit index query --db examples/checkout.oncebit --file src/checkout.ts --symb
 
 ## License
 
-Oncebit is free software under the [MIT License](LICENSE). The lessons feature began in [AgentsMesh](https://github.com/sampleXbro/agentsmesh), see [NOTICE](NOTICE). The name plays on “once bitten” and on a bit of knowledge that stays in the repository.
+Oncebit is free software under the [MIT License](LICENSE). [NOTICE](NOTICE) names the work of others in it. The name plays on “once bitten” and on a bit of knowledge that stays in the repository.

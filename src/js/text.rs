@@ -40,11 +40,6 @@ pub fn slice(s: &str, start: usize, end: usize) -> String {
     out
 }
 
-/// `s.slice(start)`
-pub fn slice_from(s: &str, start: usize) -> String {
-    slice(s, start, usize::MAX)
-}
-
 /// `\s`: JavaScript white space plus line ends. Includes U+FEFF, leaves out U+0085.
 pub fn is_space(c: char) -> bool {
     matches!(c, '\t'..='\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}'

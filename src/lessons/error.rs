@@ -1,4 +1,4 @@
-//! Failures of lessons operations. The codes and texts are the ones AgentsMesh uses.
+//! Failures of lessons operations. Programs read the codes, so a code never changes.
 use super::finding::Finding;
 use crate::js::{Regex, quote, text};
 use crate::sys::fs::IoFail;

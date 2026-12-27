@@ -9,7 +9,7 @@ const seed = {
     plain: ['Speak simply.', 'style', {}, { scope: 'always' }],
   }),
 };
-const log = { sh: 'cat .agentsmesh/lessons/outcome-log.jsonl' };
+const log = { sh: 'cat .oncebit/outcome-log.jsonl' };
 /** Started outside the project: the payload has to name it. */
 const send = (payload, options) => hook(payload, { cwd: '..', ...options });
 const exits = (code, step) => ({

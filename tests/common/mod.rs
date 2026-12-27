@@ -1,6 +1,7 @@
-//! Helpers for tests that compare with answers written by AgentsMesh.
+//! Helpers for tests, most of which compare with recorded answers.
 #![allow(dead_code)]
 pub mod random;
+pub mod workflow;
 
 use oncebit::cli::{lessons, outcome::Outcome, parse::{Target, parse}, problem};
 use oncebit::js::{Json, parse_json};
@@ -25,7 +26,7 @@ pub fn clean_env() {
     ONCE.call_once(|| {
         for (name, _) in std::env::vars_os() {
             let name = name.to_string_lossy();
-            if name.starts_with("AGENTSMESH_") || name.starts_with("GIT_") || matches!(&*name, "ONCEBIT_SESSION_ID" | "ONCEBIT_TELEMETRY" | "ONCEBIT_OUTCOME_LOG" | "ONCEBIT_CONTEXT" | "CLAUDE_PROJECT_DIR" | "CLAUDE_ENV_FILE" | "CLAUDE_CODE_SESSION_ID" | "CODEX_THREAD_ID" | "FORCE_COLOR" | "NO_COLOR") {
+            if name.starts_with("GIT_") || matches!(&*name, "ONCEBIT_SESSION_ID" | "ONCEBIT_TELEMETRY" | "ONCEBIT_OUTCOME_LOG" | "ONCEBIT_CONTEXT" | "CLAUDE_PROJECT_DIR" | "CLAUDE_ENV_FILE" | "CLAUDE_CODE_SESSION_ID" | "CODEX_THREAD_ID" | "FORCE_COLOR" | "NO_COLOR") {
                 std::env::remove_var(&*name);
             }
         }
@@ -178,13 +179,6 @@ impl TempDir {
         Self(dir)
     }
 
-    /// A project where AgentsMesh looks for the rules, so they belong in `.agentsmesh/lessons`.
-    pub fn of_agentsmesh() -> Self {
-        let dir = Self::new();
-        dir.write("agentsmesh.yaml", "version: 1\n");
-        dir
-    }
-
     pub fn path(&self) -> String {
         self.0.to_string_lossy().replace('\\', "/")
     }
@@ -218,7 +212,7 @@ impl Drop for TempDir {
     }
 }
 
-/// What Git lost, from the two lists of the golden files. AgentsMesh does not keep the new names.
+/// What Git lost, from the two lists of the golden files. The recorded lists do not keep the new names.
 pub fn removed(deleted: Vec<String>, renamed: Vec<String>) -> Vec<(String, Option<String>)> {
     let deleted = deleted.into_iter().map(|path| (path, None));
     deleted.chain(renamed.into_iter().map(|path| (path, Some(String::new())))).collect()

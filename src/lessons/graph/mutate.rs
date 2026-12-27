@@ -5,19 +5,11 @@ use super::model::{CURRENT_GRAPH_VERSION, Graph};
 use super::store::{load_for_change, save_graph};
 use crate::lessons::error::{LessonsError, Result};
 use crate::lessons::finding::Finding;
-use crate::lessons::legacy::auto_migrate::maybe_auto_migrate;
 use crate::lessons::validate::validate_graph;
 use std::collections::HashSet;
 
-/// Changes the graph and saves it, or does nothing at all. An old store is imported first, so a new
-/// graph never hides it. `retries` limits how long to wait for other writers.
+/// Changes the graph and saves it, or does nothing at all. `retries` limits how long to wait for other writers.
 pub fn mutate_graph<T>(root: &str, retries: Option<usize>, change: impl FnOnce(&mut Graph) -> Result<T>) -> Result<T> {
-    maybe_auto_migrate(root)?;
-    mutate_graph_locked(root, retries, change)
-}
-
-/// As `mutate_graph`, without looking for an old store: for the import itself and for setup.
-pub fn mutate_graph_locked<T>(root: &str, retries: Option<usize>, change: impl FnOnce(&mut Graph) -> Result<T>) -> Result<T> {
     let lock = acquire_lessons_lock(root, retries)?;
     sweep_leftovers(root);
     let mut graph = load_for_change(root)?;

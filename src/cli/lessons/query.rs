@@ -12,7 +12,7 @@ use crate::lessons::graph::problem::problem_from_load;
 use crate::lessons::graph::store::{GraphLoad, load_resilient};
 use crate::lessons::matching::normalize::normalize_recall_file;
 use crate::lessons::recall::always::{AlwaysOptions, select_always};
-use crate::lessons::recall::{config::config_warning, core::recall_from_graph, import_warning};
+use crate::lessons::recall::{config::config_warning, core::recall_from_graph};
 use crate::lessons::session::{fastpath::current_stamp, window::{AUTO_SESSION_TTL_MS, auto_session_id}};
 use crate::lessons::text::rule_line::{MAX_RECALL_PAYLOAD_CHARS, cap_rule_payload, safe_rule_line};
 use crate::lessons::types::{Query, Ranked, RecallOptions, SessionOptions, TokenBudget};
@@ -50,10 +50,7 @@ fn degraded(call: &Call, load: &GraphLoad, remark: Option<String>) -> Option<Str
     if let Some(problem) = problem_from_load(call.root, load) {
         return Some(format!("recall returned no lessons: {}", problem.message));
     }
-    match &call.migration_error {
-        Some(error) => Some(import_warning(error)),
-        None => join([Some(lessons_setup_hint().to_string()), remark]),
-    }
+    join([Some(lessons_setup_hint().to_string()), remark])
 }
 
 pub fn run(call: &Call) -> Result<Outcome> {
@@ -87,7 +84,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
         GraphLoad::Ok(graph) => graph,
         load => {
             let warning = join([degraded(call, &load, remark), settings]);
-            let answer = Answer { queries, migrated: call.migrated, warning, no_graph: true, ..Answer::default() };
+            let answer = Answer { queries, warning, ..Answer::default() };
             return Ok(Outcome::ok(answer.to_json(), answer.lines(format)));
         }
     };
@@ -115,18 +112,15 @@ pub fn run(call: &Call) -> Result<Outcome> {
         session,
         all: is_on(call.flags, "all"),
         trim: if format == Format::Json { None } else { Some(&fit) },
-        skip_migration: true,
     }, before);
     rows.extend(recall.lessons.iter().map(Row::ranked));
     let answer = Answer {
         rows,
         queries,
-        migrated: call.migrated,
         total_matches: recall.total_matches,
         suppressed: recall.suppressed + always.suppressed,
         show_ids: is_on(call.flags, "ids"),
         warning: join([remark, settings]),
-        no_graph: false,
     };
     Ok(Outcome::ok(answer.to_json(), answer.lines(format)))
 }

@@ -50,14 +50,11 @@ pub struct Answer {
     pub rows: Vec<Row>,
     /// One for each file, else one.
     pub queries: Vec<Query>,
-    /// An old store was imported just before.
-    pub migrated: bool,
     pub total_matches: usize,
     /// Left out because this session has them.
     pub suppressed: usize,
     pub show_ids: bool,
     pub warning: Option<String>,
-    pub no_graph: bool,
 }
 
 impl Answer {
@@ -69,27 +66,20 @@ impl Answer {
             _ => ("file", term(&one.file)),
         };
         let query = ("query", Some(Json::object([files, ("command", term(&one.command)), ("keyword", term(&one.keyword))])));
-        let migrated = ("autoMigrated", Some(Json::Bool(self.migrated)));
         let lessons = ("lessons", Some(Json::Arr(self.rows.iter().map(Row::to_json).collect())));
-        let first = if self.no_graph { [query, migrated, lessons] } else { [lessons, query, migrated] };
-        Json::object(first.into_iter().chain([
+        Json::object([
+            lessons,
+            query,
             ("totalMatches", Some(Json::from(self.total_matches))),
             ("suppressed", (self.suppressed > 0).then(|| Json::from(self.suppressed))),
             ("showIds", self.show_ids.then_some(Json::Bool(true))),
             ("warning", self.warning.as_deref().map(Json::from)),
-        ]))
+        ])
     }
 
     /// The rules for stdout, everything else for stderr.
     pub fn lines(&self, format: Format) -> Vec<Line> {
         let mut lines = Vec::new();
-        if self.migrated {
-            lines.push(Line::Warn(
-                "lessons.json was auto-migrated from index.yaml on first invocation. journal.md, if present, was kept: add \
-                 the notes you still need with `oncebit add`."
-                    .into(),
-            ));
-        }
         lines.extend(self.warning.clone().map(Line::Warn));
         if format == Format::Json {
             lines.push(Line::Raw(format!("{}\n", to_json_pretty(&self.to_json()))));

@@ -4,7 +4,7 @@ use crate::cli::outcome::{Line, Outcome};
 use crate::js::Json;
 use crate::js::number::{num, to_fixed};
 use crate::lessons::error::Result;
-use crate::lessons::graph::{place::Place, store::try_load_graph};
+use crate::lessons::graph::{place, store::try_load_graph};
 use crate::lessons::logs::effectiveness::{INEFFECTIVE_MIN_DELIVERIES, MISS_WINDOW_MS};
 use crate::lessons::logs::{capture_log, outcome, recall_log};
 use crate::lessons::stats::advice::{percent, stats_advice};
@@ -13,11 +13,11 @@ use crate::lessons::stats::effectiveness::{EffectivenessStats, summarize_effecti
 use crate::lessons::stats::{RecallStats, summarize_recall};
 
 /// Names the settings file first: hooks of desktop apps never see the variables of a shell.
-fn enable_telemetry(root: &str) -> String {
+fn enable_telemetry() -> String {
     format!(
         "(recall/capture telemetry is off — set \"telemetry\": true in {} (hooks started by desktop apps do not inherit shell \
          env vars), or ONCEBIT_TELEMETRY=1 for one terminal or MCP server process.)",
-        Place::of(root).config()
+        place::config()
     )
 }
 
@@ -40,7 +40,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
     let mut lines = Vec::new();
     match logs {
         [false, false, false] if telemetry => lines.push(NOTHING_YET.to_string()),
-        [false, false, false] => lines.extend([NO_TELEMETRY.to_string(), enable_telemetry(root)]),
+        [false, false, false] => lines.extend([NO_TELEMETRY.to_string(), enable_telemetry()]),
         [has_recalls, has_captures, has_outcomes] => {
             if has_recalls {
                 lines.extend(recall_lines(&recall));
@@ -49,7 +49,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
                 lines.extend(capture_lines(&capture, recall.total_recalls));
             }
             if !has_recalls && !has_captures && !telemetry {
-                lines.push(enable_telemetry(root));
+                lines.push(enable_telemetry());
             }
             if has_outcomes {
                 lines.extend(effect_lines(&effect));

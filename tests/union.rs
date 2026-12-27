@@ -1,4 +1,4 @@
-//! The union of two branches against answers of AgentsMesh.
+//! The union of two branches against recorded answers.
 mod common;
 
 use common::{Report, field, golden, text};
@@ -8,7 +8,7 @@ use oncebit::lessons::union::sides::{
     MergedSides, Side, describe_unreadable_base, describe_unreadable_side, misses_merge_result, parse_graph_text, union_graph_texts,
 };
 
-const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
+const GRAPH: &str = ".oncebit/lessons.json";
 
 fn answer(union: &MergedSides) -> Vec<(&'static str, Option<Json>)> {
     let merged = &union.merged;
@@ -64,7 +64,7 @@ fn half_a_unicode_pair_is_not_combined() {
     assert_eq!((failure.side, failure.newer_version), (Side::Theirs, None));
     assert_eq!(
         describe_unreadable_side(GRAPH, &failure),
-        ".agentsmesh/lessons/lessons.json on the incoming branch is not a valid lessons graph (half of a Unicode pair, such as \
+        ".oncebit/lessons.json on the incoming branch is not a valid lessons graph (half of a Unicode pair, such as \
          \\ud83d, which oncebit cannot keep), so the two sides cannot be combined automatically."
     );
     // The ancestor is only compared, never written.

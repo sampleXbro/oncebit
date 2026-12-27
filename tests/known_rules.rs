@@ -5,7 +5,7 @@ use common::TempDir;
 use oncebit::js::{Json, parse_json};
 use oncebit::lessons::hook::build_recall_hook_output;
 
-const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
+const GRAPH: &str = ".oncebit/lessons.json";
 
 /// Lessons as `id: (kind, pattern)`, with the id as the rule.
 fn project(lessons: &[(&str, &str, &str)]) -> TempDir {
@@ -50,7 +50,7 @@ fn a_keyword_in_the_error_line_brings_its_rule_once() {
     assert!(text.find("[types]") < text.find(NUDGE), "the rule comes before the reminder: {text}");
     assert!(!fails(&dir, "a", "npm run check", error).contains("[types]"), "this session has the rule");
     assert!(fails(&dir, "b", "npm run check", error).contains("[types]"), "another session does not");
-    let log = dir.read(".agentsmesh/lessons/outcome-log.jsonl");
+    let log = dir.read(".oncebit/outcome-log.jsonl");
     let shown = log.lines().filter(|row| row.contains(r#""lessonId":"types""#)).count();
     assert_eq!(shown, 2, "{log}");
     assert!(log.contains(r#""contextKey":"cmd:npm run""#), "{log}");
@@ -62,7 +62,7 @@ fn behind_the_name_of_a_failed_test_its_error_counts_too() {
     let node = r"Exit code 1\n\n> parcel-rates@1.4.0 test\n> node --test\n\n✖ price adds each started kilo (0.437333ms)\nℹ fail 1\n\n✖ failing tests:\n\ntest at test/rates.test.js:5:1\n✖ price adds each started kilo (0.437333ms)\n  Error: ZoneTableError: table has 0 rows\n      at TestContext.<anonymous> (file:///a/test/rates.test.js:6:16)";
     let text = fails(&dir, "a", "npm test", node);
     assert!(text.contains("- [kilo]") && text.contains("- [table]") && !text.contains("- [noise]"), "{text}");
-    let log = dir.read(".agentsmesh/lessons/outcome-log.jsonl");
+    let log = dir.read(".oncebit/outcome-log.jsonl");
     assert!(log.contains(r#""errorClass":"✖ price adds each started kilo (….…ms)""#), "the failure keeps its name: {log}");
     let pytest = r"Exit code 1\n    def test_total():\nE   ZoneTableError: no rows\n\ntests/test_a.py:7: ZoneTableError\nFAILED tests/test_a.py::test_total - Zone";
     assert!(fails(&dir, "b", "pytest", pytest).contains("- [table]"));
@@ -114,7 +114,7 @@ fn a_known_rule_for_the_error_is_no_reason_to_ask_for_a_new_one() {
 fn an_address_in_an_error_stays_out_of_the_log() {
     let dir = project(&[]);
     fails(&dir, "a", "git push", "fatal: no access for jane.doe+ci@mail.example.co.uk on vitest@4.1.4");
-    let log = dir.read(".agentsmesh/lessons/outcome-log.jsonl");
+    let log = dir.read(".oncebit/outcome-log.jsonl");
     assert!(log.contains("fatal: no access for … on vitest@…") && !log.contains("jane"), "{log}");
 }
 

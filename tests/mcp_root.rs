@@ -15,7 +15,7 @@ fn graph(topic: &str) -> String {
 /// Two projects with lessons, a repository without them and a plain folder.
 fn place() -> TempDir {
     let dir = TempDir::new();
-    dir.write("one/.agentsmesh/lessons/lessons.json", &graph("topic-of-one"));
+    dir.write("one/.oncebit/lessons.json", &graph("topic-of-one"));
     dir.write("one/src/a.ts", "");
     dir.write("two/.oncebit/lessons.json", &graph("topic-of-two"));
     dir.write("repository/.git/HEAD", "");

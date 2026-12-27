@@ -4,7 +4,7 @@ use super::retry::retry_transient;
 use std::fs;
 use std::io::{self, ErrorKind, Read};
 
-/// Node.js has no longer text, so AgentsMesh cannot use a larger file either.
+/// Node.js has no longer text, so no tool in JavaScript could read a larger file.
 pub const MAX_TEXT_BYTES: u64 = 0x1fff_ffe7;
 
 /// Reads the text of a file, but not through a link to a device: in a cloned project it may lead to one that never ends,

@@ -1,4 +1,4 @@
-//! Command classes, action keys, trigger hints and the staging check against AgentsMesh.
+//! Command classes, action keys, trigger hints and the staging check against recorded answers.
 mod common;
 
 use common::{Report, golden, list, text};
@@ -100,23 +100,23 @@ fn hostile_text_never_leaves_the_quotes_of_a_hint() {
 #[test]
 fn a_path_without_a_drive_is_on_the_drive_of_its_folder() {
     let stages = |pathspec: &str| {
-        may_stage_graph(&format!("git add {pathspec}"), "C:/w/proj", "C:/w/proj/.agentsmesh/lessons/lessons.json")
+        may_stage_graph(&format!("git add {pathspec}"), "C:/w/proj", "C:/w/proj/.oncebit/lessons.json")
     };
-    assert!(stages(r"\w\proj") && stages("/w/proj/.agentsmesh") && stages("/"));
+    assert!(stages(r"\w\proj") && stages("/w/proj/.oncebit") && stages("/"));
     assert!(!stages(r"\w\other"));
 }
 
 /// A matcher that goes back and tries again would never finish here.
 #[test]
 fn many_wildcards_in_one_path_take_no_extra_time() {
-    let graph = "/w/.agentsmesh/lessons/lessons.json";
+    let graph = "/w/.oncebit/lessons.json";
     let stages = |pathspec: &str| may_stage_graph(&format!("git add '{pathspec}'"), "/w", graph);
     assert!(!stages(&"*?".repeat(5_000)));
     assert!(!stages(&format!("{}Z", "*".repeat(5_000))));
     assert!(stages(&"*".repeat(5_000)));
 }
 
-/// Each of these was quadratic once, here or in AgentsMesh.
+/// Each of these was quadratic once.
 #[test]
 fn long_commands_take_one_pass() {
     let many = |unit: &str| unit.repeat(100_000);

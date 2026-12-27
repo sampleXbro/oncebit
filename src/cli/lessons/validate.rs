@@ -5,7 +5,6 @@ use crate::js::Json;
 use crate::lessons::error::Result;
 use crate::lessons::finding::{Finding, distinct_codes};
 use crate::lessons::git::project_files::list_project_files;
-use crate::lessons::graph::place::two_places_warning;
 use crate::lessons::graph::problem::problem_from_load_and_git;
 use crate::lessons::graph::store::{GraphLoad, load_resilient};
 use crate::lessons::validate::{health::health_findings, links::link_findings, validate_graph};
@@ -22,7 +21,6 @@ pub fn run(call: &Call) -> Result<Outcome> {
     let mut checked = validate_graph(&graph, files.as_ref());
     checked.findings.extend(health_findings(call.root, &graph));
     checked.findings.extend(link_findings(call.root, &graph, files.as_ref()));
-    checked.findings.extend(two_places_warning(call.root).map(|text| Finding::warning("TWO_PLACES", text)));
     Ok(report(checked.ok, checked.findings))
 }
 

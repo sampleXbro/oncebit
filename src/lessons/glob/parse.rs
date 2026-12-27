@@ -32,7 +32,7 @@ pub struct GlobPart {
     pub matches_empty: bool,
 }
 
-/// Works on UTF-16 units, so `?` takes half of an emoji, as in AgentsMesh.
+/// Works on UTF-16 units, so `?` takes half of an emoji, as in a glob library for JavaScript.
 #[derive(Debug)]
 pub enum GlobToken {
     Unit(u16),

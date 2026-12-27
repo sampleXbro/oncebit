@@ -24,9 +24,8 @@ struct Patterns {
     keywords: Vec<String>,
 }
 
-/// The file is shared with AgentsMesh.
 fn cache_path(root: &str) -> String {
-    join(&env::temp_dir(), &format!("agentsmesh-lessons-cmdidx/{}.json", root_hash(root)))
+    join(&env::temp_dir(), &format!("oncebit-commands/{}.json", root_hash(root)))
 }
 
 /// The state of the graph file right now. Take it before you read the graph: a write between the two

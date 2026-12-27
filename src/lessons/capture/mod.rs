@@ -12,7 +12,6 @@ use super::error::Result;
 use super::git::project_files::list_project_files;
 use super::graph::{mutate::mutate_graph, paths::graph_file_path};
 use super::init::ignores::ignore_runtime_files;
-use super::legacy::auto_migrate::maybe_auto_migrate;
 use super::logs::capture_log::record_capture;
 use super::types::KindCounts;
 use crate::js::Json;
@@ -47,10 +46,8 @@ impl CaptureResult {
     }
 }
 
-/// Saves one lesson. An old store is imported first, the globs are judged by the files on disk, and the
-/// capture is logged, also a refused one.
+/// Saves one lesson. The globs are judged by the files on disk, and the capture is logged, also a refused one.
 pub fn capture_lesson(root: &str, input: &AddInput, options: &AddOptions) -> Result<CaptureResult> {
-    maybe_auto_migrate(root)?;
     let count = |patterns: &[String]| patterns.len() as f64;
     let kinds = KindCounts {
         file: count(&input.triggers.files),

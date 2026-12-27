@@ -5,7 +5,7 @@ use crate::js::{Json, number::base36, text};
 use crate::lessons::graph::{MAX_RULE_LENGTH, problem::problem_from_load, store::load_resilient};
 use crate::lessons::logs::recall_log::session_id;
 use crate::lessons::recall::always::{AlwaysOptions, recall_always};
-use crate::lessons::recall::{config::load_recall_config, import_warning, recall_lessons};
+use crate::lessons::recall::{config::load_recall_config, recall_lessons};
 use crate::lessons::session::window::AUTO_SESSION_TTL_MS;
 use crate::lessons::text::rule_line::{MAX_RECALL_PAYLOAD_CHARS, clamp_text};
 use crate::lessons::types::{Query, Ranked, RecallOptions, SessionOptions, TokenBudget};
@@ -59,8 +59,7 @@ pub fn run(input: &Input) -> Result<Json> {
         session,
         ..RecallOptions::default()
     });
-    let unreadable = recall.corrupt || recall.newer_version.is_some();
-    let warning = warning(root, unreadable, recall.migration_error.or(always.migration_error));
+    let warning = if recall.corrupt || recall.newer_version.is_some() { warning(root) } else { None };
     let suppressed = recall.suppressed + always.suppressed;
     let verbose = input.is_on("verbose");
     let mut lessons: Vec<Json> = always.lessons.iter().map(|found| row(&found.id, &found.lesson.rule)).collect();
@@ -91,12 +90,9 @@ fn full_row(ranked: &Ranked) -> Json {
 
 /// Why there are no lessons although there may be some. A client does not see standard error, so the
 /// answer holds the text too.
-fn warning(root: &str, unreadable: bool, migration_error: Option<String>) -> Option<String> {
-    let problem = if unreadable { problem_from_load(root, &load_resilient(root)) } else { None };
-    let warning = match problem {
-        Some(problem) => format!("recall returned no lessons: {}", problem.message),
-        None => import_warning(&migration_error?),
-    };
+fn warning(root: &str) -> Option<String> {
+    let problem = problem_from_load(root, &load_resilient(root))?;
+    let warning = format!("recall returned no lessons: {}", problem.message);
     console::notice(&warning);
     Some(warning)
 }

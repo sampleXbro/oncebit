@@ -5,7 +5,6 @@ use crate::js::text::{strip_bom, trim};
 
 /// Add patterns to a `.gitignore`, such as `.oncebit/.gitignore`, unless a line covers them. Returns whether the file changed.
 pub fn ensure_gitignore_entries(root: &str, name: &str, entries: &[&str]) -> IoResult<bool> {
-    // Line endings become the ones of AgentsMesh. It does not do this for `.gitattributes`.
     let unix = |text: String| text.replace("\r\n", "\n").replace('\r', "\n");
     ensure_entries(root, name, entries, is_ignored, unix)
 }

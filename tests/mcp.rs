@@ -1,4 +1,4 @@
-//! The MCP server against what the one of AgentsMesh answered, recorded by `golden/export/mcp.mts`.
+//! The MCP server against recorded answers.
 mod common;
 mod server;
 
@@ -15,7 +15,7 @@ const PING: &str = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
 const PONG: &str = r#"{"result":{},"jsonrpc":"2.0","id":1}"#;
 
 #[test]
-fn every_line_gets_the_answers_of_agentsmesh() {
+fn every_line_gets_the_recorded_answers() {
     let golden = golden("mcp");
     let tools = to_json(&parse_json(include_str!("../src/mcp/tools.json")).unwrap());
     let inactive = to_json(golden.get("inactive").unwrap());
@@ -72,7 +72,7 @@ fn an_unknown_name_gets_the_closest_known_one() {
 #[test]
 fn a_project_with_lessons_gets_their_rules_at_the_start() {
     let folder = TempDir::new();
-    folder.write("a/.agentsmesh/lessons/config.json", "{}");
+    folder.write("a/.oncebit/config.json", "{}");
     let answer = parse_json(&Server::start(&folder, "a/b").ask(HELLO)[0]).unwrap();
     let told = answer.get("result").and_then(|result| result.get("instructions"));
     assert_eq!(told, golden("mcp").get("active"));
@@ -97,7 +97,6 @@ fn a_line_without_end_ends_the_server() {
     assert_eq!(server.finish(), (vec![], Some(0)));
 }
 
-/// AgentsMesh offers resources of its projects as well; this server has the lessons tools only.
 #[test]
 fn there_are_no_resources() {
     let folder = TempDir::new();

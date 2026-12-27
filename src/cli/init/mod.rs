@@ -1,13 +1,12 @@
 //! `oncebit init`: sets Oncebit up in the current folder, connects the agents and tells what was done.
-mod agentsmesh;
 mod agents;
 
-use super::flags::{Flags, is_on, repeated};
+use super::flags::{Flags, repeated};
 use super::outcome::{Line, Outcome};
 use crate::js::{Json, text::edit_distance};
 use crate::lessons::error::Result;
 use crate::lessons::init::agents::{AGENTS, Agent, agent};
-use crate::lessons::init::{FileChange, InitReport, Tools, init_lessons};
+use crate::lessons::init::{FileChange, InitReport, init_lessons};
 use crate::sys::env;
 
 const HOME_REFUSAL: &str = "This is your home folder, not a project, and its settings belong to all your projects. \
@@ -15,9 +14,6 @@ const HOME_REFUSAL: &str = "This is your home folder, not a project, and its set
 
 pub fn run(flags: &Flags, cwd: &str) -> Result<Outcome> {
     let refused = |why: &str| Ok(Outcome::failed(2, why, Json::Null));
-    if is_on(flags, "global") {
-        return refused("--global does not exist here: the rules belong to a project. Run `oncebit init` in its folder.");
-    }
     if env::is_home(&env::home_dirs(), cwd) {
         return refused(HOME_REFUSAL);
     }
@@ -26,10 +22,7 @@ pub fn run(flags: &Flags, cwd: &str) -> Result<Outcome> {
         Err(why) => return refused(&why),
     };
     let report = init_lessons(cwd, chosen.as_deref())?;
-    Ok(match &report.tools {
-        Tools::AgentsMesh(host) => Outcome::ok(agentsmesh::data(&report, host), agentsmesh::lines(&report, host, cwd, chosen.is_some())),
-        Tools::Agents(agents) => Outcome::ok(agents::data(&report, agents), agents::lines(&report, agents, cwd)),
-    })
+    Ok(Outcome::ok(agents::data(&report), agents::lines(&report, cwd)))
 }
 
 /// The agents of `--agent`, or `None` to connect those that the project uses.

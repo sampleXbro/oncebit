@@ -1,17 +1,15 @@
 //! The block that makes an agent recall and capture, in the file with instructions that this agent reads. The text of
 //! the user around it stays.
 use super::agents::Agent;
-use super::contract::{CONTRACT_END, CONTRACT_START, rule_for};
 use crate::js::{Json, parse_json, text::{strip_bom, trim_end}};
-use crate::lessons::graph::place::Place;
 use crate::sys::{fs, path::{dirname, join, normalize}};
 use std::ops::Range;
 
+/// The text between the marks.
+pub const RULE: &str = include_str!("rule.md").trim_ascii_end();
 const START: &str = "<!-- oncebit:start -->";
 const END: &str = "<!-- oncebit:end -->";
 const SHARED: &str = "AGENTS.md";
-/// Where the first versions put the block. `CLAUDE.md` imports it there.
-const ROOT_RULE: &str = ".agentsmesh/rules/_root.md";
 
 /// All that a new `CLAUDE.md` needs next to an `AGENTS.md`.
 pub(super) const IMPORT_SHARED: &str = "@AGENTS.md\n";
@@ -81,7 +79,7 @@ fn imported(root: &str, name: &str) -> Option<String> {
     let words = prose.flat_map(|line| line.split('`').step_by(2)).flat_map(str::split_whitespace);
     // The path starts at the folder of the file.
     let mut files = words.filter_map(|word| Some(normalize(&join(&dirname(name), word.strip_prefix('@')?))));
-    files.find(|file| file == SHARED || file == ROOT_RULE && fs::exists(&join(root, ROOT_RULE)))
+    files.find(|file| file == SHARED)
 }
 
 /// Gemini CLI reads the files that its settings name instead of `GEMINI.md`.
@@ -94,16 +92,10 @@ fn gemini_file(root: &str) -> String {
     known.or_else(|| names.iter().copied().find(is_plain)).unwrap_or("GEMINI.md").to_string()
 }
 
-/// The text between the marks for a project that keeps its rules in `place`.
-fn rule(place: Place) -> String {
-    let rule = rule_for(place);
-    rule.replace("`lessons` skill", "`oncebit` skill")
-}
-
 /// The file with the current block, in the place of an older one or at the end.
-pub(super) fn with_block(text: &str, place: Place) -> Result<String, String> {
+pub(super) fn with_block(text: &str) -> Result<String, String> {
     let line_end = if text.contains("\r\n") { "\r\n" } else { "\n" };
-    let block = format!("{START}\n{}\n{END}", rule(place)).replace('\n', line_end);
+    let block = format!("{START}\n{}\n{END}", RULE).replace('\n', line_end);
     Ok(match block_in(text)? {
         Some(place) => format!("{}{block}{}", &text[..place.start], &text[place.end..]),
         None if trim_end(text).is_empty() => format!("{block}{line_end}"),
@@ -118,20 +110,16 @@ pub(super) fn without_block(text: &str) -> Result<String, String> {
     Ok(format!("{before}{after}"))
 }
 
-/// Where the block is, with our marks or with the ones of AgentsMesh. A mark has a line of its own.
+/// Where the block is. A mark has a line of its own.
 fn block_in(text: &str) -> Result<Option<Range<usize>>, String> {
     let is_alone = |at: usize, mark: &str| {
         let (before, after) = (text[..at].rsplit('\n').next(), text[at + mark.len()..].split('\n').next());
         [before, after].into_iter().flatten().all(|rest| rest.trim().is_empty())
     };
     let places = |mark: &str| text.match_indices(mark).map(|(at, _)| at).filter(|at| is_alone(*at, mark)).collect::<Vec<_>>();
-    for (start, end) in [(START, END), (CONTRACT_START, CONTRACT_END)] {
-        let (starts, ends) = (places(start), places(end));
-        match (&starts[..], &ends[..]) {
-            ([], []) => {}
-            ([from], [to]) if from < to => return Ok(Some(*from..to + end.len())),
-            _ => return Err(format!("its marks `{start}` and `{end}` are not one pair")),
-        }
+    match (&places(START)[..], &places(END)[..]) {
+        ([], []) => Ok(None),
+        ([from], [to]) if from < to => Ok(Some(*from..to + END.len())),
+        _ => Err(format!("its marks `{START}` and `{END}` are not one pair")),
     }
-    Ok(None)
 }

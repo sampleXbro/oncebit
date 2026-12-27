@@ -1,4 +1,4 @@
-//! Text and keyword functions against answers of AgentsMesh.
+//! Text and keyword functions against recorded answers.
 mod common;
 
 use common::{Report, field, golden, list, text};

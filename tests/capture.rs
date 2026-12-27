@@ -1,5 +1,5 @@
 //! The commands that change lessons (`add`, `deprecate`, `merge`, `untrigger`, `strip-markers`, `prune`): whole sessions
-//! in one project, compared with the answers, the printed text and the saved files of AgentsMesh.
+//! in one project, compared with the answers, the printed text and the saved files on record.
 use oncebit::cli::outcome::{Line, Outcome};
 use oncebit::cli::commands;
 use oncebit::js::{Json, Regex, sha1::sha1_hex, to_json};
@@ -10,7 +10,7 @@ mod repo;
 use common::{Report, TempDir, field, golden, is_root, list, run, set_mode, symlink, text};
 use repo::GRAPH;
 
-const FILES: [&str; 3] = [GRAPH, ".gitignore", ".agentsmesh/lessons/capture-log.jsonl"];
+const FILES: [&str; 3] = [GRAPH, ".oncebit/.gitignore", ".oncebit/capture-log.jsonl"];
 
 /// A text or JSON is the content of a file; `null` removes it, `link` makes a link and `dir` a folder.
 fn write(dir: &TempDir, files: &Json) {
@@ -78,7 +78,7 @@ fn answer(dir: &TempDir, step: &Json) -> Json {
 }
 
 #[test]
-fn sessions_answer_print_and_save_like_agentsmesh() {
+fn sessions_answer_print_and_save_as_recorded() {
     let golden = golden("capture");
     assert_eq!(field(&golden, "hint"), Some(add_hint().as_str()));
     let mut report = Report::default();
@@ -90,7 +90,7 @@ fn sessions_answer_print_and_save_like_agentsmesh() {
         if cfg!(windows) && to_json(session).contains(r#"{"link":"#) {
             continue;
         }
-        let dir = TempDir::of_agentsmesh();
+        let dir = TempDir::new();
         write(&dir, session.get("files").unwrap());
         for (at, step) in list(session, "steps").iter().enumerate() {
             let place = format!("{} #{at}", field(session, "about").unwrap());

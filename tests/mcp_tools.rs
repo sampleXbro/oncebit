@@ -1,5 +1,4 @@
-//! The lessons tools of the MCP server in whole projects, against answers that `golden/export/mcp-tools.mts`
-//! recorded from AgentsMesh.
+//! The lessons tools of the MCP server in whole projects, against recorded answers.
 mod common;
 mod server;
 
@@ -8,7 +7,7 @@ use oncebit::js::{Json, parse_json, to_json};
 use oncebit::sys::env::now_iso;
 use server::Server;
 
-const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
+const GRAPH: &str = ".oncebit/lessons.json";
 
 /// Long runs of one letter are written as `<x*900>`.
 fn expand(short: &str) -> String {
@@ -44,7 +43,6 @@ fn check(section: &str) {
     let mut report = Report::default();
     for (number, project) in list(&golden("mcp-tools"), section).iter().enumerate() {
         let folder = TempDir::new();
-        folder.write("project/agentsmesh.yaml", "version: 1\n");
         let files = project.get("files").unwrap();
         for (name, content) in files.as_obj().unwrap().iter() {
             folder.write(&format!("project/{name}"), &expand(text(content)));
@@ -63,12 +61,12 @@ fn check(section: &str) {
 }
 
 #[test]
-fn topics_and_lessons_are_shown_as_in_agentsmesh() {
+fn topics_and_lessons_are_shown() {
     check("shows");
 }
 
 #[test]
-fn recall_answers_as_in_agentsmesh() {
+fn recall_answers() {
     check("recalls");
 }
 
@@ -78,7 +76,7 @@ fn a_graph_that_cannot_be_read_is_named_and_kept() {
 }
 
 #[test]
-fn lessons_are_saved_and_retired_as_in_agentsmesh() {
+fn lessons_are_saved_and_retired() {
     check("writes");
 }
 
@@ -120,7 +118,8 @@ fn old_fields_mean_the_same() {
         ("lessons_query", r#"{"command":"npm test","cmd":"other","no_dedup":true}"#, r#"{"command":"npm test","no_dedup":true}"#),
         ("lessons_add", r#"{"rule":"E.","topic":"t","scope":"never"}"#, r#"{"rule":"E.","topic":"t","scope":"other"}"#),
     ];
-    let (old, new) = (TempDir::of_agentsmesh(), TempDir::of_agentsmesh());
+    let (old, new) = (TempDir::new(), TempDir::new());
+    for dir in [&old, &new] { dir.write(".git/HEAD", "x"); }
     let mut servers = [Server::start(&old, "."), Server::start(&new, ".")];
     for (tool, before, now) in calls {
         let line = |args: &str| format!(r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"name":"{tool}","arguments":{args}}}}}"#);

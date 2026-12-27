@@ -28,7 +28,7 @@ fn run(dir: &TempDir, args: &[&str]) -> (Option<i32>, String, String) {
 fn project() -> TempDir {
     let dir = TempDir::new();
     dir.write(".git/keep", "");
-    dir.write(".agentsmesh/lessons/lessons.json", GRAPH);
+    dir.write(".oncebit/lessons.json", GRAPH);
     dir.write("src/a.rs", "fn rewrite_path() {}\nstruct Token;\n");
     dir
 }
@@ -78,7 +78,7 @@ fn each_problem_of_a_link_is_named() {
 fn a_moved_file_is_named_with_its_new_path() {
     let repo = Repo::new();
     let dir = &repo.dir;
-    dir.write(".agentsmesh/lessons/lessons.json", GRAPH);
+    dir.write(".oncebit/lessons.json", GRAPH);
     dir.write("src/a.rs", "a body that is long enough\nto be seen as the same file\nafter a rename\n");
     dir.write(LINKS, r#"[{ "id": "keep", "file": "src/a.rs" }]"#);
     repo.commit("start");
@@ -127,7 +127,6 @@ fn an_id_that_no_lesson_can_have_is_a_broken_link() {
 fn a_links_file_that_is_a_link_is_not_read() {
     let dir = project();
     dir.write("private", "token=abc");
-    std::fs::create_dir(dir.join(".oncebit")).unwrap();
     std::os::unix::fs::symlink(dir.join("private"), dir.join(LINKS)).unwrap();
     let reason = "expected a regular file, not a link or device";
     assert_eq!(link_findings(&dir), [format!("LINKS_UNREADABLE: .oncebit/links.json: {reason}")]);

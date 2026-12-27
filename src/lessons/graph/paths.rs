@@ -1,5 +1,5 @@
 //! Where the lessons files of a project live.
-use super::place::Place;
+use super::place;
 use super::root::{LocatedRoot, RootKind, locate_project_root};
 use crate::sys::path::{join, relative, resolve};
 use crate::sys::{env, fs};
@@ -8,29 +8,15 @@ pub struct LessonsPaths {
     pub base: String,
     pub graph: String,
     pub config: String,
-    /// The old store: read once by the import, never created. Only AgentsMesh had one.
-    pub journal: String,
-    pub index: String,
-    pub topics_dir: String,
 }
 
 pub fn lessons_paths(root: &str) -> LessonsPaths {
-    let base = join(root, Place::of(root).folder());
-    let file = |name: &str| join(&base, name);
-    let old = |name: &str| join(&join(root, Place::AgentsMesh.folder()), name);
-    LessonsPaths {
-        graph: file("lessons.json"),
-        config: file("config.json"),
-        journal: old("journal.md"),
-        index: old("index.yaml"),
-        topics_dir: old("topics"),
-        base,
-    }
+    LessonsPaths { base: join(root, place::folder()), graph: join(root, place::graph()), config: join(root, place::config()) }
 }
 
 /// The absolute path of the graph.
 pub fn graph_file_path(root: &str) -> String {
-    resolve(root, Place::of(root).graph())
+    resolve(root, place::graph())
 }
 
 /// Setup writes `config.json` and a plain capture does not, so the file tells whether agents
@@ -61,7 +47,7 @@ pub fn find_lessons_project_root(start: &str) -> Option<String> {
 }
 
 fn locate_lessons_project(origin: &str) -> Option<LocatedRoot> {
-    locate_project_root(origin, |dir| Place::Own.is_used(dir) || Place::AgentsMesh.is_used(dir))
+    locate_project_root(origin, place::is_used)
 }
 
 pub fn to_rel_path(root: &str, absolute: &str) -> String {

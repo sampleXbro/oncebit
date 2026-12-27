@@ -3,7 +3,7 @@ use super::dir_guard::assert_lessons_dir_inside_project;
 use super::issues::SchemaIssues;
 use super::model::{CURRENT_GRAPH_VERSION, Graph};
 use super::paths::graph_file_path;
-use super::place::graph_path;
+use super::place;
 use super::schema::take_graph;
 use super::text::serialize_graph;
 use crate::js::{Json, parse_json_checked, text};
@@ -86,7 +86,7 @@ pub fn load_for_change(root: &str) -> Result<Graph> {
         _ => Err(LessonsError::other(format!(
             "{} holds half of a Unicode pair (such as \\ud83d), which oncebit cannot keep, \
              so nothing was saved. Correct that text first.",
-            graph_path(root)
+            place::graph()
         ))),
     }
 }
@@ -102,8 +102,8 @@ pub fn save_graph(root: &str, graph: &Graph) -> Result<()> {
     if mode.is_some() && !fs::is_writable(&path) {
         return Err(LessonsError::other(format!(
             "{} is read-only, so nothing was saved. Make it writable ({}) to change lessons.",
-            graph_path(root),
-            unlock_command(graph_path(root), cfg!(windows))
+            place::graph(),
+            unlock_command(place::graph(), cfg!(windows))
         )));
     }
     let temp = fs::write_beside(&path, &serialize_graph(graph))?;

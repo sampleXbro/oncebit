@@ -1,7 +1,6 @@
 //! The names in the workflows, installers, templates and documents of a release must agree, because no single run sees all of them.
 mod common;
 use oncebit::js::Json;
-use oncebit::yaml::parse;
 use std::collections::BTreeSet;
 
 const WORKFLOWS: [&str; 4] = ["build", "ci", "release", "website"];
@@ -12,7 +11,7 @@ fn read(path: &str) -> String {
 }
 
 fn workflow(name: &str) -> Json {
-    parse(&read(&format!(".github/workflows/{name}.yml"))).unwrap()
+    common::workflow::read(&read(&format!(".github/workflows/{name}.yml")))
 }
 
 fn fields(value: &Json) -> Vec<(String, &Json)> {

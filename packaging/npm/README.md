@@ -38,4 +38,4 @@ const { lessons: rules } = await lessons(['query', '--file', 'src/app.ts']);
 
 `lessons` runs one command and gives you the data of its `--json` answer. It rejects with a message and a `code` when the command is refused.
 
-MIT License. The lessons feature began in [AgentsMesh](https://github.com/sampleXbro/agentsmesh).
+MIT License.

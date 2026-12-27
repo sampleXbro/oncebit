@@ -4,11 +4,11 @@ use crate::cli::outcome::{Line, Outcome};
 use crate::js::Json;
 use crate::lessons::error::Result;
 use crate::lessons::git::operation::GitOperation;
-use crate::lessons::graph::place::graph_path;
+use crate::lessons::graph::place;
 use crate::lessons::union::resolve::{Resolution, Resolved, Source, resolve_conflict};
 
 pub fn run(call: &Call) -> Result<Outcome> {
-    let graph = graph_path(call.root);
+    let graph = place::graph();
     Ok(match resolve_conflict(call.root)? {
         Resolution::Done(resolved) => Outcome::ok(Json::object(fields(graph, &resolved)), lines(graph, &resolved)),
         Resolution::Refused(reason) => Outcome::failed(1, reason, nothing(graph)),
@@ -31,7 +31,7 @@ fn fields(graph: &str, resolved: &Resolved) -> Fields {
     ]
 }
 
-/// The data of a run that changed nothing. The path has another place here, as in AgentsMesh.
+/// The data of a run that changed nothing.
 fn nothing(graph: &str) -> Json {
     Json::object([
         ("source", Json::from(Source::Index.name())),

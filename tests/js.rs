@@ -156,7 +156,7 @@ fn text_helpers_match_node() {
         let input = s(&row[0]);
         assert_eq!(text::len(input) as f64, row[1].as_num().unwrap(), "{input:?}");
         check(&mut bad, (input, "slice(1, 3)"), &text::slice(input, 1, 3), s(&row[2]));
-        check(&mut bad, (input, "slice(2)"), &text::slice_from(input, 2), s(&row[3]));
+        check(&mut bad, (input, "slice(2)"), &text::slice(input, 2, usize::MAX), s(&row[3]));
         check(&mut bad, (input, "trim"), text::trim(input), s(&row[4]));
         check(&mut bad, (input, "lower"), &text::lower(input), s(&row[5]));
         check(&mut bad, (input, "collapse"), &text::collapse_spaces(input), s(&row[6]));

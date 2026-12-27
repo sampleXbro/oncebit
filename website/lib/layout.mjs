@@ -22,7 +22,7 @@ function header(site, page) {
 
 const footer = (site, page) => `<footer class="end"><div class="in">
 <div class="about">${mark('#fff', YELLOW, 190)}<p>Teach a fix once. Recall it where it matters.</p>
-<p class="small">Free software under the MIT License. It also works in projects of <a href="https://github.com/sampleXbro/agentsmesh">AgentsMesh</a>, where the idea began.</p></div>
+<p class="small">Free software under the MIT License.</p></div>
 ${FOOTER.map(([name, items], i) => `<nav aria-labelledby="end-${i}"><p class="name" id="end-${i}">${name}</p><ul>${links(site, page, items)}</ul></nav>`).join('\n')}
 <p class="small legal">This site sets no cookies and has no analytics. <a href="${REPOSITORY}/blob/main/SECURITY.md">Report a security problem</a>. Product names belong to their owners.</p>
 </div></footer>`

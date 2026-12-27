@@ -44,7 +44,7 @@ export default [
       change('git commit -qam ours2 && git checkout -q other', version({ both: 'x f-a', left: all, right: all, ours2: 'x f-a' })),
       change('git commit -qam theirs2 && git checkout -q main', version({ both: 'x f-a', left: all, right: 'x f-a k-right', theirs2: 'x f-b' })),
       show('git merge -q --no-edit other', 'both left ours2 right theirs2'),
-      { files: { '.git': null, '.agentsmesh': null, 'app/.gitattributes': ATTRIBUTE } }, repository([null, ours, theirs], { driver, top: '..', cwd: 'app' }),
+      { files: { '.git': null, '.oncebit': null, 'app/.gitattributes': ATTRIBUTE } }, repository([null, ours, theirs], { driver, top: '..', cwd: 'app' }),
       show('git merge -q --no-edit other', 'both left right', { cwd: 'app' }),
     ],
   },
@@ -64,7 +64,7 @@ export default [
       lessons('merge', 'say-b', 'say-a'), lessons('validate'), lessons('resolve'),
       sh(`git add ${GRAPH} && git commit -qm merged && git status --short && cat ${GRAPH}`, holds({ lessons: 'say-a say-b', 'say-a.triggers': 'f-a f-b' })),
       lessons('resolve'),
-      { files: { '.git': null, '.agentsmesh': null } }, repository([base, ours, CUT], { driver, files }),
+      { files: { '.git': null, '.oncebit': null } }, repository([base, ours, CUT], { driver, files }),
       sh('git merge --no-edit other', exits(1, 'on the incoming branch is not a valid', 'CONFLICT')),
       ...both('resolve'), ...both('validate'), lessons('query', '--file', 'a/x'),
     ],
@@ -72,7 +72,7 @@ export default [
   {
     name: 'a driver that cannot start',
     steps: [
-      repository(sides, { driver: "git config merge.agentsmesh-lessons.driver 'no-such-program %O %A %B'", files }),
+      repository(sides, { driver: "git config merge.oncebit.driver 'no-such-program %O %A %B'", files }),
       sh('git merge --no-edit other', exits(1, 'no-such-program', 'CONFLICT')), show('true', 'both left'),
       ...both('validate').map((step) => ({ ...step, expect: exits(1, 'git still has', 'BEFORE') })),
       lessons('add', 'Kept while merging.', '--topic', 'x', '--file', 'a/**'), lessons('validate'),

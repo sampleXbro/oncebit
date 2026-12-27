@@ -12,7 +12,7 @@ use oncebit::lessons::types::{Outcome, OutcomeEvent};
 use oncebit::sys::env::now_ms;
 use std::collections::{BTreeMap, HashSet};
 
-const LOG: &str = ".agentsmesh/lessons/outcome-log.jsonl";
+const LOG: &str = ".oncebit/outcome-log.jsonl";
 const IDS: [&str; 5] = ["a", "b-1", "failure", "lessonid", "\u{fffd}"];
 const KEYS: [&str; 7] = ["file:src/a.ts", "file:b.ts", "cmd:ls", "cmd:\"q\" \\", "cmd:failure", "file:ü.ts", "file:\u{fffd}.ts"];
 
@@ -121,7 +121,7 @@ fn shown(scores: impl IntoIterator<Item = (String, f64)>) -> BTreeMap<String, St
 
 #[test]
 fn a_look_at_raw_lines_misses_no_row() {
-    let (dir, graph, mut report) = (TempDir::of_agentsmesh(), graph(), Report::default());
+    let (dir, graph, mut report) = (TempDir::new(), graph(), Report::default());
     let path = dir.write(LOG, "");
     let (mut failed, mut scored) = (0, 0);
     for seed in 0..2500 {
@@ -149,7 +149,7 @@ fn a_look_at_raw_lines_misses_no_row() {
 
 #[test]
 fn a_failure_that_only_the_parser_can_see_counts() {
-    let dir = TempDir::of_agentsmesh();
+    let dir = TempDir::new();
     let row = |kind: &str| format!("{{\"ts\":\"{}\",\"kind\":\"{kind}\",\"lessonId\":\"a\",\"contextKey\":\"cmd:x\"}}\n", date::iso(now_ms()));
     for (kind, want) in [("other", 0), ("failure", 1), ("f\\u0061ilure", 1)] {
         dir.write(LOG, &(row("delivered").repeat(3) + &row(kind)));
@@ -161,7 +161,7 @@ fn a_failure_that_only_the_parser_can_see_counts() {
 #[test]
 fn a_line_is_searched_once() {
     // Backslashes, marks and quotes without end: a search that starts again at each of them would take hours.
-    let dir = TempDir::of_agentsmesh();
+    let dir = TempDir::new();
     for part in ["\\", "\"failure\"", "\"lessonId\"", "\"lessonId\":\"a\",", "\"failure\"\n", "\"lessonId\"\n", "\\\n"] {
         dir.write(LOG, &part.repeat(1_990_000 / part.len()));
         let log = OutcomeLog::read(&dir.path());
@@ -172,7 +172,7 @@ fn a_line_is_searched_once() {
 
 #[test]
 fn without_a_log_there_is_nothing() {
-    let dir = TempDir::of_agentsmesh();
+    let dir = TempDir::new();
     let log = OutcomeLog::read(&dir.path());
     assert_eq!(log.failures_of(&KEYS.into()), []);
     assert!(load_effectiveness(&log, &graph(), &IDS.into()).is_empty());

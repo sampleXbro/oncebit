@@ -215,24 +215,6 @@ Repair a Git conflict in the rules: both sides stay.
 oncebit resolve
 ```
 
-### import
-
-Bring in an old index.yaml store.
-
-```text
-oncebit import [options]
-```
-
-```sh
-oncebit import --merge
-```
-
-| Option | Meaning |
-| --- | --- |
-| `-m, --merge` | Add its rules to those that are here. |
-| `-f, --force` | Replace the rules that are here. |
-| `-d, --migrated-at <date>` | The date of the imported rules (default: today). |
-
 ### strip-markers
 
 Remove old marks from the texts of the rules.
@@ -375,14 +357,12 @@ oncebit merge-driver <base> <ours> <theirs> [path]
 
 ## Older forms
 
-Oncebit began as a part of AgentsMesh. The forms from there keep working, so old notes, hooks and scripts do not break. The help does not show them.
+These forms keep working, so old notes, hooks and scripts do not break. The help does not show them.
 
 | Older form | Today |
 | --- | --- |
-| `oncebit lessons <command>`, `oncebit agentsmesh lessons <command>` | `oncebit <command>` |
+| `oncebit lessons <command>` | `oncebit <command>` |
 | `lessons journal` | `list` |
-| `lessons import-md` | `import` |
-| `init --lessons` | `init` |
 | `query --top` | `query --limit` |
 | `query --command` | `query --cmd` |
 | `add --trigger-file`, `--trigger-cmd`, `--trigger-kw` | `add --file`, `--cmd`, `--keyword` |
@@ -392,14 +372,7 @@ Oncebit began as a part of AgentsMesh. The forms from there keep working, so old
 | `teach` | `index add` |
 | `recall` | `index query` |
 | `candidates` | `index candidates` |
-| `validate --db`, `validate --agentsmesh` | `index validate --db`, `index validate --project` |
-| `--agentsmesh` | `--project` |
+| `validate --db` | `index validate --db` |
 | MCP: `cmd`, `max-tokens`, `no-dedup` | `command`, `max_tokens`, `no_dedup` |
 | MCP: `trigger_files`, `trigger_commands`, `trigger_keywords`, and `trigger_file`, `trigger_cmd`, `trigger_kw` | `file`, `command`, `keyword` |
 | MCP: `rationale`, `scope: "always"`, `new_topic` | `why`, `always: true`, `topic_summary` alone |
-| `AGENTSMESH_SESSION_ID` | `ONCEBIT_SESSION_ID` |
-| `AGENTSMESH_LESSONS_TELEMETRY` | `ONCEBIT_TELEMETRY` |
-| `AGENTSMESH_LESSONS_OUTCOME_LOG` | `ONCEBIT_OUTCOME_LOG` |
-| `AGENTSMESH_LESSONS_CONTEXT` | `ONCEBIT_CONTEXT` |
-
-A variable of AgentsMesh counts only while the one of Oncebit is not set.

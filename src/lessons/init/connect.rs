@@ -4,7 +4,6 @@ use super::agents::Agent;
 use super::hooks_json::with_hooks;
 use super::instructions::{IMPORT_SHARED, homes, with_block, without_block};
 use super::{FileChange, same_lines, skill};
-use crate::lessons::graph::place::Place;
 use crate::sys::{contain::write_inside, fs, launcher::needs_a_shell, path::join};
 
 /// How to do by hand what a setup could not do.
@@ -16,15 +15,15 @@ pub(super) struct Connected {
     pub warnings: Vec<String>,
 }
 
-pub(super) fn connect(root: &str, place: Place, agents: &[&Agent]) -> Connected {
+pub(super) fn connect(root: &str, agents: &[&Agent]) -> Connected {
     let mut done = Connected::default();
     let apart = cfg!(windows) && !needs_a_shell("oncebit");
     for agent in agents {
         done.edit(root, agent.hooks_file, |text| Ok(with_hooks(text, agent, apart)?.unwrap_or_else(|| text.into())));
-        done.edit(root, &format!("{}/oncebit/SKILL.md", agent.skills), |_| Ok(skill::manual(place)));
+        done.edit(root, &format!("{}/oncebit/SKILL.md", agent.skills), |_| Ok(skill::MANUAL.into()));
     }
     let homes = homes(root, agents);
-    homes.with.iter().for_each(|file| done.edit(root, file, |text| with_block(text, place)));
+    homes.with.iter().for_each(|file| done.edit(root, file, with_block));
     if let Some(file) = homes.importer {
         done.edit(root, file, |_| Ok(IMPORT_SHARED.into()));
     }

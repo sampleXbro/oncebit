@@ -1,6 +1,6 @@
 // Compiled only, never run: the declared types must accept what the adapter tests pass and answer.
-import { augment, lessons, project, recall, sync } from '../adapters/agentsmesh/index.mjs';
-import type { Advice, Counts, Graph, Hit, LessonsFailure, Link, Options } from '../adapters/agentsmesh/index.mjs';
+import { augment, lessons, project, recall, sync } from '../adapters/node/index.mjs';
+import type { Advice, Counts, Graph, Hit, LessonsFailure, Link, Options } from '../adapters/node/index.mjs';
 
 declare const graph: Graph;
 const links: Link[] = [

@@ -1,6 +1,6 @@
 // Random hook payloads from a seed: combinations of hosts, tools and fields nobody wrote a step for.
 // ONCEBIT_RANDOM sets how many sequences, ONCEBIT_SEED the first seed.
-import { random } from '../../golden/export/host.mjs';
+import { random } from '../choices.mjs';
 import { CONFIG, GRAPH, graph, hook } from '../steps.mjs';
 
 const FILES = ['src/cli/main.ts', 'src/index.ts', 'src/cli/print.test.ts', 'docs/guide.md', 'a b/ü.txt', 'packages/app/view.tsx', 'it\'s.ts'];
@@ -80,7 +80,7 @@ function sequence(seed, length = 25) {
 
   const step = () => {
     const payload = chance(20) ? other() : claude();
-    return hook(payload, { env: { ...(chance(10) && { AGENTSMESH_SESSION_ID: 'e1' }), ...(chance(5) && { AGENTSMESH_LESSONS_OUTCOME_LOG: '0' }) } });
+    return hook(payload, { env: { ...(chance(10) && { ONCEBIT_SESSION_ID: 'e1' }), ...(chance(5) && { ONCEBIT_OUTCOME_LOG: '0' }) } });
   };
   const rows = Array.from({ length: 16 }, (_, i) => [`l-${i}`, [
     `Rule ${i}: ${words().replaceAll('\n', ' ')}.`, `t${int(3)}`,

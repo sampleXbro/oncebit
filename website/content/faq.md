@@ -95,10 +95,6 @@ They need it to get the rules automatically. Without it their hooks do nothing, 
 
 Two branches can add rules on the same day. A merge driver joins them. [How it works in a team](/guides/share-agent-memory-with-git/).
 
-### What does AgentsMesh have to do with it?
-
-The idea began there. [AgentsMesh](https://github.com/sampleXbro/agentsmesh) keeps the settings of many coding agents in one place, and it has lessons too. Oncebit is a product of its own and does only this one thing. You do not need AgentsMesh. If your project uses it, both programs work with the same rules. [How that works](/docs/#use-it-with-agentsmesh).
-
 ### How do I remove it?
 
 Delete the hooks, the marked block in your instructions and the skill folder, then the program. [All steps](/docs/#take-oncebit-out-of-a-project).

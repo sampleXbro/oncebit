@@ -7,7 +7,7 @@ pub struct Agent {
     /// For `--agent`.
     pub name: &'static str,
     pub title: &'static str,
-    /// The name in AgentsMesh, when that is another one.
+    /// Another common name of it.
     alias: &'static str,
     /// A project with one of these uses the agent.
     signs: &'static [&'static str],

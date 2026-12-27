@@ -1,4 +1,4 @@
-//! Locks, link checks, leftovers, JSONL logs and session files against answers of AgentsMesh.
+//! Locks, link checks, leftovers, JSONL logs and session files against recorded answers.
 //! Locks between running processes are in `sys_processes.rs`.
 mod common;
 
@@ -11,7 +11,7 @@ use oncebit::lessons::logs::jsonl::{self, Limits};
 use oncebit::lessons::session::store::{
     SeenWrite, read_seen_store, remove_seen_store, seen_store_path, short_hash, write_seen_store,
 };
-use oncebit::sys::contain::{path_inside_root, resolves_inside_root};
+use oncebit::sys::contain::resolves_inside_root;
 use oncebit::sys::lock::identity::{Process, from_kill, from_proc, linux_start_identity, look_up, self_identity};
 use oncebit::sys::lock::state::{LockState, inspect, owner_path, owner_tokens};
 use oncebit::sys::lock::{self, LockError, LockOptions, acquire, ops};
@@ -412,9 +412,9 @@ fn random_ids_are_uuids_and_differ() {
 
 #[test]
 fn the_lessons_lock_has_the_texts_and_codes_of_the_host() {
-    let (golden, dir) = (golden("sys"), TempDir::of_agentsmesh());
+    let (golden, dir) = (golden("sys"), TempDir::new());
     let root = dir.path();
-    let path = dir.join(".agentsmesh/lessons/.lessons.lock");
+    let path = dir.join(".oncebit/.lessons.lock");
     assert_eq!(lessons_lock_path(&root), path);
     let lock = acquire_lessons_lock(&root, None).unwrap();
     assert!(fs::is_dir(&path));
@@ -432,7 +432,7 @@ fn the_lessons_lock_has_the_texts_and_codes_of_the_host() {
 
     fs::write_text(&path, "").unwrap();
     let file = acquire_lessons_lock(&root, None).unwrap_err();
-    assert!(file.message.starts_with(&format!("{path} is a file, but agentsmesh keeps")) && file.code().is_none());
+    assert!(file.message.starts_with(&format!("{path} is a file, but oncebit keeps")) && file.code().is_none());
 }
 
 #[test]
@@ -440,15 +440,13 @@ fn nothing_is_made_behind_a_link_out_of_the_project() {
     if cfg!(windows) {
         return;
     }
-    for (mark, folder) in [("agentsmesh.yaml", ".agentsmesh"), ("keep", ".oncebit")] {
-        let dir = TempDir::new();
-        dir.write(&format!("proj/{mark}"), "");
-        fs::make_dirs(&dir.join("outside")).unwrap();
-        symlink("../outside", dir.join(&format!("proj/{folder}")));
-        let refused = acquire_lessons_lock(&dir.join("proj"), None).unwrap_err();
-        assert_eq!(refused.code(), Some("LESSONS_DIR_OUTSIDE_PROJECT"));
-        assert_eq!(fs::list_dir(&dir.join("outside")).unwrap(), [""; 0]);
-    }
+    let dir = TempDir::new();
+    dir.write("proj/keep", "");
+    fs::make_dirs(&dir.join("outside")).unwrap();
+    symlink("../outside", dir.join("proj/.oncebit"));
+    let refused = acquire_lessons_lock(&dir.join("proj"), None).unwrap_err();
+    assert_eq!(refused.code(), Some("LESSONS_DIR_OUTSIDE_PROJECT"));
+    assert_eq!(fs::list_dir(&dir.join("outside")).unwrap(), [""; 0]);
 }
 
 // ------------------------------------------------------------------------------------------- links
@@ -485,12 +483,8 @@ fn links_are_followed_as_the_host_does() {
     for (root, answers) in layout.get("contained").and_then(Json::as_obj).unwrap().iter() {
         for (target, want) in list(layout, "targets").iter().zip(text(answers).chars()) {
             let (r, t) = (dir.join(root), dir.join(text(target)));
-            let got = match (resolves_inside_root(&r, &t), path_inside_root(&r, &t)) {
-                (true, true) => 'i',
-                (true, false) => 's',
-                (false, true) => 'm',
-                (false, false) => 'o',
-            };
+            // `i` and `s`: inside once links are followed.
+            let (got, want) = (resolves_inside_root(&r, &t), matches!(want, 'i' | 's'));
             report.check((root, target), got, want);
         }
     }
@@ -516,7 +510,6 @@ fn a_lessons_folder_outside_the_project_is_refused() {
     for case in list(&golden, "guards") {
         let dir = TempDir::new();
         dir.write("proj/shared/file", "");
-        dir.write("proj/agentsmesh.yaml", "");
         fs::make_dirs(&dir.join("outside/deep")).unwrap();
         make_links(items(case.get("links").unwrap()), &dir.join("proj"), &dir.path());
         let error = assert_lessons_dir_inside_project(&dir.join("proj")).err();
@@ -530,21 +523,21 @@ fn a_lessons_folder_outside_the_project_is_refused() {
 
 #[test]
 fn old_leftovers_are_swept_and_nothing_else() {
-    let (golden, dir, mut report) = (golden("sys"), TempDir::of_agentsmesh(), Report::default());
-    let folder = dir.join(".agentsmesh/lessons");
+    let (golden, dir, mut report) = (golden("sys"), TempDir::new(), Report::default());
+    let folder = dir.join(".oncebit");
     let place = |name: &str| format!("{folder}/{name}");
     let minutes = 60_000;
     // Windows has no names with a line break.
     let cases = || list(&golden, "leftovers").iter().map(items).filter(|case| !(cfg!(windows) && text(&case[0]).contains('\n')));
     for case in cases() {
         let name = text(&case[0]);
-        dir.write(&format!(".agentsmesh/lessons/{name}"), "");
+        dir.write(&format!(".oncebit/{name}"), "");
         set_age(&place(name), 5 * minutes).unwrap();
     }
     // A full folder, an entry that is too young, and links: only the link itself may go.
-    dir.write(".agentsmesh/lessons/lock.a-1.stale/owner-x/file", "");
+    dir.write(".oncebit/lock.a-1.stale/owner-x/file", "");
     let is_old = set_age(&place("lock.a-1.stale"), 5 * minutes).unwrap();
-    dir.write(".agentsmesh/lessons/fresh.7.tmp", "");
+    dir.write(".oncebit/fresh.7.tmp", "");
     set_age(&place("fresh.7.tmp"), minutes / 2).unwrap();
     dir.write("kept/file", "");
     set_age(&dir.join("kept"), 5 * minutes).unwrap();

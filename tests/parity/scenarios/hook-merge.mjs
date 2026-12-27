@@ -40,9 +40,9 @@ export default [
       // Our own version again: what a merge driver that Git could not start leaves behind.
       ...merge(ours, theirs), put(ours),
       gives(bash('git commit -m "merge"'), ['a'], `${UNMERGED}\\n\\nRecalled oncebit lessons for git commit -m \\"merge\\" — `),
-      ...['git add -A', 'git add .agentsmesh', 'git stage -p', 'git rebase --continue', 'npm test && A=1 git -C . add -u', `sh -c "cd x; git add '*.json'"`]
+      ...['git add -A', 'git add .oncebit', 'git stage -p', 'git rebase --continue', 'npm test && A=1 git -C . add -u', `sh -c "cd x; git add '*.json'"`]
         .map((command) => says(bash(command), `${UNMERGED}"`)),
-      ...['git status', 'git add src/a.ts', 'git merge --abort', 'git add :!.agentsmesh', 'echo "git add -A"'].map((command) => silent(bash(command))),
+      ...['git status', 'git add src/a.ts', 'git merge --abort', 'git add :!.oncebit', 'echo "git add -A"'].map((command) => silent(bash(command))),
       silent(tool('PostToolUse', 'Bash', { command: 'git add -A' })), silent(edit('src/a.ts', { session_id: 's2' })),
       silent(bash('git add .', below)), says(bash('git add ..', below), UNMERGED),
       // Without Git on PATH nobody can tell, so nothing is said.

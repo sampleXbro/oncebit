@@ -34,7 +34,7 @@ fn a_folder_that_is_gone_is_a_failure_and_never_the_root_folder() {
     }
     let (code, help, _) = texts(&run(&dir.path(), gone, &["topics", "--help"]));
     assert!(code == 0 && help.contains("Usage: oncebit topics"), "{help}");
-    assert!(!Path::new("/.agentsmesh").exists());
+    assert!(!Path::new("/.oncebit").exists());
 }
 
 #[test]

@@ -7,7 +7,7 @@ use crate::lessons::finding::distinct_codes;
 use crate::lessons::git::operation::{GitOperation, git_operation};
 use crate::lessons::graph::Graph;
 use crate::lessons::graph::lock::{acquire_lessons_lock, assert_lock_held};
-use crate::lessons::graph::{paths::graph_file_path, place::graph_path};
+use crate::lessons::graph::{paths::graph_file_path, place};
 use crate::lessons::graph::store::save_graph;
 use crate::lessons::validate::validate_graph;
 use crate::sys::fs;
@@ -79,7 +79,7 @@ pub fn resolve_conflict(root: &str) -> Result<Resolution> {
 /// From the index of Git. A side that cannot be read there is corrected in the file by the user, so then
 /// the conflict markers count.
 fn combine_sides(root: &str) -> Result<Combined> {
-    let graph = graph_path(root);
+    let graph = place::graph();
     let mut unreadable = None;
     if let Some(texts) = read_index_stages(root)? {
         match texts.union() {

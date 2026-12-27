@@ -1,4 +1,4 @@
-// lessons_topics, lessons_show and lessons_deprecate; every tool on graphs that change, break or are of an old kind.
+// lessons_topics, lessons_show and lessons_deprecate; every tool on graphs that change or break.
 import { CONFIG, GRAPH, call, graph, lessons, mcp, told } from '../steps.mjs';
 
 const REPO = { '.git': { dir: true }, 'src/a.ts': '' };
@@ -33,19 +33,6 @@ const EVERY = [
 const put = (content) => ({ step: { files: { [GRAPH]: null, [`./${GRAPH}`]: content } } });
 const on = (content) => [put(content), ...EVERY, { step: { sh: `cat ${GRAPH}` } }];
 const SMALL = graph({ a: ['Rule A.', 'one', SRC], b: ['Rule B.', 'one', SRC] });
-
-const INDEX = '.agentsmesh/lessons/index.yaml';
-const cluster = (file) => `version: 1
-clusters:
-  - topic: one
-    file: ${file}
-    summary: Old topic.
-    triggers: { file_globs: ['src/**'], command_patterns: [], keywords: [] }
-`;
-/** The files of a store from before lessons.json. */
-const TOPIC = '.agentsmesh/lessons/topics/one.md';
-const OLD = { [GRAPH]: null, [INDEX]: cluster(TOPIC), [TOPIC]: '# One\n\n## Rules\n\n- Old rule.\n' };
-const LIST = { step: { sh: 'find .agentsmesh | sort' } };
 
 export default [
   {
@@ -91,24 +78,6 @@ export default [
         ),
       }),
       lessons('stats'),
-    ],
-  },
-  {
-    name: 'a store of the old kind, whole and broken',
-    files: REPO,
-    steps: [
-      mcp([
-        ...[...EVERY.slice(0, 4), retire('one-rule-1'), call('query', { always: true })].flatMap((request) =>
-          [{ step: { files: OLD } }, request, LIST, call('topics')]),
-        ...['version: 1\nclusters: [\n', cluster('../outside.md'), cluster(TOPIC), 'version: 1\nclusters: []\n'].flatMap((index) =>
-          [{ step: { files: { [GRAPH]: null, [INDEX]: index } } }, ...EVERY, call('query', { always: true }), LIST]),
-      ], {
-        expect: told(
-          '{"id":"one-rule-1","rule":"Old rule."}', '"id":"one-new-rule"', '{"id":"one-rule-1","status":"deprecated"',
-          'could not be migrated: Flow sequence', '"code":"IO_ERROR","message":"Legacy topic file path is outside', 'Legacy topic file is missing',
-        ),
-      }),
-      lessons('validate'),
     ],
   },
 ];

@@ -25,15 +25,13 @@ pub struct Parsed {
     pub unknown: Option<String>,
 }
 
-/// `validate` was the check of the exact index when it stood alone with one of these.
+/// `validate` was the check of the exact index when it stood alone with its store.
 fn names_a_store(words: &[String]) -> bool {
-    words.iter().any(|word| ["--db", "--agentsmesh"].contains(&word.split('=').next().unwrap_or_default()))
+    words.iter().any(|word| word.split('=').next() == Some("--db"))
 }
 
-/// AgentsMesh finds the recall hook in hooks.yaml by the words `agentsmesh lessons hook`, so the word `agentsmesh`
-/// may stand in front.
 pub fn parse(argv: &[String]) -> Parsed {
-    let mut words = argv.strip_prefix(&["agentsmesh".to_string()]).unwrap_or(argv).to_vec();
+    let mut words = argv.to_vec();
     let mut parsed = Parsed { target: Target::Overview, is_old: false, flags: Flags::new(), values: Vec::new(), args: Vec::new(), unknown: None };
     // Options that stand in front of the command count like those behind it.
     let take = |words: &mut Vec<String>| words.iter().position(|word| !word.starts_with('-')).map(|at| words.remove(at));

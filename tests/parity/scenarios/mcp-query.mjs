@@ -14,11 +14,11 @@ const SMALL = graph({
 const rows = (length, row) => Array.from({ length }, (_, i) => row(i));
 /** Ask without the memory of the session, so that each call stands for itself. */
 const fresh = (args) => call('query', { no_dedup: true, ...args });
-const MINE = { env: { AGENTSMESH_SESSION_ID: 'mine' } };
+const MINE = { env: { ONCEBIT_SESSION_ID: 'mine' } };
 const again = call('query', { file: 'src/a.ts' });
 /** Let what the sessions have seen look so many minutes older. */
 const later = (minutes) => ({
-  step: { edit: 'tmp/agentsmesh-lessons-seen', change: (text) => text.replace(/\b\d{13}\b/g, (ms) => String(ms - minutes * 60_000)) },
+  step: { edit: 'tmp/oncebit-seen', change: (text) => text.replace(/\b\d{13}\b/g, (ms) => String(ms - minutes * 60_000)) },
 });
 
 export default [

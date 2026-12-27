@@ -1,6 +1,6 @@
 ## Lessons (BLOCKING)
 
-Graph `.agentsmesh/lessons/lessons.json` is canonical; never hand-edit it. Manual: `lessons` skill.
+Graph `.oncebit/lessons.json` is canonical; never hand-edit it. Manual: `oncebit` skill.
 
 **Recall:** before every file edit or state-changing command, MUST run `oncebit query --file <path> --cmd <command> --session auto` and obey matches; at task start, ALSO run `oncebit query --keyword "<task terms>" --always --session auto` for conceptual + universal rules no path/command names. Pure-read commands and recall itself are exempt.
 

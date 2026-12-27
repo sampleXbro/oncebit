@@ -129,10 +129,6 @@ test('our own documents link to pages of the site, and other files to GitHub', (
   for (const page of PAGES) for (const href of all(read(VARIANTS[0], file(page)), /href="https:\/\/github\.com\/sampleXbro\/oncebit\/blob\/main\/([^"#]*)/g)) assert.ok(existsSync(new URL(`../../${href}`, import.meta.url)), `${page}: ${href}`)
 })
 
-test('Oncebit stands on its own: only the documents about both tools name the folder of AgentsMesh', () => {
-  for (const page of PAGES) if (!['docs/', 'docs/commands/', 'changelog/'].includes(page)) assert.doesNotMatch(plain(read(VARIANTS[0], file(page))), /\.agentsmesh/, page)
-})
-
 test('the first screen has a command that works today', () => {
   const [before, after] = VARIANTS.map(site => plain(read(site, 'index.html').match(/<section class="hero[\s\S]*?<\/section>/)[0]))
   assert.match(before, /<div class="quick"><p>Before the first release: build it with Rust<\/p><div class="code one"><pre[^>]*><code>cargo install --locked --git https:\/\/github\.com\/sampleXbro\/oncebit<\/code>/)

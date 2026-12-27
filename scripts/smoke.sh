@@ -36,7 +36,6 @@ mkdir "$work/home" "$work/tmp" "$work/my project"
 # Nothing of the person or agent that runs this test may change the answers.
 unset ONCEBIT_BIN CLAUDE_PROJECT_DIR CLAUDE_ENV_FILE CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID || true
 unset ONCEBIT_SESSION_ID ONCEBIT_TELEMETRY ONCEBIT_OUTCOME_LOG ONCEBIT_CONTEXT || true
-unset AGENTSMESH_SESSION_ID AGENTSMESH_LESSONS_TELEMETRY AGENTSMESH_LESSONS_OUTCOME_LOG || true
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE || true
 PATH="$folder:$PATH" HOME="$work/home" TMPDIR="$work/tmp" TEMP="$work/tmp" TMP="$work/tmp" GIT_EDITOR=true NO_COLOR=1
 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@localhost GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@localhost

@@ -25,18 +25,6 @@ impl Sandbox {
     }
 }
 
-/// Rules for agents and scripts of older versions still have these.
-#[test]
-fn init_takes_the_options_of_older_versions() {
-    let dir = Sandbox::new();
-    for flags in [&[][..], &["--lessons"], &["--lessons", "--yes"], &["--targets", "claude-code,cursor"], &["--targets=claude-code"], &["--all-targets"]] {
-        dir.call(&[&["init"], flags].concat(), 0);
-    }
-    let refused = dir.call(&["init", "--lessons", "--global"], 2);
-    assert_eq!(refused, (String::new(), "✗ --global does not exist here: the rules belong to a project. Run `oncebit init` in its folder.\n".into()));
-    assert!(dir.call(&["init", "--nope"], 2).1.contains("Unknown option --nope"));
-}
-
 /// The next step has to be one that works in this project.
 #[test]
 fn init_names_the_next_step() {
@@ -52,17 +40,12 @@ fn init_names_the_next_step() {
     assert!(both.contains("ready for Claude Code and Codex. The rules are in .oncebit/lessons.json.") && both.contains("/hooks"), "{both}");
     let again = said(&["init", "--agent", "codex, claude"]);
     assert!(again.contains("Everything is up to date for Claude Code and Codex.") && !again.contains("Created"), "{again}");
-    for said in [none, both, again] {
-        assert!(!said.contains("agentsmesh"), "{said}");
-    }
-    dir.0.write("agentsmesh.yaml", "version: 1\ntargets: [claude-code]\n");
-    let host = said(&["init", "--agent", "claude"]);
-    assert!(host.contains("run `agentsmesh generate`") && host.contains("`--agent` changes nothing here"), "{host}");
 }
 
 #[test]
 fn init_refuses_what_it_does_not_know() {
     let dir = Sandbox::new();
+    assert!(dir.call(&["init", "--nope"], 2).1.contains("Unknown option --nope"));
     for (agents, why) in [("claud", "Did you mean claude?"), ("vim", "Use claude, codex, cursor, gemini, copilot"), ("none,claude", "Unknown agent \"none\"")] {
         let (_, said) = dir.call(&["init", "--agent", agents], 2);
         assert!(said.contains(why) && !dir.has(".oncebit"), "{said}");

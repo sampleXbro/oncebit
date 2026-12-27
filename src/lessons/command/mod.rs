@@ -75,8 +75,8 @@ pub fn command_class(command: &str) -> Option<CommandClass> {
     setup
 }
 
-/// Splits at the separators outside quotes, comments and `$( )`. As in AgentsMesh the next equal quote ends
-/// one, also behind a backslash.
+/// Splits at the separators outside quotes, comments and `$( )`. The next equal quote ends one, also behind
+/// a backslash.
 fn split_segments(command: &str) -> Vec<&str> {
     let bytes = command.as_bytes();
     let mut parts = Vec::new();

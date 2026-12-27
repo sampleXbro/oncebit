@@ -3,9 +3,9 @@ mod common;
 
 use common::TempDir;
 use oncebit::lessons::{
-    AddInput, AddOptions, AddTriggers, Existing, FileChange, Graph, ImportOptions, Query, RankOptions,
+    AddInput, AddOptions, AddTriggers, FileChange, Graph, Query, RankOptions,
     RecallOptions, SessionOptions, Status, TokenBudget, Trigger, TriggerKind, acquire_lessons_lock, add_into, agent, capture_lesson, deprecate,
-    find_lessons_project_root, graph_file_path, import_legacy, init_lessons, is_safe_regex_pattern, lessons_lock_path, lessons_paths, load_graph, maybe_auto_migrate,
+    find_lessons_project_root, graph_file_path, init_lessons, is_safe_regex_pattern, lessons_lock_path, lessons_paths, load_graph,
     merge, merge_graphs, mutate_graph, parse_graph, query_lessons, rank_lessons, recall_lessons, serialize_graph, strip_legacy_markers,
     strip_markers, to_rel_path, try_load_graph, untrigger, validate_graph,
 };
@@ -120,26 +120,8 @@ fn a_graph_in_memory_needs_no_files() {
 }
 
 #[test]
-fn an_old_store_is_imported_once() {
-    let project = TempDir::of_agentsmesh();
-    let root = project.path();
-    assert!(!maybe_auto_migrate(&root).unwrap());
-    let folder = lessons_paths(&root).base;
-    fs::create_dir_all(format!("{folder}/topics")).unwrap();
-    let index = "version: 1\nclusters:\n  - topic: links\n    summary: Links.\n    file: .agentsmesh/lessons/topics/links.md\n    \
-                 triggers:\n      file_globs: ['src/*.ts']\n      command_patterns: []\n      keywords: []\n";
-    fs::write(format!("{folder}/index.yaml"), index).unwrap();
-    fs::write(format!("{folder}/topics/links.md"), "# Links\n\n## Rules\n\n1. Keep quoted paths.\n").unwrap();
-    let report = import_legacy(&root, &ImportOptions { migrated_at: "2026-06-05", existing: Existing::Refuse, keep_old_store: false }).unwrap();
-    assert_eq!((report.imported.topics, report.imported.lessons, report.imported.triggers), (1, 1, 1));
-    assert_eq!(ids(&root, &editing("src/a.ts"), &RecallOptions::default()), ["links-rule-1"]);
-    assert!(!maybe_auto_migrate(&root).unwrap());
-}
-
-/// `retries` and `keep_old_store`, as in the package `agentsmesh/lessons`.
-#[test]
-fn callers_may_wait_shorter_and_keep_the_old_store() {
-    let dir = TempDir::of_agentsmesh();
+fn callers_may_wait_shorter() {
+    let dir = TempDir::new();
     let root = dir.path();
     let input = AddInput { rule: "Rule.".into(), topic: "t".into(), always: true, ..AddInput::default() };
     let options = AddOptions { allow_new_topic: true, topic_summary: Some("T."), ..AddOptions::default() };
@@ -153,12 +135,4 @@ fn callers_may_wait_shorter_and_keep_the_old_store() {
     assert!(start.elapsed().as_secs() < 5);
     drop(lock);
     merge(&root, &first, &second, None).unwrap();
-
-    let index = dir.write(".agentsmesh/lessons/index.yaml", "version: 1\nclusters: []\n");
-    let options = ImportOptions { migrated_at: "2026-06-05", existing: Existing::Merge, keep_old_store: true };
-    assert_eq!(import_legacy(&root, &options).unwrap().deleted_paths, [""; 0]);
-    assert!(std::path::Path::new(&index).exists());
-    let options = ImportOptions { keep_old_store: false, ..options };
-    assert_eq!(import_legacy(&root, &options).unwrap().deleted_paths, [index.as_str()]);
-    assert!(!std::path::Path::new(&index).exists());
 }

@@ -72,8 +72,8 @@ struct Run<'a> {
 }
 
 impl Run<'_> {
-    /// Adds a state and all it leads to without reading. The last target goes first, as in
-    /// AgentsMesh: the order decides what is still reached when the budget ends.
+    /// Adds a state and all it leads to without reading. The last target goes first:
+    /// the order decides what is still reached when the budget ends.
     fn reach(&mut self, set: &mut StateSet, state: usize, place: Place) {
         self.open.push(state);
         while let Some(state) = self.open.pop() {

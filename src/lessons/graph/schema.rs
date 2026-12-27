@@ -1,4 +1,4 @@
-//! Schema checks with the issue texts AgentsMesh prints.
+//! Schema checks. The issue texts are the ones of zod, a validator that many people know.
 use super::check::{Check, SHORT, Step, fields, has_no_length};
 use super::issues::SchemaIssues;
 use super::model::{Graph, Lesson, Status, Topic, Trigger, TriggerKind};

@@ -91,7 +91,7 @@ pub fn strip_markers(call: &Call) -> Result<Outcome> {
     Ok(match curate::strip_markers(call.root, dry_run) {
         Ok(changed) => {
             let verb = if dry_run { "Would strip" } else { "Stripped" };
-            done(data(&changed), format!("{verb} legacy markers from {}.", counted(changed.len(), "lesson")))
+            done(data(&changed), format!("{verb} line markers from {}.", counted(changed.len(), "lesson")))
         }
         Err(error) => failure(&error, &error.message, data(&[])),
     })

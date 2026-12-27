@@ -1,8 +1,8 @@
 // Oncebit for Node.js. Each call starts the program of this package, unless `binary` names another one.
-import * as adapter from './adapters/agentsmesh/index.mjs';
+import * as adapter from './adapters/node/index.mjs';
 import program from './lib/program.cjs';
 
-export { project, sync } from './adapters/agentsmesh/index.mjs';
+export { project, sync } from './adapters/node/index.mjs';
 export const { programPath } = program;
 
 /** Without the package of this system the one on PATH is the next best. */

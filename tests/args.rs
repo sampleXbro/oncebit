@@ -50,16 +50,12 @@ const FORMS: &[(&[&str], &[&str])] = &[
     (&["lessons", "resolve"], &["resolve"]),
     (&["lessons", "stats", "--json"], &["stats", "-j"]),
     (&["lessons", "prune", "--apply", "--cap", "4"], &["prune", "-a", "-c", "4"]),
-    (&["lessons", "import-md", "--merge", "--migrated-at", "2026-01-01"], &["import", "-m", "-d", "2026-01-01"]),
-    (&["lessons", "import-md", "--force"], &["import", "-f"]),
     (&["lessons", "hook"], &["hook"]),
-    (&["agentsmesh", "lessons", "hook"], &["hook"]),
     (&["lessons", "merge-driver", "a", "b", "c"], &["merge-driver", "a", "b", "c"]),
     (&["mcp", "--root", "a"], &["mcp", "-r", "a"]),
     (&["teach", "--id", "i", "--rule", "r", "--evidence", "e", "--db", "d"], &["index", "add", "-i", "i", "-r", "r", "-e", "e", "-d", "d"]),
     (&["recall", "--file", "f", "--symbol", "s", "--check", "c", "--limit", "2"], &["index", "query", "-f", "f", "-s", "s", "-c", "c", "-n", "2"]),
-    (&["candidates", "--agentsmesh", "--file", "f"], &["index", "candidates", "-p", "-f", "f"]),
-    (&["validate", "--agentsmesh"], &["index", "validate", "--project"]),
+    (&["candidates", "--file", "f"], &["index", "candidates", "-f", "f"]),
     (&["validate", "--db", "d"], &["index", "validate", "--db=d"]),
 ];
 
@@ -147,7 +143,7 @@ fn a_missing_value_is_never_filled_with_the_next_option() {
 #[test]
 fn a_switch_is_on_or_off_and_nothing_else() {
     for value in ["no", "0", "off", "False", "", "yes"] {
-        for words in [["import", &format!("--force={value}")], ["prune", &format!("--apply={value}")]] {
+        for words in [["strip-markers", &format!("--dry-run={value}")], ["prune", &format!("--apply={value}")]] {
             let name = words[1].split('=').next().unwrap();
             assert_eq!(refusal(&words).lines().next(), Some(&*format!("{name} takes no value. Write {name}, or {name}=false to switch it off.")), "{words:?}");
         }
@@ -171,7 +167,7 @@ fn a_wrong_line_is_refused_with_the_way_out() {
     assert_eq!(refusal(&["deprecate", "a", "--by", "b"]), "Unknown option --by for `oncebit deprecate`.\nUsage: oncebit deprecate <id> [--superseded-by <id>]");
 }
 
-/// Older rules for agents write `--session auto` behind every command, and AgentsMesh has `--verbose`.
+/// Older rules for agents write `--session auto` and some `--verbose` behind every command.
 #[test]
 fn some_options_are_accepted_everywhere() {
     for command in [&["topics"][..], &["lessons", "show", "a"], &["add", "R", "--topic", "t"]] {
@@ -180,9 +176,6 @@ fn some_options_are_accepted_everywhere() {
         }
     }
     assert!(refusal(&["query", "--always", "--session"]).starts_with("--session needs a value."));
-    for old in [&["--lessons"][..], &["--lessons", "--yes"], &["--targets", "claude-code,cursor"], &["--all-targets"]] {
-        meaning(&[&["init"], old].concat());
-    }
     meaning(&["add", "R", "--topic", "t", "--new-topic", "--topic-summary", "s", "--scope", "always"]);
 }
 
@@ -196,7 +189,7 @@ fn the_command_is_found_or_named() {
     };
     for (words, want) in [
         (&[][..], "overview"), (&["--help"], "overview"), (&["help"], "overview"), (&["lessons"], "overview"), (&["lessons", "--help"], "overview"),
-        (&["agentsmesh"], "overview"), (&["-h", "query"], "query"), (&["help", "query"], "query"), (&["lessons", "help", "import-md"], "import"),
+        (&["-h", "query"], "query"), (&["help", "query"], "query"), (&["lessons", "help", "journal"], "list"),
         (&["index"], "index overview"), (&["help", "index"], "index overview"), (&["help", "index", "add"], "index add"),
         (&["index", "help", "add"], "index add"), (&["index", "learn"], "unknown index learn"),
         (&["learn"], "unknown learn"), (&["lessons", "teach"], "unknown teach"), (&["lessons", "validate", "--db", "x"], "validate"),

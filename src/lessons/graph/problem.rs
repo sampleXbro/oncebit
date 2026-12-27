@@ -3,7 +3,7 @@
 use super::issues::{SchemaIssue, SchemaIssues};
 use super::model::{CURRENT_GRAPH_VERSION, Graph};
 use super::paths::graph_file_path;
-use super::place::graph_path;
+use super::place;
 use super::store::{GraphLoad, LoadFailure};
 use super::text::serialize_graph;
 use crate::js::number::num;
@@ -53,7 +53,7 @@ fn issue_list(issues: &SchemaIssues) -> String {
 
 /// The problem of a graph file that exists but could not be loaded.
 pub fn describe_corrupt(root: &str, failure: &LoadFailure) -> GraphProblem {
-    let graph = graph_path(root);
+    let graph = place::graph();
     let copy_first = format!("Keep a copy first (e.g. `cp {graph} lessons.json.bak`), then");
     let or_restore = format!(
         "or restore the last committed graph with `git checkout -- {graph}` (this drops lessons that were not \
@@ -94,7 +94,7 @@ pub fn problem_from_load(root: &str, load: &GraphLoad) -> Option<GraphProblem> {
             message: format!(
                 "{} is version {}, newer than this oncebit supports ({CURRENT_GRAPH_VERSION}). Upgrade \
                  oncebit to read it.",
-                graph_path(root),
+                place::graph(),
                 num(*version)
             ),
         }),
@@ -113,7 +113,7 @@ pub fn problem_from_load_and_git(root: &str, load: &GraphLoad) -> Option<GraphPr
         Ok(stages) => stages.is_some_and(|stages| misses_other_side(&stages, graph)),
         Err(_) => true,
     };
-    let graph = graph_path(root);
+    let graph = place::graph();
     unfinished.then(|| GraphProblem {
         kind: ProblemKind::Conflict,
         message: format!(
