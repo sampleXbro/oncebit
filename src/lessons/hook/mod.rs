@@ -47,15 +47,20 @@ const MAX_TARGET_CHARS: usize = 200;
 
 /// The answer to one payload. `cwd` is used when the payload names no folder.
 pub fn build_recall_hook_output(raw: &str, cwd: &str) -> HookResult {
-    let Ok(Json::Obj(payload)) = parse_json(strip_bom(raw)) else { return HookResult::default() };
-    let host = Host::detect(payload);
-    host.wrap(answer(&host, cwd))
+    hook_output(raw, cwd, false)
 }
 
-fn answer(host: &Host, cwd: &str) -> Option<Injection> {
+/// The same. With `is_fixed` the project is the one of `cwd`, whatever the payload names.
+pub fn hook_output(raw: &str, cwd: &str, is_fixed: bool) -> HookResult {
+    let Ok(Json::Obj(payload)) = parse_json(strip_bom(raw)) else { return HookResult::default() };
+    let host = Host::detect(payload);
+    host.wrap(answer(&host, cwd, is_fixed))
+}
+
+fn answer(host: &Host, cwd: &str, is_fixed: bool) -> Option<Injection> {
     let payload = &host.payload;
     let patch = patch_from_tool_input(payload.get("tool_name"), payload.get("tool_input"));
-    let project = Project::of(payload, patch.as_ref(), cwd)?;
+    let project = if is_fixed { Project::at(payload, cwd) } else { Project::of(payload, patch.as_ref(), cwd) }?;
     match payload.get("hook_event_name").and_then(Json::as_str) {
         Some("SessionStart") => {
             let source = text_field(payload, "source");

@@ -60,6 +60,7 @@ pub const COMMANDS: &[Command] = &[
     command("topics", Group::Look, "All topics with their summary", &[]),
     command("show", Group::Look, "One topic with its rules, or one rule with its triggers", &[])
         .args(&["<topic|rule-id>"]).example("oncebit show build"),
+    command("status", Group::Look, "Where the rules are, and whether they can be read", &[]),
     command("stats", Group::Look, "What recall costs, and which rules help (needs \"telemetry\": true in config.json)", &[]),
     command("validate", Group::TidyUp, "Check all rules, and name files that moved or are gone", &[]),
     command("prune", Group::TidyUp, "Find dead and surplus triggers", &[

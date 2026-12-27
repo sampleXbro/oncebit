@@ -1,5 +1,6 @@
 //! The reminder to capture a lesson, at the moment when a tool call failed. The command to paste is filled in,
 //! but whether and what to write stays with the agent.
+use crate::host::ME;
 use super::project::Project;
 use crate::lessons::command::hint::trigger_hint;
 use crate::lessons::logs::outcome::RecurringFailure;
@@ -68,7 +69,7 @@ fn add_command(project: &Project, failed: &FailedCall) -> String {
     // The hint is about globs, and a failed command gets a command trigger.
     let surface = if failed.file.is_none() && failed.command.is_some() { "" } else { SURFACE_HINT };
     format!(
-        "  oncebit add \"<imperative rule>\" --topic <id> {}\n{NEW_TOPIC_HINT}{surface}  Rule shape: cite the symptom, and say why \
+        "  {ME} add \"<imperative rule>\" --topic <id> {}\n{NEW_TOPIC_HINT}{surface}  Rule shape: cite the symptom, and say why \
          the obvious fix is wrong.",
         trigger_hint(failed.file, failed.command, &project.root)
     )

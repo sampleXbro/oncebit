@@ -1,5 +1,6 @@
 //! The texts of the two branches and their common ancestor, combined into one graph. The merge driver and
 //! `oncebit resolve` share this, so both combine and explain the same way.
+use crate::host::ME;
 use super::graph::{merge_graphs, rename_id_collisions};
 use crate::js::{Json, number::num, parse_json_checked, text};
 use crate::lessons::graph::{CURRENT_GRAPH_VERSION, Graph, serialize_graph, take_graph};
@@ -113,7 +114,7 @@ pub fn describe_unreadable_base(graph: &str, detail: &str) -> String {
     format!(
         "The common ancestor of {graph} could not be read ({detail}), so it was treated as empty. Both branches \
          were combined and no lesson was lost, but a trigger or topic that one branch deleted may be back. Check with \
-         `oncebit validate`."
+         `{ME} validate`."
     )
 }
 
@@ -127,7 +128,7 @@ pub fn describe_unreadable_side(graph: &str, failure: &UnreadableSide) -> String
     match failure.newer_version {
         Some(version) => format!(
             "{place} uses lessons schema version {}, newer than this oncebit supports ({CURRENT_GRAPH_VERSION}). Upgrade \
-             oncebit, then run `oncebit resolve`.",
+             oncebit, then run `{ME} resolve`.",
             num(version)
         ),
         None => format!(

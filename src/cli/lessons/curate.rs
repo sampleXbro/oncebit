@@ -1,4 +1,5 @@
 //! `oncebit deprecate`, `merge`, `untrigger` and `strip-markers`: changes to lessons that exist.
+use crate::host::ME;
 use super::{Call, counted};
 use crate::cli::flags::{is_on, string};
 use crate::cli::outcome::{Line, Outcome};
@@ -34,9 +35,9 @@ pub fn deprecate(call: &Call) -> Result<Outcome> {
         (Ok(_), Some(next)) => done(data(id, by), format!("Superseded {id} → {next}.")),
         (Err(error), _) => {
             let hint = if error.message.starts_with("Unknown lesson") {
-                " Run `oncebit list` to list lesson ids (or `oncebit query --ids` to see what recalled)."
+                format!(" Run `{ME} list` to list lesson ids (or `{ME} query --ids` to see what recalled).")
             } else {
-                ""
+                String::new()
             };
             failure(&error, format!("{error}{hint}"), data("", None))
         }

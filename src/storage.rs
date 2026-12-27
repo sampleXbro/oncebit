@@ -1,4 +1,5 @@
 //! Bounded file reads and single-writer updates for standalone stores.
+use oncebit::host::ME;
 use super::Result;
 use oncebit::sys::lock::{self, LockOptions};
 use oncebit::sys::path::{dirname, from_system};
@@ -50,7 +51,7 @@ pub(super) fn teach(path: &Path, rule: Lesson) -> Result<()> {
     let lock = format!("{store}.lock");
     if fs::symlink_metadata(&lock).is_ok_and(|meta| !meta.is_dir()) {
         return Err(format!(
-            "cannot acquire the lock: {lock} is a file, as older versions made it. Delete it when no `oncebit index add` is running"
+            "cannot acquire the lock: {lock} is a file, as older versions made it. Delete it when no `{ME} index add` is running"
         ).into());
     }
     let held = lock::acquire(&lock, &LOCK).map_err(|e| e.to_string())?;

@@ -1,10 +1,11 @@
 //! What `init` tells about the files and the agents.
+use crate::host::ME;
 use super::{first_steps, paths};
 use crate::cli::outcome::Line;
 use crate::js::Json;
 use crate::lessons::graph::place;
 use crate::lessons::init::{FileChange, InitReport};
-use crate::lessons::union::driver::DriverStatus;
+use crate::lessons::union::driver::{DriverStatus, program};
 use crate::sys::{launcher::shell_finds, path::relative};
 
 const INSTALL: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "#install");
@@ -38,7 +39,7 @@ pub(super) fn lines(report: &InitReport, cwd: &str) -> Vec<Line> {
     let graph = place::graph();
     lines.push(match names.split_last() {
         None => Line::Warn(format!(
-            "No agent is connected. Name yours, for example `oncebit init --agent claude`. It knows claude, codex, cursor, gemini and \
+            "No agent is connected. Name yours, for example `{ME} init --agent claude`. It knows claude, codex, cursor, gemini and \
              copilot. For other agents there is the MCP server: {OTHER_AGENTS}"
         )),
         Some(_) if is_same => Line::Success(format!("Everything is up to date for {}. The rules are in {graph}.", listed(&names))),
@@ -47,7 +48,7 @@ pub(super) fn lines(report: &InitReport, cwd: &str) -> Vec<Line> {
     lines.push(Line::Info(String::new()));
     if !is_same {
         lines.extend(report.agents.iter().filter_map(|agent| agent.next).map(|next| Line::Info(next.into())));
-        lines.push(Line::Info("Commit these files. Each teammate installs Oncebit and runs `oncebit init` once, for the merge driver.".into()));
+        lines.push(Line::Info(format!("Commit these files. Each teammate installs Oncebit and runs `{ME} init` once, for the merge driver.")));
     }
     lines.extend(first_steps());
     lines
@@ -64,13 +65,14 @@ fn listed(names: &[&str]) -> String {
 fn driver_line(report: &InitReport) -> Option<Line> {
     let setup = &report.merge_driver;
     match &setup.status {
-        _ if !shell_finds("oncebit") => Some(Line::Warn(format!(
-            "`oncebit` is not on your PATH (npx and package scripts do not count), so neither your agent nor Git can start it. \
-             Install it for your whole computer, then run `oncebit init` again: {INSTALL}"
+        _ if !shell_finds(program()) => Some(Line::Warn(format!(
+            "`{}` is not on your PATH (npx and package scripts do not count), so neither your agent nor Git can start it. \
+             Install it for your whole computer, then run `{ME} init` again: {INSTALL}",
+            program()
         ))),
         DriverStatus::Unchanged => None,
         DriverStatus::Configured | DriverStatus::Updated => Some(Line::Success("Git joins the rules of two branches in this clone from now on".into())),
-        DriverStatus::Skipped => Some(Line::Info("This is no Git repository yet. Run `oncebit init` again after `git init`, then Git can join the rules of two branches.".into())),
+        DriverStatus::Skipped => Some(Line::Info(format!("This is no Git repository yet. Run `{ME} init` again after `git init`, then Git can join the rules of two branches."))),
         DriverStatus::Custom { .. } | DriverStatus::Failed { .. } => setup.line().map(Line::Warn),
     }
 }

@@ -6,7 +6,7 @@ use common::{TempDir, run};
 use oncebit::lessons::graph::paths::{find_lessons_root, graph_file_path, lessons_paths};
 use oncebit::lessons::graph::place;
 use oncebit::lessons::init::ignores::ignore_runtime_files;
-use oncebit::lessons::union::driver::{ATTRIBUTE, ATTRIBUTES_FILE, DriverStatus, ensure_merge_driver};
+use oncebit::lessons::union::driver::{ATTRIBUTE, DriverStatus, ensure_merge_driver};
 use oncebit::sys::fs;
 use repo::Repo;
 
@@ -71,7 +71,7 @@ fn git_ignores_what_belongs_to_one_computer() {
 #[test]
 fn git_merges_the_rules_of_two_branches() {
     let repo = Repo::new();
-    repo.dir.write(ATTRIBUTES_FILE, &format!("{ATTRIBUTE}\n"));
+    repo.dir.write(place::attributes_file(), &format!("{ATTRIBUTE}\n"));
     add(&repo.root(), "First.", "a.ts");
     assert!(matches!(ensure_merge_driver(&repo.root()).status, DriverStatus::Configured | DriverStatus::Failed { .. }));
     // The test may not have the program on PATH, so it is named with its place.

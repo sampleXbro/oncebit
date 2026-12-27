@@ -1,5 +1,6 @@
 //! Why a graph cannot be read, with the one safe next step. A merge conflict is never called
 //! corruption, and nobody is told to throw work away without keeping a copy first.
+use crate::host::ME;
 use super::issues::{SchemaIssue, SchemaIssues};
 use super::model::{CURRENT_GRAPH_VERSION, Graph};
 use super::paths::graph_file_path;
@@ -62,7 +63,7 @@ pub fn describe_corrupt(root: &str, failure: &LoadFailure) -> GraphProblem {
     if has_conflict_markers(&fs::read_text(&graph_file_path(root)).unwrap_or_default()) {
         let message = format!(
             "{graph} has unresolved git merge conflict markers (a merge conflict), so no lesson can be read. Run \
-             `oncebit resolve` to combine the lessons from both branches, then `git add {graph}`."
+             `{ME} resolve` to combine the lessons from both branches, then `git add {graph}`."
         );
         return GraphProblem { kind: ProblemKind::Conflict, message };
     }
@@ -118,7 +119,7 @@ pub fn problem_from_load_and_git(root: &str, load: &GraphLoad) -> Option<GraphPr
         kind: ProblemKind::Conflict,
         message: format!(
             "git still has {graph} in a merge conflict, and the file does not hold the lessons from both branches \
-             (the lessons merge driver may not have run). Run `oncebit resolve` BEFORE `git add {graph}`, \
+             (the lessons merge driver may not have run). Run `{ME} resolve` BEFORE `git add {graph}`, \
              or the other branch's lessons are dropped."
         ),
     })

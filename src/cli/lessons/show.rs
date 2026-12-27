@@ -1,4 +1,5 @@
 //! `oncebit show`: a topic with its rules, or one lesson with its triggers.
+use crate::host::ME;
 use super::Call;
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::{Json, text};
@@ -20,8 +21,8 @@ pub fn run(call: &Call) -> Result<Outcome> {
         None => Outcome::failed(
             1,
             format!(
-                "Unknown topic or lesson id: {id}. Run `oncebit topics` to list topics, \
-                 or `oncebit list` to list lesson ids."
+                "Unknown topic or lesson id: {id}. Run `{ME} topics` to list topics, \
+                 or `{ME} list` to list lesson ids."
             ),
             data("", ""),
         ),

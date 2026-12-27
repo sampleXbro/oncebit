@@ -9,11 +9,12 @@ pub mod instructions;
 mod json_text;
 mod skill;
 
+use crate::host::ME;
 use super::error::Result;
 use super::graph::paths::{find_lessons_root, lessons_paths};
 use super::graph::{dir_guard::assert_lessons_dir_inside_project, mutate::mutate_graph, place};
 use super::recall::config::default_config;
-use super::union::driver::{ATTRIBUTE, ATTRIBUTES_FILE, DriverSetup, ensure_merge_driver};
+use super::union::driver::{ATTRIBUTE, DriverSetup, ensure_merge_driver};
 use crate::js::to_json_pretty;
 use crate::sys::{contain::write_inside, fs, git_files::ensure_gitattributes_entries, path::{dirname, join}};
 use agents::{AGENTS, Agent};
@@ -64,10 +65,10 @@ pub fn init_lessons(root: &str, chosen: Option<&[&'static Agent]>) -> Result<Ini
     files.extend(connected.files);
     let mut warnings = connected.warnings;
     warnings.extend(upper_rules_warning(root).filter(|_| graph == FileChange::Created));
-    let git_files = [ignores::IGNORE_FILE, ATTRIBUTES_FILE].map(|name| join(root, name));
+    let git_files = [place::ignore_file(), place::attributes_file()].map(|name| join(root, name));
     let is_there = git_files.each_ref().map(|path| fs::exists(path));
     let gitignore_updated = ignores::ignore_runtime_files(root)?;
-    let gitattributes_updated = ensure_gitattributes_entries(root, ATTRIBUTES_FILE, &[ATTRIBUTE])?;
+    let gitattributes_updated = ensure_gitattributes_entries(root, place::attributes_file(), &[ATTRIBUTE])?;
     for ((path, was_there), is_updated) in git_files.into_iter().zip(is_there).zip([gitignore_updated, gitattributes_updated]) {
         files.push((path, match (is_updated, was_there) {
             (true, true) => FileChange::Updated,
@@ -97,7 +98,7 @@ fn upper_rules_warning(root: &str) -> Option<String> {
     let graph = join(&upper, place::graph());
     Some(format!(
         "This folder now has rules of its own, so the ones in {graph} do not count here. If you want those, delete the new files in \
-         this folder and run `oncebit init` in {upper}."
+         this folder and run `{ME} init` in {upper}."
     ))
 }
 

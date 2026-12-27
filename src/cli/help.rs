@@ -1,4 +1,5 @@
 //! Help texts, made from the table of commands.
+use crate::host::{self, ME};
 use super::commands::{COMMANDS, INDEX};
 use super::spec::{Command, GLOBAL, Group, Opt};
 
@@ -31,8 +32,8 @@ pub fn overview() -> String {
         format!("{title}\n{}\n", own.collect::<String>())
     };
     format!(
-        "oncebit {} — rules for coding agents, saved once and shown when they fit\n\nUsage: oncebit <command> [options]\n\n{}\
-         Options for every command\n{}\nRun `oncebit <command> --help` for the options and an example.",
+        "oncebit {} — rules for coding agents, saved once and shown when they fit\n\nUsage: {ME} <command> [options]\n\n{}\
+         Options for every command\n{}\nRun `{ME} <command> --help` for the options and an example.",
         env!("CARGO_PKG_VERSION"),
         Group::ALL.map(group).concat(),
         options(GLOBAL.iter())
@@ -43,15 +44,15 @@ pub fn overview() -> String {
 pub fn index_overview() -> String {
     format!(
         "Exact links from files, functions and failed checks to rules, for programs that know these names\n\n\
-         Usage: oncebit index <command> [options]\n\nCommands\n{}\n\
+         Usage: {ME} index <command> [options]\n\nCommands\n{}\n\
          A --symbol belongs to the --file before it. A check is an id and never a command that runs.\n\
-         Run `oncebit index <command> --help` for the options and an example.",
+         Run `{ME} index <command> --help` for the options and an example.",
         rows(&INDEX.iter().map(|command| (command.name.replacen("index ", "", 1), command.about)).collect::<Vec<_>>())
     )
 }
 
 pub fn command_help(command: &Command) -> String {
     let own = if command.options.is_empty() { String::new() } else { format!("Options\n{}\n", options(command.options.iter())) };
-    let example = if command.example.is_empty() { String::new() } else { format!("\nExample\n  {}\n", command.example) };
+    let example = if command.example.is_empty() { String::new() } else { format!("\nExample\n  {}\n", command.example.replacen("oncebit", host::command(), 1)) };
     format!("{}\n\n{}\n\n{own}Options for every command\n{}{example}", command.about, command.usage(), options(GLOBAL.iter())).trim_end().to_string()
 }

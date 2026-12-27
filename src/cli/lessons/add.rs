@@ -1,4 +1,5 @@
 //! `oncebit add`: saves a lesson, or adds to the active lesson that has this rule already.
+use crate::host::ME;
 use super::curate::failure;
 use super::{Call, counted};
 use crate::cli::flags::{is_on, list, repeated, string};
@@ -12,20 +13,26 @@ use crate::lessons::graph::paths::lessons_activated;
 use crate::lessons::matching::normalize::normalize_recall_file;
 use crate::sys::path::{normalize, to_slash};
 
-const NOT_ACTIVATED: &str = "Captured — but recall is not wired into your AI tools yet (no `init`). Run \
-    `oncebit init` and do the next step that it names, so agents recall this automatically.";
+fn not_activated() -> String {
+    format!(
+        "Captured — but recall is not wired into your AI tools yet (no `init`). Run `{ME} init` and do the next step that it \
+         names, so agents recall this automatically."
+    )
+}
 
 pub fn run(call: &Call) -> Result<Outcome> {
     let flags = call.flags;
     let typed_rule = call.arg(0).filter(|rule| !rule.is_empty());
     let Some(rule) = string(flags, "rule").or(typed_rule) else {
-        return Ok(refused(call, "Missing rule — write it behind the command: `oncebit add \"<rule>\"`."));
+        return Ok(refused(call, &format!("Missing rule — write it behind the command: `{ME} add \"<rule>\"`.")));
     };
     let Some(topic) = string(flags, "topic") else {
         return Ok(refused(
             call,
-            "Missing --topic — every lesson needs a topic id (run `oncebit topics` to list them, or pass \
-             --topic <new-id> --topic-summary \"...\" for a new area).",
+            &format!(
+                "Missing --topic — every lesson needs a topic id (run `{ME} topics` to list them, or pass \
+                 --topic <new-id> --topic-summary \"...\" for a new area)."
+            ),
         ));
     };
     let scope = string(flags, "scope");
@@ -52,7 +59,8 @@ pub fn run(call: &Call) -> Result<Outcome> {
         ..AddOptions::default()
     };
     // The lesson is saved, but no agent was ever told to look for it.
-    let note = (!lessons_activated(call.root)).then_some(NOT_ACTIVATED);
+    let note = (!lessons_activated(call.root)).then(not_activated);
+    let note = note.as_deref();
     Ok(match capture_lesson(call.root, &input, &options) {
         Ok(mut result) => {
             result.added.warnings.extend(notes);

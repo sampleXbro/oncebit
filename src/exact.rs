@@ -1,13 +1,11 @@
 //! The commands behind `oncebit index`: they read and write the exact index.
+use oncebit::host::ME;
 use crate::{Result, output, project_index, storage};
 use oncebit::cli::{flags::{is_on, string}, parse::Parsed};
 use oncebit::sys::console::write_out;
 use oncebit::{Lesson, Query};
 use std::env;
 use std::path::PathBuf;
-
-const NO_STORE: &str = "there is no exact index here, `oncebit index add` makes one. For lessons use `oncebit query` or \
-    `oncebit validate`.";
 
 /// The targets of a call, each symbol with its file.
 fn targets(parsed: &Parsed) -> Result<(Vec<(&str, Option<&str>)>, Vec<&str>)> {
@@ -45,7 +43,7 @@ pub(super) fn run(command: &str, parsed: &Parsed) -> Result<()> {
         return storage::teach(&path, item);
     }
     if !project && text("db").is_none() && path.symlink_metadata().is_err() {
-        return Err(NO_STORE.into());
+        return Err(format!("there is no exact index here, `{ME} index add` makes one. For lessons use `{ME} query` or `{ME} validate`.").into());
     }
     let index = match (project, command) {
         (true, "index validate") => project_index::validate()?,
@@ -56,7 +54,7 @@ pub(super) fn run(command: &str, parsed: &Parsed) -> Result<()> {
         write_out(&format!("{{\"lessons\":{}}}\n", index.len()));
         return Ok(());
     }
-    if files.is_empty() && checks.is_empty() { return Err(format!("`oncebit {command}` needs a --file or a --check").into()); }
+    if files.is_empty() && checks.is_empty() { return Err(format!("`{ME} {command}` needs a --file or a --check").into()); }
     let mut query = Query::default();
     for (file, symbol) in files {
         query = match symbol { Some(name) => query.symbol(file, name)?, None => query.file(file)? };

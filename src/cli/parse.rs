@@ -30,11 +30,19 @@ fn names_a_store(words: &[String]) -> bool {
     words.iter().any(|word| word.split('=').next() == Some("--db"))
 }
 
+/// `oncebit --root ../other query`: the word behind such an option is its value and no command.
+fn names_a_setting(word: &str) -> bool {
+    word.strip_prefix("--").is_some_and(|name| GLOBAL.iter().any(|opt| opt.long == name && opt.takes_value() && opt.is_shown()))
+}
+
 pub fn parse(argv: &[String]) -> Parsed {
     let mut words = argv.to_vec();
     let mut parsed = Parsed { target: Target::Overview, is_old: false, flags: Flags::new(), values: Vec::new(), args: Vec::new(), unknown: None };
     // Options that stand in front of the command count like those behind it.
-    let take = |words: &mut Vec<String>| words.iter().position(|word| !word.starts_with('-')).map(|at| words.remove(at));
+    let take = |words: &mut Vec<String>| {
+        let is_value = |at: usize| at > 0 && names_a_setting(&words[at - 1]);
+        (0..words.len()).find(|at| !words[*at].starts_with('-') && !is_value(*at)).map(|at| words.remove(at))
+    };
     let mut word = take(&mut words);
     if word.as_deref() == Some("lessons") {
         parsed.is_old = true;

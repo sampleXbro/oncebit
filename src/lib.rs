@@ -26,6 +26,8 @@ mod model;
 #[doc(hidden)]
 pub mod cli;
 #[doc(hidden)]
+pub mod host;
+#[doc(hidden)]
 pub mod js;
 pub mod lessons;
 #[doc(hidden)]

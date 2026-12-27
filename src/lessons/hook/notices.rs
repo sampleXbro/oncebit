@@ -1,5 +1,6 @@
 //! The warning that lessons are missing, because the graph cannot be read. Without it recall would only be silent. An agent
 //! context gets it once.
+use crate::host::ME;
 use super::project::Project;
 use crate::js::number::num;
 use crate::lessons::graph::problem::{ProblemKind, problem_from_load};
@@ -28,12 +29,12 @@ fn graph_notice(root: &str, graph: &GraphLoad) -> Option<String> {
     let problem = problem_from_load(root, graph)?;
     let (what, next) = match (problem.kind, graph) {
         (_, GraphLoad::NewerVersion(version)) => {
-            (format!("is schema version {}, newer than this oncebit can read", num(*version)), "Upgrade oncebit.")
+            (format!("is schema version {}, newer than this oncebit can read", num(*version)), "Upgrade oncebit.".to_string())
         }
         (ProblemKind::Conflict, _) => {
-            ("has an unresolved merge conflict".to_string(), "Resolve it, then run `oncebit validate`.")
+            ("has an unresolved merge conflict".to_string(), format!("Resolve it, then run `{ME} validate`."))
         }
-        _ => ("is unreadable (corrupt)".to_string(), "Run `oncebit validate`."),
+        _ => ("is unreadable (corrupt)".to_string(), format!("Run `{ME} validate`.")),
     };
     Some(format!("oncebit: {} {what}, so lesson recall is off. {next}", place::graph()))
 }

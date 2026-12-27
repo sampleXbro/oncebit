@@ -5,7 +5,8 @@ mod repo;
 
 use common::{Report, TempDir, field, golden, list, symlink, text};
 use oncebit::js::{Json, parse_json, to_json};
-use oncebit::lessons::union::driver::{ATTRIBUTE, ATTRIBUTES_FILE, DriverSetup, DriverStatus, ensure_merge_driver};
+use oncebit::lessons::graph::place;
+use oncebit::lessons::union::driver::{ATTRIBUTE, DriverSetup, DriverStatus, ensure_merge_driver};
 use repo::{GRAPH, Repo};
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -83,7 +84,7 @@ struct Place {
 impl Place {
     fn new() -> Self {
         let place = Self { path: SearchPath::alone(), repo: Repo::new(), tools: TempDir::new() };
-        place.repo.dir.write(ATTRIBUTES_FILE, &format!("{ATTRIBUTE}\n"));
+        place.repo.dir.write(place::attributes_file(), &format!("{ATTRIBUTE}\n"));
         place
     }
 
@@ -115,7 +116,7 @@ fn nothing_happens_without_a_repository_that_asks_for_the_driver() {
     place.with(&["oncebit"]);
     assert_eq!(ensure_merge_driver(&TempDir::new().path()), done(DriverStatus::Skipped, OURS));
     for other in ["", "*.json merge=union\n", "lessons.json merge\n"] {
-        place.repo.dir.write(ATTRIBUTES_FILE, other);
+        place.repo.dir.write(place::attributes_file(), other);
         assert_eq!(place.setup(), done(DriverStatus::Skipped, OURS), "{other:?}");
     }
     assert_eq!(place.repo.setting(DRIVER), None);
@@ -196,8 +197,8 @@ fn git_merges_with_our_program_and_marks_the_conflict_without_it() {
 fn a_project_below_the_top_folder_is_found() {
     let place = Place::new();
     place.with(&["oncebit"]);
-    place.repo.dir.write(ATTRIBUTES_FILE, "");
-    place.repo.dir.write(&format!("packages/app/{ATTRIBUTES_FILE}"), &format!("{ATTRIBUTE}\n"));
+    place.repo.dir.write(place::attributes_file(), "");
+    place.repo.dir.write(&format!("packages/app/{}", place::attributes_file()), &format!("{ATTRIBUTE}\n"));
     let setup = ensure_merge_driver(&place.repo.dir.join("packages/app"));
     assert_eq!(setup, done(DriverStatus::Configured, OURS));
     assert_eq!(place.repo.setting(DRIVER).as_deref(), Some(OURS));

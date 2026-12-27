@@ -1,4 +1,5 @@
 //! Triggers of active lessons that fire never, too seldom or always.
+use crate::host::ME;
 use crate::js::text::is_word;
 use crate::lessons::finding::Finding;
 use crate::lessons::git::project_files::ProjectFiles;
@@ -70,8 +71,8 @@ pub fn dead_globs(graph: &Graph, files: &ProjectFiles, findings: &mut Vec<Findin
     for (id, trigger) in graph.triggers.iter().filter(|(id, _)| dead.contains(id)) {
         let message = format!(
             "file_glob trigger \"{id}\" ({}) matches no file, and git history shows its path was renamed or deleted — the \
-             lesson is unreachable via this trigger. Re-point it at the current path, or detach it with `oncebit untrigger`, or \
-             run `oncebit prune --apply`.{}",
+             lesson is unreachable via this trigger. Re-point it at the current path, or detach it with `{ME} untrigger`, or \
+             run `{ME} prune --apply`.{}",
             trigger.pattern,
             new_name(&trigger.pattern, files)
         );
@@ -106,7 +107,7 @@ pub fn broad_commands(graph: &Graph, findings: &mut Vec<Finding>) {
     for (id, pattern) in active_triggers(graph, TriggerKind::CommandPattern).filter(|(_, pattern)| is_broad_command_pattern(pattern)) {
         let message = format!(
             "command_pattern trigger \"{id}\" ({pattern}) matches nearly every command, so the lesson fires on every recall. \
-             Key it on the action (e.g. `\\bgit commit\\b`), or detach it with `oncebit untrigger`."
+             Key it on the action (e.g. `\\bgit commit\\b`), or detach it with `{ME} untrigger`."
         );
         findings.push(Finding::warning("BROAD_COMMAND_PATTERN", message).trigger(id));
     }
@@ -117,7 +118,7 @@ pub fn broad_globs(graph: &Graph, findings: &mut Vec<Finding>) {
     for (id, pattern) in active_triggers(graph, TriggerKind::FileGlob).filter(|(_, pattern)| is_broad_file_glob(pattern)) {
         let message = format!(
             "file_glob trigger \"{id}\" ({pattern}) matches most of the repository, so it outranks nothing and crowds the \
-             recall budget. Narrow it to the directory or file class the rule is really about, or detach it with `oncebit \
+             recall budget. Narrow it to the directory or file class the rule is really about, or detach it with `{ME} \
              untrigger`."
         );
         findings.push(Finding::warning("BROAD_FILE_GLOB", message).trigger(id));

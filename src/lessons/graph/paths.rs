@@ -1,4 +1,5 @@
 //! Where the lessons files of a project live.
+use crate::host::ME;
 use super::place;
 use super::root::{LocatedRoot, RootKind, locate_project_root};
 use crate::sys::path::{join, relative, resolve};
@@ -25,8 +26,8 @@ pub fn lessons_activated(root: &str) -> bool {
     fs::exists(&lessons_paths(root).config)
 }
 
-pub fn lessons_setup_hint() -> &'static str {
-    "Oncebit is not fully set up here. Run `oncebit init` to connect your agents."
+pub fn lessons_setup_hint() -> String {
+    format!("Oncebit is not fully set up here. Run `{ME} init` to connect your agents.")
 }
 
 /// The folder whose lessons apply to `start`; `start` itself outside any project.

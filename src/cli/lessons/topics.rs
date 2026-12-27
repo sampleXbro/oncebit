@@ -15,7 +15,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
         lines.push(Line::Info("(no topics)".into()));
     }
     let hint = setup_hint(call.root);
-    lines.extend(hint.map(|hint| Line::Warn(hint.into())));
+    lines.extend(hint.clone().map(Line::Warn));
 
     let row = |(id, summary): &(&str, &str)| Json::object([("id", Some(Json::from(*id))), ("summary", Some(Json::from(*summary)))]);
     let data = [("topics", Some(Json::Arr(topics.iter().map(row).collect()))), ("setupHint", hint.map(Json::from))];

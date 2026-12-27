@@ -50,7 +50,7 @@ fn degraded(call: &Call, load: &GraphLoad, remark: Option<String>) -> Option<Str
     if let Some(problem) = problem_from_load(call.root, load) {
         return Some(format!("recall returned no lessons: {}", problem.message));
     }
-    join([Some(lessons_setup_hint().to_string()), remark])
+    join([Some(lessons_setup_hint()), remark])
 }
 
 pub fn run(call: &Call) -> Result<Outcome> {

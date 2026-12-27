@@ -1,5 +1,6 @@
 //! Finishes a merge that left the graph conflicted, because the merge driver was not set up or could
 //! not run. The result is the union that the driver would have made.
+use crate::host::ME;
 use super::sides::{MergedSides, UnreadableSide, describe_unreadable_side, misses_merge_result, parse_graph_text};
 use super::stages::{read_index_stages, read_marker_sides};
 use crate::lessons::error::{LessonsError, Result};
@@ -120,7 +121,7 @@ fn next_step(graph: &str, side: &UnreadableSide, has_markers: bool) -> String {
         String::new()
     } else if has_markers {
         format!(
-            " Fix it in {graph} (its conflict markers hold both sides), then run `oncebit resolve` \
+            " Fix it in {graph} (its conflict markers hold both sides), then run `{ME} resolve` \
              again."
         )
     } else {
@@ -139,7 +140,7 @@ fn refuse_errors(graph: &str, union: &MergedSides) -> Result<()> {
     Err(LessonsError::other(format!(
         "Cannot resolve from the conflict markers: combining the two sides rebuilt from them gives errors ({}), and \
          the markers mix both branches, so the result cannot be trusted. Fix {graph} by hand, keeping the \
-         lessons from both branches, then run `oncebit validate`.",
+         lessons from both branches, then run `{ME} validate`.",
         codes.join(", ")
     )))
 }

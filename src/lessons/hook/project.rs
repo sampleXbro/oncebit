@@ -33,7 +33,17 @@ impl Project {
         let doubtful = |folder: &str| cfg!(windows) || !fs::is_dir(&full(folder));
         let set = env::var("CLAUDE_PROJECT_DIR");
         let (root, start) = first_project(text_field(payload, "cwd"), set.as_deref(), doubtful, look)?;
-        Some(Self { root, start, session: context_session_id(payload), graph: OnceCell::new() })
+        Some(Self::new(root, start, payload))
+    }
+
+    /// The project of `folder`, which a host program has named. The paths still start from the folder of the payload.
+    pub fn at(payload: &Json, folder: &str) -> Option<Self> {
+        let start = text_field(payload, "cwd").map_or_else(|| folder.into(), |cwd| resolve(folder, &from_system(cwd)));
+        Some(Self::new(find_lessons_root(folder)?, start, payload))
+    }
+
+    fn new(root: String, start: String, payload: &Json) -> Self {
+        Self { root, start, session: context_session_id(payload), graph: OnceCell::new() }
     }
 
     pub fn session(&self) -> SessionOptions<'_> {

@@ -1,9 +1,8 @@
 //! The reviewed links of a project: exact files, symbols and checks for lessons of the shared graph.
 use crate::js::{Json, parse_json, text::strip_bom};
+use crate::lessons::graph::place;
 use crate::lessons::text::rule_line::safe_rule_line;
 use crate::model::{Error, Lesson, path};
-
-pub const LINKS_PATH: &str = ".oncebit/links.json";
 
 pub struct Link {
     pub id: String,
@@ -30,7 +29,7 @@ pub fn parse_links(text: &str) -> Result<Links, String> {
     for (at, item) in value.as_arr().ok_or("expected an array of links")?.iter().enumerate() {
         match parse_link(item) {
             Ok(link) => links.good.push(link),
-            Err(error) => links.broken.push(format!("{LINKS_PATH}: link {} is left out: {error}", at + 1)),
+            Err(error) => links.broken.push(format!("{}: link {} is left out: {error}", place::links(), at + 1)),
         }
     }
     Ok(links)

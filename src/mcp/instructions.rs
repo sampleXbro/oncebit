@@ -1,5 +1,6 @@
 //! What every client is told when it connects: the rules of recall and capture where a project has lessons,
 //! else only what the server can do.
+use crate::host::command;
 use crate::lessons::graph::paths::{find_lessons_project_root, find_lessons_root};
 use crate::lessons::graph::place;
 
@@ -9,7 +10,7 @@ pub fn instructions(folder: &str) -> String {
     }
     match find_lessons_project_root(folder) {
         Some(_) => INACTIVE.replace("NEXT", FIRST_LESSON).replace("GRAPH", place::graph()),
-        None => INACTIVE.replace("NEXT", OUTSIDE),
+        None => INACTIVE.replace("NEXT", &OUTSIDE.replace("PROGRAM", command())),
     }
 }
 
@@ -32,4 +33,4 @@ NEXT";
 const FIRST_LESSON: &str = "No setup is needed: call `lessons_add` with a rule, a topic, a `topic_summary` and a `file` glob. The first lesson \
     creates `GRAPH` in this project.";
 const OUTSIDE: &str = "This folder is in no project, so nothing can be saved here. A project is a Git repository, or a folder where \
-    `oncebit init` ran.";
+    `PROGRAM init` ran.";

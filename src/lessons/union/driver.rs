@@ -1,13 +1,13 @@
 //! Tells Git to merge the graph with our program. `.gitattributes` names the driver for the whole
 //! team, but Git never takes a command from a clone, so each clone needs its own setting.
+use crate::host::{ME, command};
 use crate::js::Json;
 use crate::js::text::trim;
 use crate::lessons::graph::place;
 use crate::sys::git::{self, GitResult};
 use crate::sys::launcher::shell_finds;
 
-/// The file that names the driver for the whole team, relative to the project, and its line.
-pub const ATTRIBUTES_FILE: &str = ".oncebit/.gitattributes";
+/// The line that names the driver for the whole team.
 pub const ATTRIBUTE: &str = "lessons.json merge=oncebit";
 
 /// The settings of Git for the driver.
@@ -16,15 +16,24 @@ const NAME_KEY: &str = "merge.oncebit.name";
 const DRIVER_NAME: &str = "oncebit union of both branches";
 /// Git gives this to `sh`, on Windows too. A program that is gone would leave our side without any mark of a conflict, and
 /// the next `git add` would drop the other branch. So Git merges the lines itself then. All values are names that Git makes.
-const COMMAND: &str = "if command -v oncebit >/dev/null 2>&1; then oncebit merge-driver %O %A %B %P; \
-    else git merge-file -L ours -L base -L theirs --marker-size=%L %A %O %B; fi";
+fn wanted() -> String {
+    format!(
+        "if command -v {} >/dev/null 2>&1; then {ME} merge-driver %O %A %B %P; \
+         else git merge-file -L ours -L base -L theirs --marker-size=%L %A %O %B; fi",
+        program()
+    )
+}
 /// Ours from before, the older one without the second half.
 const OLD_COMMANDS: [&str; 2] = [
     "if command -v oncebit >/dev/null 2>&1; then oncebit lessons merge-driver %O %A %B; \
         else git merge-file -L ours -L base -L theirs --marker-size=%L %A %O %B; fi",
     "oncebit lessons merge-driver %O %A %B",
 ];
-const PROGRAM: &str = "oncebit";
+
+/// The first word of the command that starts Oncebit.
+pub fn program() -> &'static str {
+    command().split(' ').next().unwrap_or_default()
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DriverStatus {
@@ -47,7 +56,7 @@ pub struct DriverSetup {
 
 impl DriverSetup {
     fn new(status: DriverStatus) -> Self {
-        Self { status, command: COMMAND.into() }
+        Self { status, command: wanted() }
     }
 
     /// One line for people; `None` when there is nothing to tell.
@@ -95,11 +104,11 @@ pub fn ensure_merge_driver(root: &str) -> DriverSetup {
     if !attribute.ok() || !trim(&attribute.stdout).ends_with(": merge: oncebit") {
         return DriverSetup::new(DriverStatus::Skipped);
     }
-    let existing = config_value(root, DRIVER_KEY);
+    let (existing, wanted) = (config_value(root, DRIVER_KEY), wanted());
     let is_old = existing.as_deref().is_some_and(|command| OLD_COMMANDS.contains(&command));
     let status = match existing.as_deref() {
         None => DriverStatus::Configured,
-        Some(COMMAND) => DriverStatus::Unchanged,
+        Some(command) if command == wanted => DriverStatus::Unchanged,
         Some(_) if is_old => DriverStatus::Updated,
         Some(command) => return DriverSetup::new(DriverStatus::Custom { existing: command.into(), reason: launch_problem() }),
     };
@@ -108,7 +117,7 @@ pub fn ensure_merge_driver(root: &str) -> DriverSetup {
     if let Some(reason) = launch_problem().filter(|_| is_missing && !is_old) {
         return DriverSetup::new(DriverStatus::Failed { reason });
     }
-    let settings = [(DRIVER_KEY, COMMAND, is_missing), (NAME_KEY, DRIVER_NAME, config_value(root, NAME_KEY).is_none())];
+    let settings = [(DRIVER_KEY, wanted.as_str(), is_missing), (NAME_KEY, DRIVER_NAME, config_value(root, NAME_KEY).is_none())];
     for (key, value, _) in settings.into_iter().filter(|(_, _, missing)| *missing) {
         let set = run(root, &["config", "--local", key, value]);
         if !set.ok() {
@@ -116,7 +125,7 @@ pub fn ensure_merge_driver(root: &str) -> DriverSetup {
                 "" => format!("exit {}", set.status),
                 detail => detail.to_string(),
             };
-            let reason = format!("git config failed ({detail}); run: git config {DRIVER_KEY} \"{COMMAND}\"");
+            let reason = format!("git config failed ({detail}); run: git config {DRIVER_KEY} \"{wanted}\"");
             return DriverSetup::new(DriverStatus::Failed { reason });
         }
     }
@@ -125,10 +134,11 @@ pub fn ensure_merge_driver(root: &str) -> DriverSetup {
 
 /// Why Git could not start our driver; `None` when it can.
 fn launch_problem() -> Option<String> {
-    (!shell_finds(PROGRAM)).then(|| {
+    let program = program();
+    (!shell_finds(program)).then(|| {
         format!(
-            "`{PROGRAM}` is not installed on PATH (npx and package-script bin folders do not count), so git could not \
-             start the driver; install oncebit on PATH"
+            "`{program}` is not installed on PATH (npx and package-script bin folders do not count), so git could not \
+             start the driver; install {program} on PATH"
         )
     })
 }

@@ -7,7 +7,8 @@ use common::{TempDir, field, golden, list, run, text};
 use oncebit::cli::outcome::{Line, Outcome};
 use oncebit::js::Json;
 use oncebit::lessons::git::operation::{GitOperation, git_operation};
-use oncebit::lessons::union::driver::{ATTRIBUTE, ATTRIBUTES_FILE};
+use oncebit::lessons::graph::place;
+use oncebit::lessons::union::driver::{ATTRIBUTE};
 use repo::{GRAPH, Repo};
 use std::process::Command;
 use std::sync::LazyLock;
@@ -53,7 +54,7 @@ fn branches(sides: &[String; 3], folder: &str) -> Repo {
         repo.commit(name);
     };
     let [base, ours, theirs] = sides;
-    repo.dir.write(&format!("{folder}{ATTRIBUTES_FILE}"), &format!("{ATTRIBUTE}\n"));
+    repo.dir.write(&format!("{folder}{}", place::attributes_file()), &format!("{ATTRIBUTE}\n"));
     commit("base", base);
     repo.git(&["checkout", "-q", "-b", "feature"]);
     commit("theirs", theirs);

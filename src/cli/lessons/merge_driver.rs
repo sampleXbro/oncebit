@@ -4,6 +4,7 @@
 //! When it fails, Git keeps our file as it is and the next `git add` drops the other branch. So this
 //! writes the union whenever it can, else a line merge with conflict markers, and a failure only means
 //! that a person must look at the file.
+use crate::host::ME;
 use super::Call;
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::Json;
@@ -15,7 +16,7 @@ use crate::sys::fs;
 
 pub fn run(call: &Call) -> Result<Outcome> {
     let [base, ours, theirs, named @ ..] = call.args else {
-        return Ok(outcome(false, None, Some("oncebit merge-driver: expected base, ours and theirs paths.".into())));
+        return Ok(outcome(false, None, Some(format!("{ME} merge-driver: expected base, ours and theirs paths."))));
     };
     // Settings of older versions leave the name out.
     let graph = named.first().map_or(place::graph(), String::as_str);
@@ -29,7 +30,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
                 Some(_) => "",
             };
             return Ok(outcome(false, None, Some(format!(
-                "oncebit merge-driver: {} Both sides were written into {graph} as a line merge, with \
+                "{ME} merge-driver: {} Both sides were written into {graph} as a line merge, with \
                  conflict markers where they clash, so no lesson is lost.{next}",
                 describe_unreadable_side(graph, &side)
             ))));
@@ -37,10 +38,10 @@ pub fn run(call: &Call) -> Result<Outcome> {
     };
     fs::write_text(ours, &serialize_graph(&union.merged))?;
     // Git finishes the merge after a success, so nobody would look without this.
-    let warn = |detail: String| format!("oncebit merge-driver: {}", describe_unreadable_base(graph, &detail));
+    let warn = |detail: String| format!("{ME} merge-driver: {}", describe_unreadable_base(graph, &detail));
     let error = (!union.introduced.is_empty()).then(|| format!(
-        "oncebit merge-driver: combined both branches into {graph}, but the result introduces {}. Nothing \
-         was discarded — review with `oncebit validate` and repair with `oncebit untrigger` / `oncebit prune` \
+        "{ME} merge-driver: combined both branches into {graph}, but the result introduces {}. Nothing \
+         was discarded — review with `{ME} validate` and repair with `{ME} untrigger` / `{ME} prune` \
          before staging.",
         union.introduced.join("; ")
     ));

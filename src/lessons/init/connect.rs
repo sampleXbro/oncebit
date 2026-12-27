@@ -1,5 +1,6 @@
 //! Connects agents to Oncebit: the hooks, the manual as a skill, and the instructions. A file that cannot be changed safely
 //! stays as it is, and a warning says what to do. The other files are written anyway.
+use crate::host::ME;
 use super::agents::Agent;
 use super::hooks_json::with_hooks;
 use super::instructions::{IMPORT_SHARED, homes, with_block, without_block};
@@ -51,7 +52,7 @@ impl Connected {
             Err(reason) => {
                 let reason: String = reason;
                 self.warnings.push(format!(
-                    "Left {name} as it is: {}. Fix this and run `oncebit init` again, or add the lines by hand: {GUIDE}",
+                    "Left {name} as it is: {}. Fix this and run `{ME} init` again, or add the lines by hand: {GUIDE}",
                     reason.trim_end_matches('.')
                 ));
             }

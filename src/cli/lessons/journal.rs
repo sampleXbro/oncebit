@@ -12,7 +12,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
 
     let hint = setup_hint(call.root);
     let mut lines: Vec<Line> = entries.iter().map(|(id, lesson)| Line::Info(entry_line(id, lesson))).collect();
-    lines.extend(hint.map(|hint| Line::Warn(hint.into())));
+    lines.extend(hint.clone().map(Line::Warn));
     let rows = entries.iter().map(|(id, lesson)| entry_json(id, lesson)).collect();
     let data = [("entries", Some(Json::Arr(rows))), ("setupHint", hint.map(Json::from))];
     Ok(Outcome::ok(Json::object(data), lines))

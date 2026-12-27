@@ -1,5 +1,6 @@
 //! Findings that come from the local logs. They only ask for a review, so they are never part of the
 //! check that decides whether a write is allowed.
+use crate::host::ME;
 use super::never_recalled::never_recalled;
 use crate::js::{Map, text};
 use crate::lessons::finding::Finding;
@@ -32,7 +33,7 @@ fn ineffective(events: &[OutcomeEvent], graph: &Graph) -> Vec<Finding> {
         let message = format!(
             "Delivered {}× and each time an action its own triggers match failed within {minutes} min in the same session \
              ({actions} distinct failing action{plural}). The rule may be wrong, too vague, or mis-triggered — review this \
-             lesson: oncebit show {id}",
+             lesson: {ME} show {id}",
             outcome.delivered
         );
         Finding::warning("INEFFECTIVE_LESSON", message).lesson(id)
@@ -57,7 +58,7 @@ fn uncovered(events: &[OutcomeEvent], graph: &Graph) -> Vec<Finding> {
         query.is_some_and(|query| query_lessons(graph, &query).is_empty())
     };
     let message = |count, key| {
-        format!("Failed {count}× at {key} with no lesson to prevent it — capture one: oncebit add")
+        format!("Failed {count}× at {key} with no lesson to prevent it — capture one: {ME} add")
     };
     let findings = repeated.iter().filter(|(key, _)| open(key));
     findings.map(|(key, count)| Finding::warning("UNCOVERED_FAILURE", message(count, key))).collect()

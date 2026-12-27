@@ -1,4 +1,5 @@
 //! Keyword triggers that can hardly ever match. Capture warns about new ones; this finds the old ones.
+use crate::host::ME;
 use super::liveness::active_triggers;
 use crate::lessons::finding::Finding;
 use crate::lessons::graph::{Graph, TriggerKind};
@@ -22,7 +23,7 @@ pub fn stopwords(graph: &Graph, findings: &mut Vec<Finding>) {
         let message = format!(
             "Keyword trigger \"{id}\" ({pattern}) loses tokens to stopword filtering, so its needle can never appear as a \
              contiguous run on the mandatory --file/--cmd recall path — drop the stopwords (e.g. \"state art\" instead of \
-             \"state of the art\"), or detach it with `oncebit untrigger`."
+             \"state of the art\"), or detach it with `{ME} untrigger`."
         );
         findings.push(Finding::warning("STOPWORD_KEYWORD", message).trigger(id));
     }

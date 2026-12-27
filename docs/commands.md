@@ -19,6 +19,11 @@ Good to know:
 | `-j, --json` | Print the answer as JSON. |
 | `-h, --help` | Print this help. |
 | `-V, --version` | Print the version. |
+| `--root <path>` | Work in this folder and not in the current one. |
+| `--folder <path>` | The folder of the rules in the project (default .oncebit), for a host program. |
+| `--as <command>` | The command that texts show in place of oncebit, for a host program. |
+
+The last three may stand in front of the command: `oncebit --root ../other topics`. [Use Oncebit in your own program](library.md) explains them.
 
 ## Set up
 
@@ -131,6 +136,16 @@ oncebit show <topic|rule-id>
 ```sh
 oncebit show build
 ```
+
+### status
+
+Where the rules are, and whether they can be read.
+
+```text
+oncebit status
+```
+
+`--json` gives `state`, which is `ready`, `none` or `unreadable`, and `root`, `graph`, `lessons`, `isSetUp`, `version` and, when something is wrong, `problem`. Unreadable rules end it with 1. It starts no other program, so it is quick.
 
 ### stats
 

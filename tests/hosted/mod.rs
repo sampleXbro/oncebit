@@ -1,0 +1,42 @@
+//! Projects with rules in the usual folder and in one of a host.
+#![allow(dead_code)]
+use crate::common::TempDir;
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+pub const OWN: &str = ".host/rules";
+
+pub struct Answer {
+    pub out: String,
+    pub err: String,
+    pub exit: i32,
+}
+
+/// Runs the program in the folder `below` with this text on standard input.
+pub fn run(dir: &TempDir, below: &str, args: &[&str], input: &str) -> Answer {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_oncebit"));
+    command.args(args).current_dir(dir.join(below)).env("TMPDIR", dir.join("tmp")).env("TEMP", dir.join("tmp"));
+    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    let done = child.wait_with_output().unwrap();
+    let text = |bytes| String::from_utf8(bytes).unwrap();
+    Answer { out: text(done.stdout), err: text(done.stderr), exit: done.status.code().unwrap() }
+}
+
+pub fn graph(rule: &str) -> String {
+    format!(
+        r#"{{"version":2,"topics":{{"t":{{"summary":"S."}}}},"triggers":{{"f":{{"kind":"file_glob","pattern":"src/*.ts"}}}},"lessons":{{"{rule}":{{"rule":"Rule {rule}.","topics":["t"],"triggers":["f"],"evidence":[],"status":"active","createdAt":"2026-01-01"}}}}}}"#
+    )
+}
+
+/// Two projects with a rule each, one with a rule in a folder of a host too, and a folder without any.
+pub fn place() -> TempDir {
+    let dir = TempDir::new();
+    dir.write("one/.oncebit/lessons.json", &graph("first"));
+    dir.write(&format!("one/{OWN}/lessons.json"), &graph("hosted"));
+    dir.write("two/.oncebit/lessons.json", &graph("second"));
+    for name in ["one/src/a.ts", "two/src/a.ts", "plain/src/a.ts", "tmp/keep"] {
+        dir.write(name, "");
+    }
+    dir
+}
