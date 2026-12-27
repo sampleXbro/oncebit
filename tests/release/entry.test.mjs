@@ -1,26 +1,16 @@
 // The entry of the npm package for a host program, unpacked and with a program of this test.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { basename, join } from 'node:path';
-import { root, tempDir } from './release.mjs';
-import { makePackages, version } from './registry.mjs';
+import { join } from 'node:path';
+import { root } from './release.mjs';
+import { unpacked, version } from './registry.mjs';
 
 const skip = process.platform === 'win32' && 'the small programs of this test are shell scripts';
-const own = `oncebit-${process.platform}-${process.arch}-${version}.tgz`;
 
-/** The packages below `node_modules`, with the program of this system or without it. */
 function install(t, withProgram) {
-  const dir = realpathSync(tempDir(t));
-  const files = makePackages(dir);
-  const unpack = (file, folder) => {
-    mkdirSync(folder, { recursive: true });
-    assert.equal(spawnSync('tar', ['-xzf', file, '--strip-components', '1', '-C', folder]).status, 0);
-  };
-  unpack(files.find(file => basename(file) === `oncebit-${version}.tgz`), join(dir, 'node_modules/oncebit'));
-  const program = `@oncebit/${process.platform}-${process.arch}`;
-  if (withProgram) unpack(files.find(file => basename(file) === own), join(dir, 'node_modules', program));
+  const { dir, program } = unpacked(t, withProgram);
   /** Runs this text as a module of the project. */
   const node = (text, path = '/usr/bin:/bin') => {
     const file = join(dir, 'app.mjs');
@@ -29,15 +19,14 @@ function install(t, withProgram) {
     assert.equal(done.status, 0, done.stderr);
     return JSON.parse(done.stdout);
   };
-  return { dir, node };
+  return { dir, program, node };
 }
 
 test('a host gets the version, the tools and each way to start the program', { skip }, t => {
-  const { dir, node } = install(t, true);
+  const { dir, program, node } = install(t, true);
   const got = node(`const { version, tools, run, lessons, checkProgram, commandLine, programPath } = oncebit;
     console.log(JSON.stringify([version, tools, await checkProgram(), await run(['code', '3']), await run(['in'], { input: 'é' }),
       await lessons(['query', '--file', 'a.ts']), commandLine(['mcp'], { folder: 'x' }), programPath(), Object.keys(oncebit).sort()]));`);
-  const program = join(dir, 'node_modules', `@oncebit/${process.platform}-${process.arch}/oncebit`);
   assert.deepEqual(got, [
     version, JSON.parse(readFileSync(join(root, 'src/mcp/tools.json'), 'utf8')), version,
     { exitCode: 3, stdout: '', stderr: 'to people\n' }, { exitCode: 0, stdout: 'é', stderr: '' },

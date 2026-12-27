@@ -2,16 +2,16 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { packFakes, root } from './release.mjs';
+import { packFakes, root, tempDir } from './release.mjs';
 
 const isWindows = process.platform === 'win32';
 export const version = readFileSync(join(root, 'Cargo.toml'), 'utf8').match(/^version = "(.*)"$/m)[1];
 
 /** What a caller can see of a program: its arguments, its input, its exit code and how it ends. */
 const FAKE = target => `#!/bin/sh
-while :; do case "$1" in --json | --root=* | --folder=* | --as=*) shift ;; *) break ;; esac; done
+while :; do case "$1" in --json | --root=* | --folder=* | --as=* | --marker=*) shift ;; *) break ;; esac; done
 case "$1" in
   --target) echo ${target} ;;
   args) shift; printf '<%s>' "$@" ;;
@@ -30,6 +30,19 @@ export function makePackages(dir, dist) {
   const done = spawnSync(process.execPath, [join(root, 'scripts/npm.mjs'), dist, out], { encoding: 'utf8' });
   if (done.status !== 0) throw new Error(done.stderr);
   return readdirSync(out).sort().map(name => join(out, name));
+}
+
+/** A folder with the packages below `node_modules`, and the program of this system when it is wanted. */
+export function unpacked(t, withProgram) {
+  const dir = realpathSync(tempDir(t));
+  const files = makePackages(dir);
+  const program = `@oncebit/${process.platform}-${process.arch}`;
+  for (const name of ['oncebit', ...(withProgram ? [program] : [])]) {
+    const folder = join(dir, 'node_modules', name);
+    mkdirSync(folder, { recursive: true });
+    tar('-xzf', files.find(file => manifestOf(file).name === name), '--strip-components', '1', '-C', folder);
+  }
+  return { dir, program: join(dir, 'node_modules', program, 'oncebit') };
 }
 
 /** In the folder of the file: for the `tar` of Git the `D:` of a Windows path is the name of another computer. */

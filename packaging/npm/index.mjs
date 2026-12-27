@@ -1,14 +1,11 @@
 // Oncebit for Node.js. Each call starts the program of this package, unless `binary` names another one.
-import { createRequire } from 'node:module';
 import * as adapter from './adapters/node/index.mjs';
+import about from './lib/about.cjs';
 import program from './lib/program.cjs';
 
-const load = createRequire(import.meta.url);
-
 export { OncebitError, project, sync } from './adapters/node/index.mjs';
-export const { version } = load('./package.json');
-/** What the MCP server answers to `tools/list`. */
-export const tools = load('./tools.json');
+/** `tools` is what the MCP server answers to `tools/list`. */
+export const { version, tools } = about;
 
 export function programPath() {
   try {
