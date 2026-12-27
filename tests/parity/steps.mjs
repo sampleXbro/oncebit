@@ -53,11 +53,11 @@ export const has = (...texts) => (stdout, status, stderr = '') => {
 export const PROJECT = { 'agentsmesh.yaml': 'version: 1\ntargets: [claude-code]\n', 'package.json': '{}' };
 
 /**
- * Set lessons up in the project. The hint for teammates without the program has its own words in ours (a
- * decision), so the view hides them. The host gives it only next to a package.json, ours always.
+ * Set lessons up in the project. The hint for teammates without the program and the last words about the next steps
+ * are our own (a decision), so the view hides them. The host gives the hint only next to a package.json, ours always.
  */
 export const init = (...args) => ({
-  view: (text) => text.replace(/Lessons recall hooks call [^\n"]*/, '<team hint>'),
+  view: (text) => text.replace(/Lessons recall hooks call [^\n"]*/, '<team hint>').replace(/^\S*✓ \S*Lessons (?:subsystem|are) ready [^]*/m, '<next steps>'),
   ...cli('init', '--lessons', ...args),
 });
 
@@ -144,3 +144,6 @@ export function graph(rows, extra = {}) {
   }
   return { ...made, ...extra };
 }
+
+/** A view: only our program tells the new path of a renamed file (a decision). */
+export const withoutNewName = (text) => text.replaceAll(/ Git shows that the file is now \\?".*?\\?"\./g, '');

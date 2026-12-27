@@ -6,6 +6,8 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 pub const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
+/// The line of a project of AgentsMesh.
+pub const ATTRIBUTE: &str = ".agentsmesh/lessons/lessons.json merge=agentsmesh-lessons";
 
 pub struct Repo {
     pub dir: TempDir,

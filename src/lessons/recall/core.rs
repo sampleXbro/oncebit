@@ -4,12 +4,12 @@ use super::config::load_recall_config;
 use super::telemetry::{Recalled, record_recall};
 use crate::lessons::graph::Graph;
 use crate::lessons::hook::{exact::own_rule_first, slots::share_slots};
-use crate::lessons::logs::outcome::load_effectiveness;
+use crate::lessons::logs::{outcome::load_effectiveness, outcome_log::OutcomeLog};
 use crate::lessons::matching::normalize::normalize_recall_file;
 use crate::lessons::ranking::{RankOptions, lexical::{MatchResult, match_lessons}, rank_lessons, within_token_budget};
 use crate::lessons::session::cache::{SessionDedup, commit_seen, filter_unseen, open_session_dedup};
 use crate::lessons::session::fastpath::{GraphStamp, refresh};
-use crate::lessons::text::terms::{Corpus, build_corpus};
+use crate::lessons::text::terms::{Corpus, query_terms};
 use crate::lessons::types::{Matched, Query, Ranked, RecallOptions, RecallResult, TokenBudget};
 use std::cell::OnceCell;
 use std::collections::HashSet;
@@ -33,8 +33,8 @@ pub struct DraftOptions<'a> {
     pub all: bool,
     /// Lessons that the caller shows anyway. They take no place.
     pub known: &'a [String],
-    /// Where the word counts of the graph are kept for the next recall.
-    pub corpus: Option<&'a OnceCell<Corpus>>,
+    /// The outcome log, when the caller may have read it already.
+    pub log: Option<&'a OnceCell<OutcomeLog>>,
 }
 
 /// What was shown of a draft.
@@ -63,10 +63,14 @@ fn caps(root: &str, options: &DraftOptions) -> (Option<usize>, Option<usize>) {
 pub fn draft_recalls<'g>(
     root: &str, graph: &'g Graph, queries: Vec<Query>, dedup: Option<&SessionDedup>, options: &DraftOptions,
 ) -> Vec<Draft<'g>> {
-    let matched = |query: Query| {
+    let normalized = |query: Query| {
         let file = query.file.as_ref().map(|file| normalize_recall_file(file, root, None));
-        let query = Query { file, ..query };
-        let found = match_lessons(graph, &query);
+        Query { file, ..query }
+    };
+    let queries: Vec<Query> = queries.into_iter().map(normalized).collect();
+    let corpus = Corpus::new(graph, queries.iter().flat_map(query_terms).collect());
+    let matched = |query: Query| {
+        let found = match_lessons(graph, &query, &corpus);
         // Leave out what was shown before ranking, so that new lessons fill the limits.
         let mut fresh = match dedup {
             Some(dedup) => filter_unseen(dedup, found.matches.clone()),
@@ -80,14 +84,15 @@ pub fn draft_recalls<'g>(
     if ids.is_empty() {
         return drafts; // nothing to rank, so the log need not be read
     }
-    let effectiveness = load_effectiveness(root, graph, &ids);
-    let (limit, max_tokens) = caps(root, options);
     let own = OnceCell::new();
+    let log = options.log.unwrap_or(&own).get_or_init(|| OutcomeLog::read(root));
+    let effectiveness = load_effectiveness(log, graph, &ids);
+    let (limit, max_tokens) = caps(root, options);
     let caps = RankOptions {
         limit,
         max_tokens,
         effectiveness: Some(&effectiveness),
-        corpus: Some(options.corpus.unwrap_or(&own).get_or_init(|| build_corpus(graph))),
+        corpus: Some(&corpus),
     };
     for draft in &mut drafts {
         draft.ranked = rank_lessons(graph, &draft.query, &draft.fresh, &caps);

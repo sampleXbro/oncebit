@@ -23,7 +23,7 @@ pub fn task_recall(project: &Project, task: Option<&str>) -> Option<Injection> {
     }
     let mut parts = session_notices(project, Some(project.graph()));
     if !recalled.is_empty() {
-        parts.push(recall_text("Recalled oncebit lessons for this task", &recalled));
+        parts.push(recall_text(&project.root, "Recalled oncebit lessons for this task", &recalled));
     }
     inject("UserPromptSubmit", &parts)
 }

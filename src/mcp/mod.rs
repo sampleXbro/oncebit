@@ -6,6 +6,7 @@ mod deprecate;
 pub mod errors;
 mod guards;
 mod instructions;
+mod old_fields;
 mod protocol;
 mod query;
 mod schema;
@@ -47,7 +48,7 @@ pub fn serve(folder: String) -> i32 {
     };
     let complete = wire::read_lines(Patient(std::io::stdin().lock()), |lines| {
         // A line that breaks the program must not end the session of the client.
-        let receive = |line: &&str| catch_unwind(AssertUnwindSafe(|| receive(line, instructions, &mut calls))).unwrap_or(true);
+        let receive = |line: &&str| catch_unwind(AssertUnwindSafe(|| receive(line, &instructions, &mut calls))).unwrap_or(true);
         lines.iter().all(receive) && calls.start(send)
     });
     if !complete {

@@ -71,9 +71,7 @@ impl Outcome {
                 Line::Success(text) => console::success(text),
                 Line::Warn(text) => console::warn(text),
                 Line::Error(text) => console::error(text),
-                Line::Raw(text) => {
-                    console::write_out(text);
-                }
+                Line::Raw(text) => console::raw(text),
             }
         }
         self.exit

@@ -1,92 +1,54 @@
 //! Schema checks with the issue texts AgentsMesh prints.
+use super::check::{Check, SHORT, Step, fields, has_no_length};
 use super::issues::SchemaIssues;
 use super::model::{Graph, Lesson, Status, Topic, Trigger, TriggerKind};
-use crate::js::{Json, Map, Regex, quote, text::slice};
-use std::sync::LazyLock;
+use super::shape::{MAX_ID_LENGTH, is_date, is_id};
+use crate::js::{Json, Map, text::slice};
 
-static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[a-z0-9-]+$", ""));
-static DATE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z?)?$", ""));
-
-/// Many messages and findings name an id, so a very long one could fill the memory. Capture makes ids of about 60.
-const MAX_ID_LENGTH: usize = 300;
-
-const SHORT: &str = "Too small: expected string to have >=1 characters";
+const GRAPH_KEYS: [&str; 4] = ["version", "lessons", "topics", "triggers"];
+const LESSON_KEYS: [&str; 9] = ["rule", "rationale", "topics", "triggers", "evidence", "status", "supersededBy", "createdAt", "scope"];
 
 /// Reads a graph value, or lists what does not fit the schema.
 pub fn parse_graph(raw: &Json) -> Result<Graph, SchemaIssues> {
+    take_graph(raw.clone())
+}
+
+/// The same for a value that nobody needs any more: its texts are moved and not copied.
+pub fn take_graph(mut raw: Json) -> Result<Graph, SchemaIssues> {
     let mut check = Check::default();
-    let graph = check.graph(raw);
+    let graph = check.graph(&mut raw);
     if check.issues.is_empty() { graph.ok_or_else(SchemaIssues::default) } else { Err(check.issues) }
 }
 
-#[derive(Default)]
-struct Check {
-    path: Vec<String>,
-    issues: SchemaIssues,
-}
-
-impl Check {
-    fn issue(&mut self, message: impl Into<String>) {
-        self.issues.add(&self.path, message.into());
-    }
-
-    fn at<T>(&mut self, key: &str, run: impl FnOnce(&mut Self) -> T) -> T {
-        self.path.push(key.to_string());
-        let result = run(self);
-        self.path.pop();
-        result
-    }
-
-    fn wrong_type(&mut self, expected: &str, got: Option<&Json>) {
-        let received = got.map_or("undefined", Json::type_name);
-        self.issue(format!("Invalid input: expected {expected}, received {received}"));
-    }
-
-    fn object<'j>(&mut self, value: Option<&'j Json>, expected: &str) -> Option<&'j Map<Json>> {
-        let map = value.and_then(Json::as_obj);
-        if map.is_none() {
-            self.wrong_type(expected, value);
-        }
-        map
-    }
-
-    fn unknown_keys(&mut self, map: &Map<Json>, known: &[&str]) {
-        let extra: Vec<String> = map.keys().filter(|key| !known.contains(key)).map(quote).collect();
-        if !extra.is_empty() {
-            let noun = if extra.len() == 1 { "key" } else { "keys" };
-            self.issue(format!("Unrecognized {noun}: {}", extra.join(", ")));
-        }
-    }
-
-    fn graph(&mut self, raw: &Json) -> Option<Graph> {
-        let map = self.object(Some(raw), "object")?;
-        let version = map.get("version").and_then(Json::as_num).filter(|v| *v == 1.0 || *v == 2.0);
+impl<'j> Check<'j> {
+    fn graph(&mut self, raw: &'j mut Json) -> Option<Graph> {
+        let ([version, lessons, topics, triggers], extra) = fields(self.object(Some(raw), "object")?, GRAPH_KEYS);
+        let version = version.and_then(|v| v.as_num()).filter(|v| *v == 1.0 || *v == 2.0);
         if version.is_none() {
-            self.at("version", |c| c.issue("Invalid input"));
+            self.at(Step::Key("version"), |c| c.issue("Invalid input"));
         }
-        let lessons = self.record(map, "lessons", Self::lesson);
-        let topics = self.record(map, "topics", |c, value| {
-            let map = c.object(Some(value), "object")?;
-            let summary = c.text(map, "summary", "topic summary must not be empty");
-            c.unknown_keys(map, &["summary"]);
+        let lessons = self.record(lessons, "lessons", Self::lesson);
+        let topics = self.record(topics, "topics", |c, value| {
+            let ([summary], extra) = fields(c.object(Some(value), "object")?, ["summary"]);
+            let summary = c.text(summary, "summary", "topic summary must not be empty");
+            c.unknown_keys(&extra);
             Some(Topic { summary })
         });
-        let triggers = self.record(map, "triggers", |c, value| {
-            let map = c.object(Some(value), "object")?;
-            let kind = c.option(map, "kind", &TriggerKind::ALL.map(|k| (k.name(), k)));
-            let pattern = c.text(map, "pattern", "trigger pattern must not be empty");
-            c.unknown_keys(map, &["kind", "pattern"]);
+        let triggers = self.record(triggers, "triggers", |c, value| {
+            let ([kind, pattern], extra) = fields(c.object(Some(value), "object")?, ["kind", "pattern"]);
+            let kind = c.option(kind, "kind", &TriggerKind::ALL.map(|k| (k.name(), k)));
+            let pattern = c.text(pattern, "pattern", "trigger pattern must not be empty");
+            c.unknown_keys(&extra);
             Some(Trigger { kind: kind?, pattern })
         });
-        self.unknown_keys(map, &["version", "lessons", "topics", "triggers"]);
+        self.unknown_keys(&extra);
         Some(Graph { version: version? as u32, lessons, topics, triggers })
     }
 
-    fn record<T>(&mut self, map: &Map<Json>, name: &str, mut read: impl FnMut(&mut Self, &Json) -> Option<T>) -> Map<T> {
-        self.at(name, |c| {
-            let mut out = Map::new();
-            for (id, value) in c.object(map.get(name), "record").into_iter().flat_map(Map::iter) {
+    fn record<T>(&mut self, value: Option<&'j mut Json>, name: &'j str, mut read: impl FnMut(&mut Self, &'j mut Json) -> Option<T>) -> Map<T> {
+        self.at(Step::Key(name), |c| {
+            let mut found = Vec::new();
+            for (id, value) in c.object(value, "record").into_iter().flat_map(Map::iter_mut) {
                 if id == "__proto__" {
                     continue;
                 }
@@ -94,101 +56,38 @@ impl Check {
                     c.issue(format!("The id \"{}…\" has more than {MAX_ID_LENGTH} characters", slice(id, 0, 40)));
                     continue;
                 }
-                c.at(id, |c| {
-                    if !ID.is_match(id) {
+                c.at(Step::Key(id), |c| {
+                    if !is_id(id) {
                         c.issue("Invalid key in record");
                     } else if let Some(item) = read(c, value) {
-                        out.insert(id, item);
+                        found.push((id.to_string(), item));
                     }
                 });
             }
-            out
+            found.into()
         })
     }
 
-    fn lesson(&mut self, value: &Json) -> Option<Lesson> {
-        let map = self.object(Some(value), "object")?;
-        let rule = self.text(map, "rule", "lesson rule must not be empty");
-        let rationale = map.contains_key("rationale").then(|| self.text(map, "rationale", SHORT));
-        let topics = self.list(map, "topics", Self::id);
-        if map.get("topics").is_some_and(has_no_length) {
-            self.at("topics", |c| c.issue("lesson must reference at least one topic"));
+    fn lesson(&mut self, value: &'j mut Json) -> Option<Lesson> {
+        let (values, extra) = fields(self.object(Some(value), "object")?, LESSON_KEYS);
+        let [rule, rationale, topics, triggers, evidence, status, superseded_by, created_at, scope] = values;
+        let rule = self.text(rule, "rule", "lesson rule must not be empty");
+        let rationale = rationale.map(|value| self.text(Some(value), "rationale", SHORT));
+        let no_topics = topics.as_deref().is_some_and(has_no_length);
+        let topics = self.list(topics, "topics", Self::id);
+        if no_topics {
+            self.at(Step::Key("topics"), |c| c.issue("lesson must reference at least one topic"));
         }
-        let triggers = self.list(map, "triggers", Self::id);
-        let evidence = self.list(map, "evidence", |c, item| c.filled(item, SHORT));
-        let status = self.option(map, "status", &Status::ALL.map(|s| (s.name(), s)));
-        let superseded_by = map.get("supersededBy").map(|id| self.at("supersededBy", |c| c.id(id)));
-        let created_at = self.at("createdAt", |c| c.shaped(map.get("createdAt"), &DATE, "createdAt must be ISO-8601 date or datetime"));
-        let always = map.contains_key("scope");
-        if always && map.get("scope").and_then(Json::as_str) != Some("always") {
-            self.at("scope", |c| c.issue("Invalid input: expected \"always\""));
+        let triggers = self.list(triggers, "triggers", Self::id);
+        let evidence = self.list(evidence, "evidence", |c, item| c.filled(item, SHORT));
+        let status = self.option(status, "status", &Status::ALL.map(|s| (s.name(), s)));
+        let superseded_by = superseded_by.map(|id| self.at(Step::Key("supersededBy"), |c| c.id(id)));
+        let created_at = self.at(Step::Key("createdAt"), |c| c.shaped(created_at, is_date, "createdAt must be ISO-8601 date or datetime"));
+        let always = scope.is_some();
+        if scope.is_some_and(|scope| scope.as_str() != Some("always")) {
+            self.at(Step::Key("scope"), |c| c.issue("Invalid input: expected \"always\""));
         }
-        self.unknown_keys(map, &["rule", "rationale", "topics", "triggers", "evidence", "status", "supersededBy", "createdAt", "scope"]);
+        self.unknown_keys(&extra);
         Some(Lesson { rule, rationale, topics, triggers, evidence, status: status?, superseded_by, created_at, always })
     }
-
-    fn text(&mut self, map: &Map<Json>, key: &str, empty: &str) -> String {
-        self.at(key, |c| match map.get(key) {
-            Some(value) => c.filled(value, empty),
-            None => {
-                c.wrong_type("string", None);
-                String::new()
-            }
-        })
-    }
-
-    fn filled(&mut self, value: &Json, empty: &str) -> String {
-        match value.as_str() {
-            Some(text) if !text.is_empty() => return text.to_string(),
-            Some(_) => {}
-            None => self.wrong_type("string", Some(value)),
-        }
-        // The length check also runs for an empty list in the place of a text.
-        if has_no_length(value) {
-            let list = value.as_arr().is_some() && empty == SHORT;
-            self.issue(if list { "Too small: expected array to have >=1 items" } else { empty });
-        }
-        String::new()
-    }
-
-    fn id(&mut self, value: &Json) -> String {
-        if value.as_str().is_some_and(|id| id.len() > MAX_ID_LENGTH) {
-            self.issue(format!("id has more than {MAX_ID_LENGTH} characters"));
-            return String::new();
-        }
-        self.shaped(Some(value), &ID, "id must be kebab-case")
-    }
-
-    fn shaped(&mut self, value: Option<&Json>, shape: &Regex, message: &str) -> String {
-        match value.and_then(Json::as_str) {
-            Some(text) if shape.is_match(text) => return text.to_string(),
-            Some(_) => self.issue(message),
-            None => self.wrong_type("string", value),
-        }
-        String::new()
-    }
-
-    fn list(&mut self, map: &Map<Json>, key: &str, mut read: impl FnMut(&mut Self, &Json) -> String) -> Vec<String> {
-        self.at(key, |c| match map.get(key).and_then(Json::as_arr) {
-            Some(items) => items.iter().enumerate().map(|(i, item)| c.at(&i.to_string(), |c| read(c, item))).collect(),
-            None => {
-                c.wrong_type("array", map.get(key));
-                Vec::new()
-            }
-        })
-    }
-
-    fn option<T: Copy>(&mut self, map: &Map<Json>, key: &str, options: &[(&str, T)]) -> Option<T> {
-        let given = map.get(key).and_then(Json::as_str);
-        let found = options.iter().find(|(name, _)| given == Some(name)).map(|(_, value)| *value);
-        if found.is_none() {
-            let names: Vec<String> = options.iter().map(|(name, _)| quote(name)).collect();
-            self.at(key, |c| c.issue(format!("Invalid option: expected one of {}", names.join("|"))));
-        }
-        found
-    }
-}
-
-fn has_no_length(value: &Json) -> bool {
-    matches!(value, Json::Str(text) if text.is_empty()) || matches!(value, Json::Arr(items) if items.is_empty())
 }

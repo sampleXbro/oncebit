@@ -1,6 +1,7 @@
 //! The words of a text, and the BM25 score of a rule for the words of a query.
 use crate::js::{number::log, text::lower};
-use crate::lessons::{graph::Graph, types::Query};
+use crate::lessons::{graph::Graph, types::Query, work::note};
+use std::cell::OnceCell;
 use std::collections::HashMap;
 
 const K1: f64 = 1.5;
@@ -31,37 +32,54 @@ pub fn query_terms(query: &Query) -> Vec<String> {
     fields.into_iter().flatten().flat_map(|text| tokenize(text)).collect()
 }
 
-/// What BM25 knows about all active rules.
+/// What BM25 knows about all active rules, for the terms of some queries. The rules are counted when the first score needs
+/// it, because many recalls have nothing to rank.
 #[derive(Debug)]
-pub struct Corpus {
+pub struct Corpus<'g> {
+    graph: &'g Graph,
+    terms: Vec<String>,
+    counts: OnceCell<Counts>,
+}
+
+#[derive(Debug)]
+struct Counts {
     idf: HashMap<String, f64>,
     /// Terms per rule. It is 0 or NaN when no rule has a term, and then no score needs it.
     average_length: f64,
 }
 
-pub fn build_corpus(graph: &Graph) -> Corpus {
-    let active = graph.lessons.values().filter(|lesson| lesson.is_active());
-    let rules: Vec<String> = active.map(|lesson| lower(&lesson.rule)).collect();
-    // For each term the last rule that has it and the number of rules.
-    let mut seen: HashMap<&str, (usize, f64)> = HashMap::new();
-    let mut length = 0.0;
-    for (i, rule) in rules.iter().enumerate() {
-        for term in terms(rule) {
-            length += 1.0;
-            let (last, count) = seen.entry(term).or_insert((usize::MAX, 0.0));
-            if *last != i {
-                (*last, *count) = (i, *count + 1.0);
-            }
-        }
+impl<'g> Corpus<'g> {
+    pub fn new(graph: &'g Graph, terms: Vec<String>) -> Self {
+        Self { graph, terms, counts: OnceCell::new() }
     }
-    let n = rules.len() as f64;
-    let idf = seen.into_iter().map(|(term, (_, f))| (term.to_string(), log(1.0 + (n - f + 0.5) / (f + 0.5))));
-    Corpus { idf: idf.collect(), average_length: length / n }
+
+    fn counts(&self) -> &Counts {
+        self.counts.get_or_init(|| {
+            // For each term the last rule that has it and the number of rules.
+            let mut seen: HashMap<&str, (usize, f64)> = self.terms.iter().map(|term| (term.as_str(), (usize::MAX, 0.0))).collect();
+            let (mut rules, mut length) = (0, 0.0);
+            for lesson in self.graph.lessons.values().filter(|lesson| lesson.is_active()) {
+                for term in terms(&lower(&lesson.rule)) {
+                    length += 1.0;
+                    if let Some((last, count)) = seen.get_mut(term).filter(|(last, _)| *last != rules) {
+                        (*last, *count) = (rules, *count + 1.0);
+                    }
+                }
+                rules += 1;
+            }
+            note(|work| work.rules_counted += rules);
+            let n = rules as f64;
+            let known = seen.into_iter().filter(|(_, (_, f))| *f > 0.0);
+            let idf = known.map(|(term, (_, f))| (term.to_string(), log(1.0 + (n - f + 0.5) / (f + 0.5))));
+            Counts { idf: idf.collect(), average_length: length / n }
+        })
+    }
 }
 
-/// The score of a rule for the terms of a query. It must be an active rule of the corpus: a term
-/// the corpus does not know has no weight, which makes the score NaN.
+/// The score of a rule for the terms of a query. It must be an active rule of the corpus, and the corpus must
+/// have the terms: one that it does not know has no weight, which makes the score NaN.
 pub fn bm25(query: &[String], rule: &str, corpus: &Corpus) -> f64 {
+    let corpus = corpus.counts();
     let rule = lower(rule);
     let mut counts: HashMap<&str, f64> = HashMap::new();
     let mut length = 0.0;

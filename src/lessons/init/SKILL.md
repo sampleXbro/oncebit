@@ -17,10 +17,10 @@ regression / wrong assumption / surprise and you have not captured (nor stated
 
 ## Recall — before each edit/command, and at task start
 
-`oncebit lessons query --file <path> --cmd <command> --session auto`, then apply every
+`oncebit query --file <path> --cmd <command> --session auto`, then apply every
 rule. Pure-read commands (read-only) and the query itself are exempt. **keyword-only recall
 for a specific edit is the anti-pattern** — anchor those to `--file`/`--cmd`. But at the
-START of a task (or when planning), run `oncebit lessons query --keyword "<the task's
+START of a task (or when planning), run `oncebit query --keyword "<the task's
 key terms>" --always --session auto`: that surfaces the conceptual rules no file/command
 names PLUS the universal always-on lessons — the manual equivalent of the automatic prompt
 recall on hook-capable tools. **Always pass `--session auto`**: it suppresses rules already
@@ -36,24 +36,25 @@ is on by default there — `no_dedup:true` to re-show).
    useful surprise, repeated friction, or non-obvious fix? Failing
    tests/lint/typecheck and user/review corrections — yours or anyone's — all count.
    PROCESS/TOOLING surprises count too (a sandbox command that silently no-op'd, a port
-   already in use, a library's argument shape) — trigger those with `--trigger-cmd`. So
+   already in use, a library's argument shape) — trigger those with `--cmd`. So
    does a review finding you REVIEWED then deliberately REJECTED: capture it as a "do NOT
    refactor" guard so the reasoning survives the session.
 2. **CAPTURE** a reusable imperative rule with an effective trigger (else say so):
-   `oncebit lessons add "<rule>" --topic <id> --trigger-file <glob>`. Trigger on the
+   `oncebit add "<rule>" --topic <id> --file <glob>`. Trigger on the
    file-CLASS where it will RECUR (e.g. `**/lib/use*Form*.ts`), NOT the single file you
-   discovered it in — and NOT a broad `src/**`. If the rule is a UNIVERSAL standard that
-   applies to EVERY task (a comment/test/style convention no file or command names),
-   capture it with `--scope always` instead — it needs no trigger and is delivered on
-   every task.
+   discovered it in — and NOT a broad `src/**`. If an error led you here, add its own name
+   as a second trigger (`--keyword ZoneTableError`): after the next such failure the hook
+   shows the rule. If the rule is a UNIVERSAL standard that applies to EVERY task (a
+   comment/test/style convention no file or command names), capture it with `--always`
+   instead — it needs no trigger and is delivered on every task.
 3. **RECEIPT**: emit `Lesson: captured <id>` or `Lesson: none`.
 
-At least one _effective_ trigger is required (or `--scope always` for a universal rule) or
-the capture is rejected (`UNRECALLABLE_LESSON`); prefer `--trigger-file`. No shell → MCP `lessons_query`,
+At least one _effective_ trigger is required (or `--always` for a universal rule) or
+the capture is rejected (`UNRECALLABLE_LESSON`); prefer `--file`. No shell → MCP `lessons_query`,
 `lessons_add`, `lessons_topics`, `lessons_show`, `lessons_deprecate`. Run
-`oncebit lessons --help` for every subcommand and flag: query, add, topics, show,
-deprecate, merge, untrigger, strip-markers, prune, journal, validate, resolve, stats, import-md.
-A git merge conflict in `lessons.json` → run `oncebit lessons resolve`; never hand-edit it.
+`oncebit --help` for every subcommand and flag: query, add, topics, show,
+deprecate, merge, untrigger, strip-markers, prune, list, validate, resolve, stats, import.
+A git merge conflict in `lessons.json` → run `oncebit resolve`; never hand-edit it.
 
 ### Rationalization Prevention — these excuses mean STOP
 

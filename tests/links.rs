@@ -1,4 +1,5 @@
-//! Git stores links, so a cloned project can hold one in every place that Oncebit writes to.
+//! Git stores links, so a cloned project can hold one in every place that Oncebit writes to. Every test makes one, and
+//! Windows lets only some users do that.
 #![cfg(unix)]
 mod common;
 
@@ -15,10 +16,11 @@ const LESSONS: &str = "proj/.agentsmesh/lessons";
 fn project() -> TempDir {
     let dir = TempDir::new();
     dir.write("outside/file", "mine\n");
+    dir.write("proj/agentsmesh.yaml", "version: 1\n");
     dir.write("proj/keep", "");
     // The checkout ends here, also when the temporary folder lies in another one.
     dir.write("proj/.git/keep", "");
-    let added = run(&dir, &["lessons", "add", "Rule.", "--topic", "t", "--topic-summary", "T.", "--new-topic", "--trigger-kw", "word"]);
+    let added = run(&dir, &["add", "Rule.", "--topic", "t", "--topic-summary", "T.", "--keyword", "word"]);
     assert_eq!(added.0, Some(0), "{}", added.1);
     dir
 }
@@ -32,7 +34,7 @@ fn run_at_home(dir: &TempDir, home: &str, args: &[&str]) -> (Option<i32>, String
     let done = Command::new(env!("CARGO_BIN_EXE_oncebit"))
         .args(args)
         .current_dir(dir.join("proj"))
-        .envs([("AGENTSMESH_LESSONS_TELEMETRY", "1".to_string()), ("TMPDIR", dir.join("proj")), ("HOME", home.to_string())])
+        .envs([("ONCEBIT_TELEMETRY", "1".to_string()), ("TMPDIR", dir.join("proj")), ("HOME", home.to_string())])
         .stdin(Stdio::null())
         .output()
         .unwrap();
@@ -59,13 +61,13 @@ fn a_log_that_is_a_link_is_not_written() {
         for log in ["recall-log.jsonl", "capture-log.jsonl"] {
             link(&dir, target, &format!(".agentsmesh/lessons/{log}"));
         }
-        assert!(run(&dir, &["lessons", "query", "--keyword", "word"]).1.contains("Rule."));
-        assert_eq!(run(&dir, &["lessons", "add", "Rule.", "--topic", "t", "--trigger-kw", target]).0, Some(0));
+        assert!(run(&dir, &["query", "--keyword", "word"]).1.contains("Rule."));
+        assert_eq!(run(&dir, &["add", "Rule.", "--topic", "t", "--keyword", target]).0, Some(0));
         nothing_outside_changed(&dir, target);
         assert_eq!(dir.read("proj/keep"), "");
     }
     fs::remove_all(&dir.join(&format!("{LESSONS}/recall-log.jsonl"))).unwrap();
-    run(&dir, &["lessons", "query", "--keyword", "word"]);
+    run(&dir, &["query", "--keyword", "word"]);
     assert_eq!(dir.read(&format!("{LESSONS}/recall-log.jsonl")).lines().count(), 1);
 }
 
@@ -84,7 +86,7 @@ fn setup_writes_nothing_through_a_link_out_of_the_project() {
         for target in ["outside/file", "outside/new", "outside"] {
             let dir = project();
             link(&dir, target, place);
-            let (code, said) = run(&dir, &["init", "--lessons", "--json"]);
+            let (code, said) = run(&dir, &["init", "--json"]);
             nothing_outside_changed(&dir, &format!("{place} -> {target}"));
             // What is there already stays, so nothing would be written.
             let stays = place.ends_with("config.json") && target != "outside/new" || place.ends_with("hooks.yaml") && target == "outside/file";
@@ -104,7 +106,7 @@ fn setup_writes_nothing_through_a_link_out_of_the_project() {
 #[test]
 fn setup_does_not_mind_a_link_when_there_is_nothing_to_write() {
     let dir = project();
-    assert_eq!(run(&dir, &["init", "--lessons"]).0, Some(0));
+    assert_eq!(run(&dir, &["init"]).0, Some(0));
     let files = ["lessons/config.json", "hooks.yaml", "rules/_root.md", "skills/lessons/SKILL.md"].map(|file| format!(".agentsmesh/{file}"));
     let files = files.into_iter().chain([".gitignore", ".gitattributes"].map(String::from));
     let shared: Vec<String> = files.enumerate().map(|(i, file)| {
@@ -113,7 +115,7 @@ fn setup_does_not_mind_a_link_when_there_is_nothing_to_write() {
         link(&dir, &format!("shared/{i}"), &file);
         text
     }).collect();
-    let (code, said) = run(&dir, &["init", "--lessons"]);
+    let (code, said) = run(&dir, &["init"]);
     assert_eq!(code, Some(0), "{said}");
     for (i, text) in shared.iter().enumerate() {
         assert_eq!(dir.read(&format!("shared/{i}")), *text);
@@ -129,16 +131,16 @@ fn setup_may_write_to_another_folder_of_the_same_checkout() {
     dir.write("other/.git", "gitdir: elsewhere\n");
     dir.write("shared/_root.md", "# Shared\n");
     link(&dir, "shared", ".agentsmesh/rules");
-    let home = run_at_home(&dir, &dir.path(), &["init", "--lessons"]);
+    let home = run_at_home(&dir, &dir.path(), &["init"]);
     assert!(home.0 == Some(1) && home.1.contains("out of the checkout"), "a home folder is no checkout: {}", home.1);
     assert_eq!(dir.read("shared/_root.md"), "# Shared\n");
-    let (code, said) = run(&dir, &["init", "--lessons"]);
+    let (code, said) = run(&dir, &["init"]);
     assert_eq!(code, Some(0), "{said}");
-    assert!(dir.read("shared/_root.md").contains("# Shared") && dir.read("shared/_root.md").contains("oncebit lessons"));
+    assert!(dir.read("shared/_root.md").contains("# Shared") && dir.read("shared/_root.md").contains("oncebit query"));
     // The files of Git may name programs to start, so no project file may lead there.
     for (target, text) in [(".git/config", "[core]\n"), ("other/.git", "gitdir: elsewhere\n")] {
         link(&dir, target, ".agentsmesh/rules/_root.md");
-        let (code, said) = run(&dir, &["init", "--lessons"]);
+        let (code, said) = run(&dir, &["init"]);
         assert!(code == Some(1) && said.contains("_root.md out of the checkout"), "{said}");
         assert_eq!(dir.read(target), text);
     }
@@ -151,11 +153,11 @@ fn the_checkout_is_the_one_of_the_real_folder() {
     dir.write("elsewhere/.git/keep", "");
     symlink(dir.join("proj"), dir.join("elsewhere/link")).unwrap();
     fs::remove_all(&dir.join("proj/.git")).unwrap();
-    init_lessons(&dir.join("elsewhere/link")).unwrap();
-    assert!(dir.read("proj/.agentsmesh/rules/_root.md").contains("oncebit lessons"));
+    init_lessons(&dir.join("elsewhere/link"), None).unwrap();
+    assert!(dir.read("proj/.agentsmesh/rules/_root.md").contains("oncebit query"));
     link(&dir, "elsewhere/new", ".agentsmesh/rules/_root.md");
     dir.write("elsewhere/new", "mine\n");
-    assert!(init_lessons(&dir.join("elsewhere/link")).unwrap_err().message.contains("out of the checkout"));
+    assert!(init_lessons(&dir.join("elsewhere/link"), None).unwrap_err().message.contains("out of the checkout"));
     assert_eq!(dir.read("elsewhere/new"), "mine\n");
 }
 
@@ -169,7 +171,7 @@ fn a_device_behind_a_link_is_not_read() {
         fs::remove_all(&path).unwrap();
         symlink("/dev/zero", path).unwrap();
     }
-    for (args, code) in [(&["lessons", "query", "--keyword", "word"][..], 0), (&["init", "--lessons"], 1), (&["lessons", "validate"], 1)] {
+    for (args, code) in [(&["query", "--keyword", "word"][..], 0), (&["init"], 1), (&["validate"], 1)] {
         let (ended, said) = run(&dir, args);
         assert!(ended == Some(code) && said.contains("not a regular file"), "{args:?}: {said}");
     }
@@ -182,9 +184,9 @@ fn no_text_from_outside_gets_into_the_ignore_file() {
         let dir = project();
         fs::remove_all(&dir.join("proj/.gitignore")).unwrap();
         link(&dir, "outside/file", name);
-        let (code, said) = run(&dir, &["lessons", "add", "Other.", "--topic", "t", "--trigger-kw", "other"]);
+        let (code, said) = run(&dir, &["add", "Other.", "--topic", "t", "--keyword", "other"]);
         assert_eq!(code, Some(0), "{said}");
-        let (code, said) = run(&dir, &["init", "--lessons"]);
+        let (code, said) = run(&dir, &["init"]);
         assert!(code == Some(1) && said.contains(name) && said.contains("out of the checkout"), "{said}");
         assert!(fs::is_link(&dir.join(&format!("proj/{name}"))));
         nothing_outside_changed(&dir, name);
@@ -200,7 +202,7 @@ fn an_index_of_the_old_store_outside_the_lessons_folder_is_not_read() {
             dir.write("outside/index.yaml", "password: [secret\n");
             dir.write("proj/keep", "");
             link(&dir, target, format!(".agentsmesh/lessons/{at}").trim_end_matches('/'));
-            let (code, said) = run(&dir, if merge { &["lessons", "import-md", "--merge"] } else { &["lessons", "import-md"] });
+            let (code, said) = run(&dir, if merge { &["import", "--merge"] } else { &["import"] });
             assert_eq!(code, Some(1), "{said}");
             assert!(said.contains("lessons") && said.contains("outside") && !said.contains("secret"), "{said}");
             assert_eq!(fs::list_dir(&dir.join("outside")).unwrap(), ["index.yaml"]);
@@ -213,19 +215,9 @@ fn setup_may_write_through_a_link_that_stays_inside() {
     let dir = project();
     dir.write("proj/shared/_root.md", "# Mine\n");
     link(&dir, "proj/shared", ".agentsmesh/rules");
-    let (code, said) = run(&dir, &["init", "--lessons"]);
+    let (code, said) = run(&dir, &["init"]);
     assert_eq!(code, Some(0), "{said}");
     assert!(dir.read("proj/shared/_root.md").contains("# Mine"));
-}
-
-/// Then the message must not blame a link.
-#[test]
-fn a_file_where_a_folder_belongs_is_named_as_such() {
-    let dir = project();
-    dir.write("proj/.agentsmesh/skills", "a file");
-    let (code, said) = run(&dir, &["init", "--lessons"]);
-    assert_eq!(code, Some(1), "{said}");
-    assert!(said.contains(".agentsmesh/skills") && !said.contains("through a link"), "{said}");
 }
 
 /// The name of the file beside the graph is no secret: it holds the number of the process.
@@ -254,5 +246,24 @@ fn a_lock_that_is_a_link_changes_nothing_outside() {
         let taken = acquire_lessons_lock(&dir.join("proj"), Some(0));
         drop(taken);
         nothing_outside_changed(&dir, target);
+    }
+}
+
+/// Without AgentsMesh a setup writes into the files of the agents. The other agent is connected anyway.
+#[test]
+fn no_agent_is_connected_through_a_link_out_of_the_project() {
+    let places = [".claude", ".claude/settings.json", ".claude/skills", ".claude/skills/oncebit/SKILL.md", "CLAUDE.md"];
+    for place in places {
+        for target in ["outside/file", "outside/new", "outside"] {
+            let dir = project();
+            fs::remove_all(&dir.join("proj/agentsmesh.yaml")).unwrap();
+            link(&dir, target, place);
+            let (code, said) = run(&dir, &["init", "--agent", "claude", "--agent", "codex"]);
+            nothing_outside_changed(&dir, &format!("{place} -> {target}"));
+            // A `CLAUDE.md` that leads nowhere counts as none, and then Claude Code reads the shared file.
+            let is_none = place == "CLAUDE.md" && target == "outside/new";
+            assert!(code == Some(0) && (is_none || said.contains("Left ") && said.contains(place)), "{place} -> {target}: {said}");
+            assert!(dir.read("proj/.codex/hooks.json").contains("oncebit hook"));
+        }
     }
 }

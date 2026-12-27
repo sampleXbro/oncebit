@@ -72,7 +72,7 @@ export default [
       { files: { ...more, [GRAPH]: null } }, importMd(['--merge'], exits(0, 'lessons=4')), { files: { ...more, [GRAPH]: version({}) } },
       importMd([], exits(1, 'already exists')), importMd(['--force'], exits(0, 'lessons=5')),
       { files: { ...more, [GRAPH]: '{ broken' } }, importMd(['--merge'], exits(1, 'could not be parsed')), importMd(['--force'], exits(1, 'could not be parsed')),
-      { files: { [GRAPH]: `<<<<<<< a\n${JSON.stringify(graph)}\n=======\n${JSON.stringify(graph)}\n>>>>>>> b\n` } }, importMd(['--merge'], exits(1, 'lessons resolve')),
+      { files: { [GRAPH]: `<<<<<<< a\n${JSON.stringify(graph)}\n=======\n${JSON.stringify(graph)}\n>>>>>>> b\n` } }, importMd(['--merge'], exits(1, 'oncebit resolve')),
     ],
   },
 ];

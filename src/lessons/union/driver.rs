@@ -2,17 +2,38 @@
 //! team, but Git never takes a command from a clone, so each clone needs its own setting.
 use crate::js::Json;
 use crate::js::text::trim;
-use crate::lessons::graph::paths::LESSONS_GRAPH_PATH;
+use crate::lessons::graph::place::Place;
 use crate::sys::git::{self, GitResult};
-use crate::sys::launcher::{command_launcher_exists, command_program, local_bin_exists};
+use crate::sys::launcher::{command_launcher_exists, command_program, local_bin_exists, shell_finds};
 
-/// The line for `.gitattributes`.
-pub const GITATTRIBUTES_ENTRY: &str = ".agentsmesh/lessons/lessons.json merge=agentsmesh-lessons";
+/// The file that names the driver for the whole team, relative to the project, and its line.
+pub const fn attributes(place: Place) -> (&'static str, &'static str) {
+    match place {
+        Place::Own => (".oncebit/.gitattributes", "lessons.json merge=oncebit"),
+        Place::AgentsMesh => (".gitattributes", ".agentsmesh/lessons/lessons.json merge=agentsmesh-lessons"),
+    }
+}
 
-const DRIVER_KEY: &str = "merge.agentsmesh-lessons.driver";
-const NAME_KEY: &str = "merge.agentsmesh-lessons.name";
-const DRIVER_NAME: &str = "oncebit lessons union";
-const COMMAND: &str = "oncebit lessons merge-driver %O %A %B";
+/// What the attribute calls the driver.
+const fn driver(place: Place) -> &'static str {
+    match place {
+        Place::Own => "oncebit",
+        Place::AgentsMesh => "agentsmesh-lessons",
+    }
+}
+
+const DRIVER_NAME: &str = "oncebit union of both branches";
+/// Git gives this to `sh`, on Windows too. A program that is gone would leave our side without any mark of a conflict, and
+/// the next `git add` would drop the other branch. So Git merges the lines itself then. All values are names that Git makes.
+const COMMAND: &str = "if command -v oncebit >/dev/null 2>&1; then oncebit merge-driver %O %A %B %P; \
+    else git merge-file -L ours -L base -L theirs --marker-size=%L %A %O %B; fi";
+/// Ours from before, the older one without the second half.
+const OLD_COMMANDS: [&str; 2] = [
+    "if command -v oncebit >/dev/null 2>&1; then oncebit lessons merge-driver %O %A %B; \
+        else git merge-file -L ours -L base -L theirs --marker-size=%L %A %O %B; fi",
+    "oncebit lessons merge-driver %O %A %B",
+];
+const PROGRAM: &str = "oncebit";
 
 /// AgentsMesh sets one of these. It merges in the same way, so its driver may stay.
 const AGENTSMESH_COMMANDS: [&str; 2] = [
@@ -34,24 +55,21 @@ pub enum DriverStatus {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DriverSetup {
+    pub place: Place,
     pub status: DriverStatus,
     /// What Git runs from now on, or would run.
     pub command: String,
 }
 
 impl DriverSetup {
-    fn new(status: DriverStatus) -> Self {
-        Self { status, command: COMMAND.into() }
-    }
-
-    fn failed(reason: String) -> Self {
-        Self::new(DriverStatus::Failed { reason })
+    fn new(place: Place, status: DriverStatus) -> Self {
+        Self { place, status, command: COMMAND.into() }
     }
 
     /// One line for people; `None` when there is nothing to tell.
     pub fn line(&self) -> Option<String> {
-        let command = &self.command;
-        let set = format!("git config {DRIVER_KEY} \"{command}\"");
+        let key = key(self.place, "driver");
+        let set = format!("git config {key} \"{}\"", self.command);
         match &self.status {
             DriverStatus::Configured => Some(format!("Enabled the lessons.json merge driver for this clone ({set}).")),
             DriverStatus::Updated => Some(format!("Updated the lessons.json merge driver for this clone ({set}).")),
@@ -60,7 +78,7 @@ impl DriverSetup {
                     None => format!("To use the oncebit one, run: {set}"),
                     Some(reason) => format!("The oncebit one cannot replace it yet: {reason}."),
                 };
-                Some(format!("Kept your own lessons.json merge driver ({DRIVER_KEY} = \"{existing}\"). {next}"))
+                Some(format!("Kept your own lessons.json merge driver ({key} = \"{existing}\"). {next}"))
             }
             DriverStatus::Failed { reason } => Some(format!("Could not enable the lessons.json merge driver: {reason}.")),
             DriverStatus::Unchanged | DriverStatus::Skipped => None,
@@ -86,30 +104,40 @@ impl DriverSetup {
     }
 }
 
+/// The setting of Git for a driver.
+fn key(place: Place, field: &str) -> String {
+    format!("merge.{}.{field}", driver(place))
+}
+
 /// Sets the driver of this clone where the attributes ask for one. It never fails, and a driver
 /// that somebody else chose stays.
 pub fn ensure_merge_driver(root: &str) -> DriverSetup {
+    let place = Place::of(root);
+    let setup = |status| DriverSetup::new(place, status);
     // Git refuses this outside a work tree.
-    let attribute = run(root, &["check-attr", "merge", "--", LESSONS_GRAPH_PATH]);
-    if !attribute.ok() || !trim(&attribute.stdout).ends_with(": merge: agentsmesh-lessons") {
-        return DriverSetup::new(DriverStatus::Skipped);
+    let attribute = run(root, &["check-attr", "merge", "--", place.graph()]);
+    if !attribute.ok() || !trim(&attribute.stdout).ends_with(&format!(": merge: {}", driver(place))) {
+        return setup(DriverStatus::Skipped);
     }
-    let existing = config_value(root, DRIVER_KEY);
+    let [driver_key, name_key] = ["driver", "name"].map(|field| key(place, field));
+    let existing = config_value(root, &driver_key);
+    let is_old = existing.as_deref().is_some_and(|command| OLD_COMMANDS.contains(&command));
     let status = match existing.as_deref() {
         None => DriverStatus::Configured,
         Some(COMMAND) => DriverStatus::Unchanged,
+        Some(_) if is_old => DriverStatus::Updated,
         Some(command) if !AGENTSMESH_COMMANDS.contains(&command) => {
-            return DriverSetup::new(DriverStatus::Custom { existing: command.into(), reason: launch_problem() });
+            return setup(DriverStatus::Custom { existing: command.into(), reason: launch_problem() });
         }
         Some(command) if agentsmesh_starts(root, command) => DriverStatus::Unchanged,
         Some(_) => DriverStatus::Updated,
     };
     let kept = existing.filter(|_| status == DriverStatus::Unchanged);
-    // A driver that does not start leaves our side without markers: worse than no driver.
-    if let Some(reason) = launch_problem().filter(|_| kept.is_none()) {
-        return DriverSetup::failed(reason);
+    // Ours merges the lines when the program is gone, so it is always better than an old one.
+    if let Some(reason) = launch_problem().filter(|_| kept.is_none() && !is_old) {
+        return setup(DriverStatus::Failed { reason });
     }
-    let settings = [(DRIVER_KEY, COMMAND, kept.is_none()), (NAME_KEY, DRIVER_NAME, config_value(root, NAME_KEY).is_none())];
+    let settings = [(&driver_key, COMMAND, kept.is_none()), (&name_key, DRIVER_NAME, config_value(root, &name_key).is_none())];
     for (key, value, _) in settings.into_iter().filter(|(_, _, missing)| *missing) {
         let set = run(root, &["config", "--local", key, value]);
         if !set.ok() {
@@ -117,19 +145,19 @@ pub fn ensure_merge_driver(root: &str) -> DriverSetup {
                 "" => format!("exit {}", set.status),
                 detail => detail.to_string(),
             };
-            return DriverSetup::failed(format!("git config failed ({detail}); run: git config {DRIVER_KEY} \"{COMMAND}\""));
+            let reason = format!("git config failed ({detail}); run: git config {driver_key} \"{COMMAND}\"");
+            return setup(DriverStatus::Failed { reason });
         }
     }
-    DriverSetup { status, command: kept.unwrap_or_else(|| COMMAND.into()) }
+    DriverSetup { place, status, command: kept.unwrap_or_else(|| COMMAND.into()) }
 }
 
 /// Why Git could not start our driver; `None` when it can.
 fn launch_problem() -> Option<String> {
-    (!command_launcher_exists(COMMAND)).then(|| {
+    (!shell_finds(PROGRAM)).then(|| {
         format!(
-            "`{}` is not installed on PATH (npx and package-script bin folders do not count), so git could not \
-             start the driver; install oncebit on PATH",
-            command_program(COMMAND)
+            "`{PROGRAM}` is not installed on PATH (npx and package-script bin folders do not count), so git could not \
+             start the driver; install oncebit on PATH"
         )
     })
 }

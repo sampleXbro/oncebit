@@ -4,7 +4,7 @@ pub mod signals;
 
 use super::graph::Graph;
 use super::matching::newest_first;
-use super::text::terms::{Corpus, bm25, build_corpus, query_terms};
+use super::text::terms::{Corpus, bm25, query_terms};
 use super::types::{Matched, Query, RankReason, Ranked};
 use crate::js::text;
 use signals::{topic_coherence, trigger_specificity};
@@ -32,8 +32,8 @@ pub struct RankOptions<'a> {
     pub max_tokens: Option<usize>,
     /// How well each lesson worked so far, from 0 to 1. One without a score counts as 1.
     pub effectiveness: Option<&'a HashMap<String, f64>>,
-    /// The word counts of the graph, when several queries share them.
-    pub corpus: Option<&'a Corpus>,
+    /// The word counts of the graph, when several queries share them. They must hold the terms of this query.
+    pub corpus: Option<&'a Corpus<'a>>,
 }
 
 /// About four characters make one token.
@@ -59,7 +59,7 @@ pub fn rank_lessons(graph: &Graph, query: &Query, matches: &[Matched], options: 
     }
     let reasons = match options.corpus {
         Some(corpus) => reasons(graph, query, matches, corpus),
-        None => reasons(graph, query, matches, &build_corpus(graph)),
+        None => reasons(graph, query, matches, &Corpus::new(graph, query_terms(query))),
     };
     let scores = scores(matches, &reasons, options.effectiveness);
     let mut rows: Vec<_> = matches.iter().zip(scores).zip(reasons).collect();

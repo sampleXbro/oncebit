@@ -70,7 +70,7 @@ impl LessonsError {
     pub fn catch_all_glob(pattern: &str) -> Self {
         Self::capture("CATCH_ALL_GLOB", format!(
             "File glob {} matches every file, so the lesson would be recalled on every edit. \
-             For a rule that applies to every task, use --scope always (scope: \"always\" over MCP). \
+             For a rule that applies to every task, use --always (always: true over MCP). \
              Otherwise use a file-class glob like \"src/lib/use*Form*.ts\".",
             quote(pattern)
         ))
@@ -104,7 +104,7 @@ impl LessonsError {
     }
 
     pub fn no_trigger() -> Self {
-        Self::capture("NO_TRIGGER", "A lesson needs at least one trigger to be recallable. Pass --trigger-file <glob> (preferred), --trigger-cmd <regex>, or --trigger-kw <text>.")
+        Self::capture("NO_TRIGGER", "A lesson needs at least one trigger to be recallable. Pass --file <glob> (preferred), --cmd <regex>, or --keyword <text>.")
     }
 
     pub fn unknown_lesson(id: &str) -> Self {
@@ -139,7 +139,7 @@ impl LessonsError {
     pub fn last_trigger(id: &str) -> Self {
         Self::coded("LAST_TRIGGER", format!(
             "Refusing to remove the only trigger of active lesson \"{id}\" — it would become unreachable. \
-             Add a replacement trigger first (lessons add \"<same rule>\" --topic ...), then untrigger."
+             Add a replacement trigger first (oncebit add \"<same rule>\" --topic ...), then untrigger."
         ))
     }
 }

@@ -1,4 +1,6 @@
 // Public adapter API. AgentsMesh owns the session and final delivery.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { field, inside } from './fields.mjs';
 import { reason, run } from './program.mjs';
 
@@ -12,7 +14,8 @@ async function invoke({ binary, root, files = [], failedChecks = [] }, args) {
     if (symbol !== undefined) args.push('--symbol', field(symbol, 512));
   }
   for (const check of failedChecks) args.push('--check', field(check, 1024));
-  return JSON.parse(await run(binary, args, root, 3000));
+  const { stdout, said } = await run(binary, args, root, 3000);
+  return { answer: JSON.parse(stdout), said };
 }
 
 /** The files a link can name. One outside the project says nothing about the others. */
@@ -24,7 +27,7 @@ function linkable({ root, files = [] }) {
 
 /** Native recall includes ordinary file matches and retains the public CLI limit. */
 export async function recall(options) {
-  return invoke(options, ['recall', '--agentsmesh', '--limit', String(options.limit ?? 3)]);
+  return (await invoke(options, ['index', 'query', '--project', '--limit', String(options.limit ?? 3)])).answer;
 }
 
 /**
@@ -47,10 +50,12 @@ export async function augment(base, graph, options) {
   }
   const fallback = [...ordinary.values()];
   const files = linkable(options);
-  if (!options.failedChecks?.length && !files.length) return { lessons: fallback };
+  const asked = options.failedChecks?.length || files.length;
+  // Only links promote rows. A project without them costs no program start.
+  if (!asked || !existsSync(join(options.root, '.oncebit', 'links.json'))) return { lessons: fallback };
   try {
     // Request only ranked IDs. No fixed overfetch can account for an arbitrary seen set.
-    const ids = await invoke({ ...options, files }, ['candidates', '--agentsmesh']);
+    const { answer: ids, said } = await invoke({ ...options, files }, ['index', 'candidates', '--project']);
     if (!Array.isArray(ids) || !ids.every(id => typeof id === 'string'))
       throw new Error('Invalid candidate response');
     const selected = new Map();
@@ -65,7 +70,7 @@ export async function augment(base, graph, options) {
       if (selected.size === rows) break;
       if (!selected.has(item.id)) selected.set(item.id, item);
     }
-    return { lessons: [...selected.values()] };
+    return { lessons: [...selected.values()], ...(said && { warning: 'Oncebit: ' + said }) };
   } catch (error) {
     return { lessons: fallback, warning: 'Oncebit lookup failed: ' + reason(error, options.binary) };
   }

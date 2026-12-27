@@ -21,7 +21,7 @@ fn field(value: &str, max: usize) -> Result<String, Error> {
     Ok(value.to_owned())
 }
 
-fn path(raw: &str) -> Result<String, Error> {
+pub(crate) fn path(raw: &str) -> Result<String, Error> {
     let path = field(raw, 4096)?.replace('\\', "/");
     let path = path.trim_start_matches("./");
     if path.contains(':') || path.split('/').any(|p| matches!(p, "" | "." | "..")) {

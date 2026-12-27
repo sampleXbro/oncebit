@@ -1,12 +1,14 @@
-# Oncebit roadmap to AgentsMesh Lessons parity
+# Oncebit roadmap
 
-> **Status on 24 December 2026, version 0.5.0.** The releases 0.2.0 to 0.5.0 below are built, in one step. The [validation notes](VALIDATION.md) show the evidence for each acceptance test. Open are:
+> **Status on 27 December 2026, version 0.5.0.** Oncebit is a product of its own now ([decision 27](docs/decisions.md#27-oncebit-is-its-own-product-27-december-2026)), and not only an engine for AgentsMesh. The releases 0.2.0 to 0.5.0 below are built, in one step. The [validation notes](VALIDATION.md) show the evidence for each acceptance test. Open are:
 >
 > - **0.5.0:** a native Node.js binding. The Node.js entry starts the program instead, see [decision 11](docs/decisions.md).
-> - **0.6.0:** tracking functions through refactorings, and draft lessons from verified repairs.
-> - **1.0.0:** tests on Linux and Windows, a rehearsal in a real team, and the comparison on historical tasks described at the end.
+> - **0.6.0:** tracking functions through refactorings. A part is done: `oncebit validate` names the new path of a renamed file and a linked function that is gone ([decision 19](docs/decisions.md)). Draft lessons from verified repairs are dropped ([decision 20](docs/decisions.md)).
+> - **1.0.0:** a rehearsal in a real team, and the comparison on historical tasks described at the end. That comparison also needs a run without any lessons, else it cannot show that lessons help at all. The code, the tests, the installers, the Homebrew formula and the runs on every system are written ([decisions 21 and 23](docs/decisions.md)). They have not run on GitHub yet, so Linux and Windows are not proven. Later: crates.io, winget, a Scoop bucket, and certificates of Apple and Microsoft.
+> - **After the first npm release:** AgentsMesh takes `oncebit` as a dependency, and its own copy of the feature, about 130 files, goes away. This needs the published package.
+> - **For AgentsMesh.** These improvements exist only here and would help there too: the second half of the merge driver command, a `powershell` key in the hook file for Copilot, the exec form of the Claude Code hooks on Windows, `CLAUDE_PROJECT_DIR` for the MCP server, paths such as `/C:/Users`, locks between Windows and WSL, and a second try for a file that another Windows program holds open. A session folder for each user in `/tmp`, and one form of the drive letter in session names, need a change in both programs at the same time.
 >
-> The text below is the original proposal. The [Word copy](ROADMAP.docx) holds the same text without this status.
+> The text below is the original proposal, from the time when AgentsMesh was the reference. Its commands and its last paragraph about one writer are history. The [Word copy](ROADMAP.docx) holds the same text without this status.
 
 **Recommendation for Oncebit 0.1.1, 23 December 2026**
 

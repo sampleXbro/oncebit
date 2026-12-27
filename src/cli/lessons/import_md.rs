@@ -1,4 +1,4 @@
-//! `lessons import-md`: turns the old YAML and Markdown store into the graph.
+//! `oncebit import`: turns the old YAML and Markdown store into the graph.
 use super::{Call, counted};
 use crate::cli::flags::{is_on, string};
 use crate::cli::outcome::{Line, Outcome};

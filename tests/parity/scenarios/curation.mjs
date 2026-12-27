@@ -108,7 +108,7 @@ export default [
   {
     name: 'an edit that would add a problem is refused, old problems stay allowed',
     files: { [GRAPH]: graph({ a: ['Rule A.', 't', { keywords: ['a1'] }, { topics: ['t', 'ghost'] }], b: ['Rule B.', 't', { keywords: ['bee'] }] }) },
-    steps: [lessons('validate'), lessons('add', 'New one.', '--topic', 't', '--trigger-kw', 'newer'), lessons('deprecate', 'b'), lessons('untrigger', 'a', 't-k-0'), lessons('validate', '--json')],
+    steps: [lessons('validate'), lessons('add', 'New one.', '--topic', 't', '--keyword', 'newer'), lessons('deprecate', 'b'), lessons('untrigger', 'a', 't-k-0'), lessons('validate', '--json')],
   },
   {
     name: 'effect findings in validate',

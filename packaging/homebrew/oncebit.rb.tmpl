@@ -1,0 +1,71 @@
+class Oncebit < Formula
+  desc "Lessons for coding agents, shown before the same mistake happens again"
+  homepage "{{REPOSITORY}}"
+  license "MIT"
+
+  livecheck do
+    url :stable
+    strategy :github_latest
+  end
+
+  # Homebrew wants current build tools for an archive, even when nothing is built. A bottle needs none.
+  bottle do
+    root_url "{{RELEASE}}"
+    sha256 cellar: :any_skip_relocation, arm64_big_sur: "{{SHA256 .arm64_big_sur.bottle.tar.gz}}"
+    sha256 cellar: :any_skip_relocation, big_sur:       "{{SHA256 .big_sur.bottle.tar.gz}}"
+    sha256 cellar: :any_skip_relocation, arm64_linux:   "{{SHA256 .arm64_linux.bottle.tar.gz}}"
+    sha256 cellar: :any_skip_relocation, x86_64_linux:  "{{SHA256 .x86_64_linux.bottle.tar.gz}}"
+  end
+
+  head do
+    url "{{REPOSITORY}}.git", branch: "main"
+    depends_on "rust" => :build
+  end
+
+  on_macos do
+    on_arm do
+      url "{{RELEASE}}/oncebit-{{VERSION}}-aarch64-apple-darwin.tar.gz"
+      sha256 "{{SHA256 -aarch64-apple-darwin.tar.gz}}"
+    end
+    on_intel do
+      url "{{RELEASE}}/oncebit-{{VERSION}}-x86_64-apple-darwin.tar.gz"
+      sha256 "{{SHA256 -x86_64-apple-darwin.tar.gz}}"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "{{RELEASE}}/oncebit-{{VERSION}}-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "{{SHA256 -aarch64-unknown-linux-musl.tar.gz}}"
+    end
+    on_intel do
+      url "{{RELEASE}}/oncebit-{{VERSION}}-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "{{SHA256 -x86_64-unknown-linux-musl.tar.gz}}"
+    end
+  end
+
+  def install
+    if build.head?
+      system "cargo", "install", *std_cargo_args
+    else
+      bin.install "oncebit"
+    end
+    prefix.install "docs"
+    pkgshare.install "adapters", "examples"
+  end
+
+  test do
+    # The home folder of the test is no place for a project.
+    mkdir "project" do
+      system "git", "init"
+      system bin/"oncebit", "init", "--agent", "claude"
+      system bin/"oncebit", "add", "Run the tests before a commit",
+             "--topic", "tests", "--topic-summary", "Tests", "--file", "src/*.rs"
+      assert_equal "Run the tests before a commit\n", shell_output("#{bin}/oncebit query --file src/main.rs")
+
+      event = JSON.generate(session_id: "brew", cwd: Dir.pwd, hook_event_name: "PreToolUse",
+                            tool_name: "Edit", tool_input: { file_path: "src/main.rs" })
+      assert_match "Run the tests before a commit", pipe_output("#{bin}/oncebit hook", event, 0)
+    end
+  end
+end

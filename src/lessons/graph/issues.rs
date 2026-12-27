@@ -18,9 +18,9 @@ pub struct SchemaIssues {
 }
 
 impl SchemaIssues {
-    pub(super) fn add(&mut self, path: &[String], message: String) {
+    pub(super) fn add(&mut self, path: impl FnOnce() -> Vec<String>, message: String) {
         if self.first.len() < MAX_ISSUES {
-            self.first.push(SchemaIssue { path: path.to_vec(), message });
+            self.first.push(SchemaIssue { path: path(), message });
         } else {
             self.more += 1;
         }

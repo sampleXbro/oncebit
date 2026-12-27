@@ -1,0 +1,25 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: The output of `oncebit --version`, your system and processor, and how you installed it.
+      placeholder: 0.5.0, Windows 11 on ARM, install.ps1
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened?
+      description: The commands and their output. Please remove private details from lessons.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true

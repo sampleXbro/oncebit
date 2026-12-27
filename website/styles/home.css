@@ -1,0 +1,86 @@
+section { position: relative }
+section h2 + .lead, section h2 + p { margin-top: 1.5rem }
+.stage { position: relative }
+.hero .in, .last .in { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); align-items: center; gap: 2rem; min-height: 100vh; min-height: 100svh; padding-block: 6rem 5rem }
+.hero .stage, .last .stage { height: min(76vh, 46vw, 38rem); margin-inline: clamp(-4vw, (100vw - 96rem) / 2, 0px) clamp(-14vw, (84rem - 100vw) / 2, 0px) }
+.hero h1 { font-size: clamp(3rem, min(7.2vw, 11.2vh), 7.6rem); line-height: .91; margin-right: -.8em }
+.hero .lead { max-width: 34em; margin: clamp(1.4rem, 3.4vh, 2.4rem) 0; font-weight: 500 }
+/* The box is a little larger than the word: letters reach over their own width. */
+.word { display: inline-block; overflow: clip; padding: 0 .07em .16em .04em; margin: 0 -.07em -.16em -.04em }
+.word > span { display: inline-block }
+.quick { max-width: 41rem; margin-top: 1.5rem }
+.quick pre { font-size: .84rem }
+.quick p { margin-bottom: .4rem; font-weight: 600; font-size: .95rem }
+@keyframes up { from { transform: translateY(105%) rotate(7deg) } }
+@keyframes show { from { opacity: 0; translate: 0 1.4rem } }
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .word > span { transform-origin: 0 100%; animation: up .85s cubic-bezier(.2, .85, .2, 1) both; animation-delay: calc(var(--i) * 50ms) }
+  .hero .lead, .hero .go, .quick { animation: show .8s .45s ease-out both }
+  .hero .go { animation-delay: .6s }
+  .quick { animation-delay: .75s }
+}
+
+.story { margin-top: -2.6rem; border-radius: 2.6rem 2.6rem 0 0; padding: clamp(6rem, 12vw, 11rem) 0 2rem }
+.story h2 { font-size: clamp(2.7rem, 7.4vw, 7.4rem) }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: clamp(2rem, 6vw, 6rem); min-height: 96vh }
+.step .stage { height: min(68vh, 44vw) }
+.step h3 { font: 700 clamp(1.9rem, 3.2vw, 3rem)/1 var(--display); letter-spacing: -.035em }
+.step p { max-width: 32em; margin: 1rem 0 1.6rem }
+.story .term, .when .term { background: #2a1b36; border: 1px solid #ffffff1c; box-shadow: 0 1.6rem 3.5rem #0a040f99 }
+.step .proof { margin: 1.6rem 0 0 }
+.proof strong { color: var(--yellow) }
+
+.when { padding: clamp(5rem, 8vw, 8rem) 0 clamp(6rem, 11vw, 11rem) }
+.when .in { display: grid; grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.9fr); align-items: center; gap: 2rem; max-width: 100rem }
+.when h2 { font-size: clamp(2.6rem, 4.6vw, 4.6rem) }
+.show { margin-right: calc(var(--side) * -.6) }
+.answers { display: grid; justify-items: center; position: relative; z-index: 1 }
+.when .stage { height: 33vw; margin-top: -1.5rem }
+/* A line from the answer to the rule that rises in the scene. --x and --y come from there. */
+.when .stage::before { content: ""; position: absolute; left: var(--x, 50%); top: 1.5rem; height: calc(var(--y, 40%) - 1.9rem); border-left: 3px solid var(--yellow); transition: opacity .3s }
+.when:has([value="3"]:checked) .stage::before { opacity: 0 }
+.try { margin-top: 2rem }
+.try label { display: block; cursor: pointer }
+.try input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.try label span { position: relative; display: block; margin-top: .4rem; padding: .8rem 1rem .8rem 2.9rem; border: 1px solid #ffffff2e; border-radius: .9rem; font-weight: 600; transition: background .2s, color .2s, translate .2s }
+.try label span::before { content: ""; position: absolute; left: 1.1rem; top: 1.15rem; width: .95rem; height: .95rem; border: 2px solid currentColor; border-radius: .25rem }
+.try label:hover span { translate: .4rem 0; background: #ffffff14 }
+.try :checked + span { background: var(--yellow); border-color: var(--yellow); color: var(--ink) }
+.try :checked + span::before { background: var(--ink) }
+.try :focus-visible + span { outline: 3px solid var(--white); outline-offset: 2px }
+.answer { grid-area: 1 / 1; align-self: end; width: min(27rem, 100%); border: 1px solid #ffffff1c; border-radius: .9rem; background: #2a1b36; box-shadow: 0 1.6rem 3.5rem #0a040f99; visibility: hidden; opacity: 0; scale: .9; transform-origin: 50% 110%; transition: opacity .25s, scale .35s cubic-bezier(.2, 1.4, .4, 1), visibility .25s }
+.when:has([value="0"]:checked) [data-case="0"], .when:has([value="1"]:checked) [data-case="1"], .when:has([value="2"]:checked) [data-case="2"], .when:has([value="3"]:checked) [data-case="3"] { visibility: visible; opacity: 1; scale: 1; transition-delay: .18s }
+.answer .term { border: 0; background: none; box-shadow: none }
+.answer p { margin: -.2rem 1.3rem 1rem; font-size: .95rem }
+
+@keyframes hinge { from { opacity: 0; transform: perspective(70rem) rotateX(32deg) translateY(6rem) scale(.94) } }
+@keyframes type { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 -1% 0 0) } }
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  @supports (animation-timeline: view()) {
+    .step .term { transform-origin: 50% 100%; animation: hinge linear both; animation-timeline: view(); animation-range: entry 0% entry 100% }
+    .step .line { animation: type linear both; animation-timeline: view(); animation-range: cover 6% cover 26% }
+  }
+}
+
+@media (max-width: 60rem) {
+  .hero .in, .last .in { grid-template-columns: minmax(0, 1fr); align-content: end; gap: .8rem; padding-block: 4.4rem 4.4rem }
+  .hero .stage, .last .stage { order: -1; height: min(25vh, 82vw); height: min(25svh, 82vw); margin: 0 }
+  .hero h1 { font-size: clamp(2.5rem, 12.6vw, 7rem); margin-right: 0 }
+  .step { grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 0; padding-top: 5rem }
+  .step .stage { order: -1; height: min(80vw, 46vh) }
+  .when .in { grid-template-columns: minmax(0, 1fr) }
+  .show { margin: 0 calc(var(--side) * -1) }
+  .answers { padding-inline: var(--side); justify-items: stretch }
+  .answer { width: auto; align-self: start }
+  .answer:not([data-case="3"]) { min-height: 100% }
+  .when .stage { height: 52vw }
+}
+/* A phone with the bars of the browser: the button has to be in the first screen. */
+@media (max-width: 60rem) and (max-height: 44rem) {
+  .hero .in { gap: .4rem; padding-block: 4.8rem 3.6rem }
+  .hero .stage { height: min(18svh, 60vw) }
+  .hero h1 { font-size: clamp(2.3rem, 11.4vw, 5rem) }
+  .hero .lead { margin-block: 1rem; font-size: 1rem; line-height: 1.5 }
+}
+@media (min-width: 60.01rem) and (max-height: 54rem) { .hero h1 { font-size: clamp(3rem, min(7.2vw, 10.2vh), 7.6rem); margin-right: -.1em } }
+@media (max-width: 79.99rem), (max-height: 43rem) { .quick { display: none } }

@@ -23,16 +23,15 @@ pub fn session_of_this_process() -> String {
 
 pub fn run(input: &Input) -> Result<Json> {
     let value = |name: &str| input.text(name).map(str::to_string);
-    let query = Query { file: value("file"), command: value("command").or_else(|| value("cmd")), keyword: value("keyword") };
+    let query = Query { file: value("file"), command: value("command"), keyword: value("keyword") };
     let wants_always = input.is_on("always");
     if !wants_always && query == Query::default() {
         let message = "lessons_query: provide at least one of file, command, keyword, or always=true to recall against.";
         return Err(McpError::new("VALIDATION_FAILED", message, None));
     }
     if query.keyword.is_some() && query.file.is_none() && query.command.is_none() {
-        console::write_err(
-            "oncebit: keyword-only recall misses file_glob/command_pattern lessons — \
-             pass file and/or command for complete recall.\n",
+        console::notice(
+            "keyword-only recall misses file_glob/command_pattern lessons — pass file and/or command for complete recall.",
         );
     }
     let Some(root) = input.root else {
@@ -40,7 +39,7 @@ pub fn run(input: &Input) -> Result<Json> {
     };
     let session = SessionOptions {
         id: Some(input.text("session").filter(|named| *named != "auto").unwrap_or(input.session)),
-        no_dedup: input.is_on("no_dedup") || input.is_on("no-dedup"),
+        no_dedup: input.is_on("no_dedup"),
         // The server never learns that the client dropped old messages, so a lesson comes back after a while.
         ttl_ms: Some(AUTO_SESSION_TTL_MS),
     };
@@ -51,7 +50,7 @@ pub fn run(input: &Input) -> Result<Json> {
     };
     let used: usize = always.lessons.iter().map(|found| text::len(&clamp_text(&found.lesson.rule, MAX_RULE_LENGTH))).sum();
     let count = |name: &str| input.args.get(name).and_then(Json::as_num).map(|number| number as usize);
-    let asked = count("max_tokens").or_else(|| count("max-tokens")).unwrap_or_else(|| load_recall_config(root).max_tokens);
+    let asked = count("max_tokens").unwrap_or_else(|| load_recall_config(root).max_tokens);
     // The limit of an answer holds inside recall, so only what is sent counts as shown.
     let room = MAX_RECALL_PAYLOAD_CHARS.saturating_sub(used) / CHARS_PER_TOKEN;
     let recall = recall_lessons(root, &query, &RecallOptions {
@@ -98,6 +97,6 @@ fn warning(root: &str, unreadable: bool, migration_error: Option<String>) -> Opt
         Some(problem) => format!("recall returned no lessons: {}", problem.message),
         None => import_warning(&migration_error?),
     };
-    console::write_err(&format!("oncebit: {warning}\n"));
+    console::notice(&warning);
     Some(warning)
 }

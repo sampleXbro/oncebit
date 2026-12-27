@@ -7,7 +7,7 @@ const BASE: &str = "common ancestor";
 const THEIRS: &str = "incoming branch";
 
 /// Writes the merge of Git into the file of our side. Conflict markers hold what clashes, together
-/// with the common ancestor, so `lessons resolve` can still combine the sides. When a merge driver
+/// with the common ancestor, so `oncebit resolve` can still combine the sides. When a merge driver
 /// fails, Git takes its file as it is for the result, so our side alone would drop the other branch.
 pub fn write_textual_merge(base: &str, ours: &str, theirs: &str) -> IoResult<()> {
     let labels = ["-L", OURS, "-L", BASE, "-L", THEIRS];

@@ -1,5 +1,6 @@
 //! The lessons tools: their list, the check of their input and the function behind each.
 use super::errors::{McpError, Result};
+use super::old_fields::renamed;
 use super::schema::problems;
 use super::suggest::explain;
 use super::{add, deprecate, query, show};
@@ -8,7 +9,6 @@ use crate::lessons::graph::{MAX_RULE_LENGTH, paths::find_lessons_project_root};
 use crate::lessons::text::rule_line::clamp_text;
 use std::sync::LazyLock;
 
-/// The tools as AgentsMesh lists them, in the words of this program.
 pub static LIST: LazyLock<Json> = LazyLock::new(|| parse_json(include_str!("tools.json")).unwrap_or_default());
 
 /// What stays the same while the server runs.
@@ -65,7 +65,7 @@ fn said(data: &Json, is_error: bool) -> Json {
 
 fn run(setup: &Setup, name: &str, tool: &Json, arguments: Option<&Json>) -> Result<Json> {
     let nothing = Json::Obj(Default::default());
-    let args = arguments.unwrap_or(&nothing);
+    let args = &renamed(name, arguments.unwrap_or(&nothing));
     let schema = tool.get("inputSchema").unwrap_or(&nothing);
     let wrong = problems(schema, Some(args));
     if !wrong.is_empty() {

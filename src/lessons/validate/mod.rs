@@ -2,13 +2,14 @@
 pub mod checks;
 pub mod health;
 pub mod keywords;
+pub mod links;
 pub mod liveness;
 pub mod never_recalled;
 pub mod quality;
 
 use super::finding::Finding;
 use super::git::project_files::ProjectFiles;
-use super::graph::{Graph, graph_to_json, parse_graph};
+use super::graph::{Graph, graph_to_json, take_graph};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
@@ -44,7 +45,7 @@ const CHECKS: [Check; 17] = [
 /// the project takes time, and a warning could not stop the write anyway.
 pub fn validate_graph(graph: &Graph, files: Option<&ProjectFiles>) -> Report {
     // A graph changed in memory can hold ids and texts that a file may not.
-    if let Err(issues) = parse_graph(&graph_to_json(graph)) {
+    if let Err(issues) = take_graph(graph_to_json(graph)) {
         return Report { ok: false, findings: vec![Finding::error("SCHEMA_INVALID", issues.to_string())] };
     }
     let mut findings = Vec::new();

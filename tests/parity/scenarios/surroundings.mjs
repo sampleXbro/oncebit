@@ -8,7 +8,7 @@ const seed = {
 };
 const EVERY = [
   'topics', 'query --file src/a.ts --always --session s1', 'query --file src/a.ts --always --session s1', 'query --keyword first --session auto --json',
-  "add 'New rule.' --topic t --trigger-file src/a.ts", 'validate', 'prune --json', 'stats',
+  "add 'New rule.' --topic t --file src/a.ts", 'validate', 'prune --json', 'stats',
 ];
 const hook = `printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"src/a.ts"},"session_id":"s2"}' |`;
 /** Run every command, and the hook twice, with `before` in front of the program and `after` behind it. */
@@ -30,7 +30,7 @@ export default [
   scenario('closed error output', all('', '2>&-')),
   scenario('input that is a folder', EVERY.map((args) => ({ sh: `$PROGRAM lessons ${args} < src` })).concat({ sh: '$PROGRAM lessons hook < src' })),
   scenario('bytes that are not text', [
-    'topics "$B"', 'show "$B"', 'query --file "$B"', 'query --keyword "first $B" --json', 'add "Rule $B." --topic t --trigger-kw "x$B"', 'add "Rule." --topic "t$B" --trigger-kw y',
+    'topics "$B"', 'show "$B"', 'query --file "$B"', 'query --keyword "first $B" --json', 'add "Rule $B." --topic t --keyword "x$B"', 'add "Rule." --topic "t$B" --keyword y',
     '"--$B"', '"$B"', 'show t --json', 'validate',
   ].map((args) => ({ sh: `B=$(printf 'a\\377b\\303'); $PROGRAM lessons ${args}` }))),
 ];

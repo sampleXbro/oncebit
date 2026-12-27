@@ -1,5 +1,5 @@
 //! The process environment.
-use super::{command, fs, path::{from_system, resolve}};
+use super::{command, fs, path::{from_system, from_windows, resolve, same_path}};
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::process::Command;
 use std::sync::LazyLock;
@@ -28,6 +28,13 @@ pub fn cwd() -> String {
     start_dir().unwrap_or_else(|_| "/".into())
 }
 
+/// `path.resolve(path)`. The working folder is asked for only when the path needs it: macOS opens folders to find it.
+/// On Windows `/x` needs its drive.
+pub fn absolute(path: &str) -> String {
+    let complete = cfg!(unix) && path.starts_with('/');
+    resolve(&if complete { String::new() } else { cwd() }, path)
+}
+
 /// `os.homedir()`; empty when unknown.
 pub fn home_dir() -> String {
     let name = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
@@ -43,17 +50,33 @@ pub fn home_dirs() -> Vec<String> {
     if home.is_empty() {
         return Vec::new();
     }
-    let mut dirs = vec![resolve(&cwd(), &home)];
+    let mut dirs = vec![absolute(&home)];
     dirs.extend(fs::real_path(&home).ok());
     dirs
 }
 
+/// Whether `dir` is one of the folders in `homes`.
+pub fn is_home(homes: &[String], dir: &str) -> bool {
+    homes.iter().any(|home| same_path(home, dir, cfg!(windows)))
+}
+
 /// `os.tmpdir()`: no trailing slash.
 pub fn temp_dir() -> String {
-    let names: &[&str] = if cfg!(windows) { &["TEMP", "TMP"] } else { &["TMPDIR", "TMP", "TEMP"] };
-    let dir = names.iter().find_map(|name| var(name).filter(|dir| !dir.is_empty()));
-    let dir = dir.map_or_else(|| if cfg!(windows) { "C:/Windows/Temp".into() } else { "/tmp".into() }, from_system);
-    if dir.len() > 1 { dir.strip_suffix('/').unwrap_or(&dir).to_string() } else { dir }
+    temp_dir_of(cfg!(windows), var)
+}
+
+/// The temp folder that these variables name.
+pub fn temp_dir_of(windows: bool, var: impl Fn(&str) -> Option<String>) -> String {
+    let named = |names: &[&str]| names.iter().find_map(|name| var(name).filter(|dir| !dir.is_empty()));
+    let dir = if windows {
+        let system = || format!("{}/temp", named(&["SystemRoot", "windir"]).unwrap_or_else(|| "C:/Windows".into()));
+        from_windows(&named(&["TEMP", "TMP"]).unwrap_or_else(system))
+    } else {
+        named(&["TMPDIR", "TMP", "TEMP"]).unwrap_or_else(|| "/tmp".into())
+    };
+    // `C:` alone is the current folder of that drive.
+    let is_top = dir == "/" || windows && dir.ends_with(":/");
+    dir.strip_suffix('/').filter(|_| !is_top).map_or_else(|| dir.clone(), str::to_string)
 }
 
 /// Milliseconds since 1970.
@@ -83,6 +106,12 @@ pub fn host_name() -> &'static str {
         known.unwrap_or_else(ask).trim().to_string()
     });
     &NAME
+}
+
+/// Whether this Linux runs inside Windows.
+pub fn is_wsl() -> bool {
+    let kernel = || fs::read_text("/proc/sys/kernel/osrelease").unwrap_or_default();
+    cfg!(target_os = "linux") && kernel().to_ascii_lowercase().contains("microsoft")
 }
 
 /// Random bits: the standard library seeds every hasher from the random source of the system.

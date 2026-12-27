@@ -28,10 +28,11 @@ fn history_tells_deleted_from_renamed() {
     std::fs::remove_file(dir.join("kept/é.txt")).unwrap();
     let history = scan_path_history(&dir.path()).unwrap();
     assert_eq!(history.tracked, names(&["src/new.ts", "kept/é.txt"]));
-    assert_eq!(history.deleted, names(&["gone.md"]));
-    assert_eq!(history.renamed_away, names(&["src/old name.ts"]));
+    let mut removed = history.removed;
+    removed.sort();
+    assert_eq!(removed, [("gone.md".to_string(), None), ("src/old name.ts".to_string(), Some("src/new.ts".to_string()))]);
     let below = scan_path_history(&dir.join("src")).unwrap();
-    assert_eq!(below.renamed_away, names(&["old name.ts"]), "paths are relative to the project");
+    assert_eq!(below.removed, [("old name.ts".to_string(), Some("new.ts".to_string()))], "paths are relative to the project");
 }
 
 #[test]

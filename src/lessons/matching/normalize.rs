@@ -1,10 +1,8 @@
 //! The path of a touched file in the form that file globs are written for: relative to the
 //! project, with forward slashes.
-use crate::sys::path::{dirname, from_system, is_absolute, join, relative, resolve, to_slash};
-use crate::sys::{env, fs};
-
-/// More links than a real path has: `a -> b/../a` can lead back to itself for ever.
-const MAX_LINKS: usize = 256;
+use crate::sys::fs;
+pub use crate::sys::links::{real_path, real_prefix};
+use crate::sys::path::{dirname, is_absolute, relative, resolve, to_slash};
 
 /// Reads `file` in any form a caller has: absolute, with `./` or with backslashes. A path outside
 /// the project keeps its `../`. Pass `cwd` for a path that was typed in a shell.
@@ -48,43 +46,4 @@ fn is_below(root: &str, dir: &str) -> bool {
 fn relativize(root: &str, path: &str) -> String {
     let relative = relative(root, &resolve(root, path));
     to_slash(if relative.is_empty() { path } else { &relative })
-}
-
-/// `path` without links, or `None` when it cannot be read. As in AgentsMesh the letters stay as
-/// given, where the system answers with the case on disk, and a `..` in a link is taken from its
-/// text. So this proves nothing about where a file really is.
-pub fn real_path(path: &str) -> Option<String> {
-    follow_links(&resolve(&env::cwd(), path), &mut 0).ok()
-}
-
-/// The real path of the longest part that exists, and the rest as given: a file that is about to
-/// be created has no real path yet.
-pub fn real_prefix(path: &str) -> String {
-    follow_links(&resolve(&env::cwd(), path), &mut 0).unwrap_or_else(|partly| partly)
-}
-
-/// Walks down `path` and replaces each link. The error holds the real part so far and the rest.
-fn follow_links(path: &str, links: &mut usize) -> Result<String, String> {
-    let (root, mut rest) = path.split_at(path.find('/').map_or(0, |at| at + 1));
-    let mut real = root.to_string();
-    while !rest.is_empty() {
-        let (name, after) = rest.split_once('/').unwrap_or((rest, ""));
-        real = enter(join(&real, name), links).ok_or_else(|| join(&real, rest))?;
-        rest = after;
-    }
-    Ok(real)
-}
-
-/// The real path of `path`, where only the last part can be a link.
-fn enter(path: String, links: &mut usize) -> Option<String> {
-    if !std::fs::symlink_metadata(&path).ok()?.is_symlink() {
-        return Some(path);
-    }
-    *links += 1;
-    // The second check fails for a broken link and for a loop.
-    if *links > MAX_LINKS || !fs::exists(&path) {
-        return None;
-    }
-    let target = from_system(std::fs::read_link(&path).ok()?);
-    follow_links(&resolve(&dirname(&path), &target), links).ok()
 }

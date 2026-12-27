@@ -1,7 +1,6 @@
-//! `lessons show`: a topic with its rules, or one lesson with its triggers.
+//! `oncebit show`: a topic with its rules, or one lesson with its triggers.
 use super::Call;
 use crate::cli::outcome::{Line, Outcome};
-use crate::cli::usage;
 use crate::js::{Json, text};
 use crate::lessons::error::Result;
 use crate::lessons::graph::{Graph, Lesson, store::try_load_graph};
@@ -12,8 +11,7 @@ fn data(subject: &str, markdown: &str) -> Json {
 
 pub fn run(call: &Call) -> Result<Outcome> {
     let Some(id) = call.arg(0).filter(|id| !id.is_empty()) else {
-        let usage = usage::find("show").map(|show| show.usage_line()).unwrap_or_default();
-        return Ok(Outcome::failed(2, usage, data("", "")));
+        return Ok(Outcome::failed(2, call.command.signature(), data("", "")));
     };
     let graph = try_load_graph(call.root)?.unwrap_or_default();
     let markdown = topic_markdown(&graph, id).or_else(|| Some(lesson_markdown(&graph, id, graph.lessons.get(id)?)));
@@ -22,8 +20,8 @@ pub fn run(call: &Call) -> Result<Outcome> {
         None => Outcome::failed(
             1,
             format!(
-                "Unknown topic or lesson id: {id}. Run `oncebit lessons topics` to list topics, \
-                 or `oncebit lessons journal` to list lesson ids."
+                "Unknown topic or lesson id: {id}. Run `oncebit topics` to list topics, \
+                 or `oncebit list` to list lesson ids."
             ),
             data("", ""),
         ),

@@ -3,8 +3,8 @@ mod common;
 
 use common::TempDir;
 use oncebit::lessons::{
-    AddInput, AddOptions, AddTriggers, Existing, FileChange, Graph, HookOutcome, ImportOptions, PROCEDURAL_RULE, Query, RankOptions,
-    RecallOptions, SessionOptions, Status, TokenBudget, Trigger, TriggerKind, acquire_lessons_lock, add_into, capture_lesson, deprecate,
+    AddInput, AddOptions, AddTriggers, Existing, FileChange, Graph, ImportOptions, Query, RankOptions,
+    RecallOptions, SessionOptions, Status, TokenBudget, Trigger, TriggerKind, acquire_lessons_lock, add_into, agent, capture_lesson, deprecate,
     graph_file_path, import_legacy, init_lessons, is_safe_regex_pattern, lessons_lock_path, lessons_paths, load_graph, maybe_auto_migrate,
     merge, merge_graphs, mutate_graph, parse_graph, query_lessons, rank_lessons, recall_lessons, serialize_graph, strip_legacy_markers,
     strip_markers, to_rel_path, try_load_graph, untrigger, validate_graph,
@@ -35,11 +35,11 @@ fn a_project_from_setup_to_retired_lessons() {
     let root = project.path();
     assert_eq!(try_load_graph(&root).unwrap(), None);
 
-    let setup = init_lessons(&root).unwrap();
-    assert_eq!(setup.files(FileChange::Created).count(), 3);
-    assert_eq!(setup.recall_hook, HookOutcome::Created);
-    assert!(fs::read_to_string(project.join(".agentsmesh/rules/_root.md")).unwrap().contains(PROCEDURAL_RULE));
-    assert_eq!(init_lessons(&root).unwrap().files(FileChange::Kept).count(), 3);
+    let setup = init_lessons(&root, Some(&[agent("claude").unwrap()])).unwrap();
+    assert_eq!(setup.files(FileChange::Created).count(), 7);
+    assert!(project.read("CLAUDE.md").contains("oncebit query"));
+    // The second time it finds the agent by its files.
+    assert_eq!(init_lessons(&root, None).unwrap().files(FileChange::Kept).count(), 7);
 
     let first = capture_lesson(&root, &lesson("Keep quoted paths.", &["src/links/*.ts"], &["\\bnpm test\\b"]), &NEW_TOPIC).unwrap();
     assert!(first.added.is_new_lesson && first.added.is_new_topic);
@@ -83,7 +83,7 @@ fn an_own_change_is_checked_before_it_is_saved() {
     assert!(mutate_graph(&root, Some(0), |_| Ok(())).is_err());
     drop(lock);
     assert!(!fs::exists(lessons_lock_path(&root)).unwrap());
-    assert_eq!(to_rel_path(&root, &lessons_paths(&root).graph), ".agentsmesh/lessons/lessons.json");
+    assert_eq!(to_rel_path(&root, &lessons_paths(&root).graph), ".oncebit/lessons.json");
 }
 
 #[test]
@@ -105,7 +105,7 @@ fn a_graph_in_memory_needs_no_files() {
 
 #[test]
 fn an_old_store_is_imported_once() {
-    let project = TempDir::new();
+    let project = TempDir::of_agentsmesh();
     let root = project.path();
     assert!(!maybe_auto_migrate(&root).unwrap());
     let folder = lessons_paths(&root).base;
@@ -123,7 +123,7 @@ fn an_old_store_is_imported_once() {
 /// `retries` and `keep_old_store`, as in the package `agentsmesh/lessons`.
 #[test]
 fn callers_may_wait_shorter_and_keep_the_old_store() {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let root = dir.path();
     let input = AddInput { rule: "Rule.".into(), topic: "t".into(), always: true, ..AddInput::default() };
     let options = AddOptions { allow_new_topic: true, topic_summary: Some("T."), ..AddOptions::default() };

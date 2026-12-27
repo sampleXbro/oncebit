@@ -1,0 +1,53 @@
+name: Website
+# Puts website/ on GitHub Pages. Steps for the first time: docs/releasing.md, "Put the website online".
+on:
+  push:
+    branches: [main]
+    paths: [website/**, docs/lessons.md, docs/commands.md, CHANGELOG.md, Cargo.toml, .github/workflows/website.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test "website/tests/*.test.mjs"
+      - name: Ask GitHub for the address of the site
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Build
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: node website/build.mjs --url "$SITE"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: website/dist
+
+  deploy:
+    name: Go live
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.live.outputs.page_url }}
+    steps:
+      - id: live
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

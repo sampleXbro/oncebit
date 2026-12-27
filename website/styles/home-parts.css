@@ -1,0 +1,89 @@
+/* A real package: front, side and lid. It turns while the page scrolls. */
+.facts { background: var(--mist); padding: clamp(6rem, 11vw, 11rem) 0 }
+.facts .in { display: grid; grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr); align-items: center; gap: clamp(3rem, 10vw, 11rem) }
+.pack { --deep: 7.5rem; perspective: 90rem; padding-left: 2rem }
+.pack { position: relative }
+.pack .stage { position: absolute; left: 22%; top: 28%; width: 56%; height: 44% }
+.box { position: relative; transform-style: preserve-3d; transform: rotateX(-10deg) rotateY(26deg) }
+.box::after { content: ""; position: absolute; left: -12%; right: -6%; top: calc(100% + 1rem); height: 4.5rem; background: radial-gradient(closest-side, #1b102466, #1b102400); transform: translateZ(calc(var(--deep) * -.5)) rotateX(80deg) }
+.label { padding: 1.1rem 1.2rem 1.3rem; background: var(--white); border: 3px solid var(--ink); font-size: .95rem; line-height: 1.35; backface-visibility: hidden }
+.side, .lid { position: absolute; left: 0; background: var(--ink) }
+.side { top: 0; bottom: 0; width: var(--deep); overflow: hidden; transform-origin: 0 50%; transform: translateZ(calc(var(--deep) * -1)) rotateY(-90deg) }
+.side svg { position: absolute; left: 50%; top: 50%; width: 19rem; transform: translate(-50%, -50%) rotate(-90deg) }
+.lid { top: 0; right: 0; height: var(--deep); background: var(--yellow); transform-origin: 50% 0; transform: translateZ(calc(var(--deep) * -1)) rotateX(90deg) }
+.label .title { margin: 0; padding-bottom: .5rem; font: 700 clamp(2.4rem, 12vw, 3.1rem)/.95 var(--display); letter-spacing: -.05em; white-space: nowrap }
+.label dl { border-top: 1px solid var(--ink) }
+.label dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--ink) }
+.label dd { font-weight: 800; white-space: nowrap }
+.label .big { gap: .5rem; padding: .6rem 0; font-weight: 800; border-bottom-width: 12px }
+.label .thick { border-bottom-width: 6px }
+.label p { margin-top: .7rem; font-size: .85rem }
+.facts ul { display: grid; gap: 1.1rem; margin-top: 2rem; list-style: none }
+.facts li { max-width: 36em }
+.facts strong { display: block; font: 700 1.6rem/1.2 var(--display); letter-spacing: -.03em }
+
+.agents { padding: clamp(6rem, 11vw, 11rem) 0 }
+.agents .in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(1rem, 4vw, 4rem) }
+.agents h2 { margin-right: -2em }
+.agents .stage { height: min(78vh, 44vw); margin-right: calc(var(--side) * -.5) }
+.names { margin: 2.6rem 0 1.6rem; list-style: none }
+.names li { position: relative; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: baseline; gap: 1.5rem; padding: 1rem 0; border-top: 1px solid var(--line) }
+.names li:last-child { border-bottom: 1px solid var(--line) }
+.names a { font: 700 clamp(1.6rem, 2.3vw, 2.1rem)/1.1 var(--display); letter-spacing: -.04em; white-space: nowrap; text-decoration: none; background: linear-gradient(var(--yellow) 0 0) 0 100% / 0 100% no-repeat; border-radius: .2em; transition: background-size .3s, translate .3s }
+.names a::after { content: ""; position: absolute; inset: 0 }
+.names li:hover a, .names a:focus-visible { background-size: 100% 100%; translate: .3rem 0 }
+.names p { font-size: 1rem; line-height: 1.45; color: var(--soft) }
+
+.team { padding: clamp(6rem, 11vw, 11rem) 0 clamp(5rem, 8vw, 8rem) }
+.team h2 { font-size: clamp(2.7rem, 7.4vw, 7.4rem) }
+.team .stage { height: 47vw; margin: 0 calc(var(--side) * -.4) }
+.columns { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 1.5rem clamp(2rem, 6vw, 6rem) }
+.team .lead + p { margin-top: 1rem }
+
+.limits { padding: clamp(6rem, 11vw, 11rem) 0 }
+.top-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 2rem }
+.limits h2 { font-size: clamp(3rem, 8.6vw, 8.6rem); margin-right: -.6em }
+.limits .stage { height: min(38vw, 66vh) }
+.limits .columns { margin-top: 3rem; font-size: 1.1em }
+
+.install { background: var(--mist); padding: clamp(6rem, 11vw, 11rem) 0 }
+.install .stage { position: absolute; left: calc(var(--side) + 1.1rem); top: 9rem; bottom: 4rem; width: 1.6rem }
+.steps { counter-reset: step; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3.4rem; margin-top: 3.6rem }
+.steps > li { counter-increment: step; position: relative; padding-left: clamp(4.4rem, 10vw, 9rem); max-width: 60rem }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: -.35rem; display: grid; place-items: center; width: 3.8rem; height: 3.8rem; border-radius: 1.1rem; background: var(--ink); color: var(--yellow); font: 700 2rem/1 var(--display) }
+.steps h3 { font: 700 clamp(1.6rem, 2.4vw, 2.1rem)/1.1 var(--display); letter-spacing: -.035em }
+.steps p { max-width: 42em; margin-top: .6rem }
+.command { margin-top: 1.1rem }
+.command p { margin: 0 0 .4rem; font-weight: 600; font-size: .95rem }
+
+.questions { padding: clamp(6rem, 11vw, 11rem) 0 }
+.questions .in { display: grid; grid-template-columns: 1fr 1.7fr; gap: 2.5rem clamp(2rem, 6vw, 6rem) }
+.questions details { border-top: 1px solid var(--line) }
+.questions summary { position: relative; padding: 1.3rem 3rem 1.3rem 0; font-weight: 700; font-size: 1.2rem; cursor: pointer; list-style: none }
+.questions summary::-webkit-details-marker { display: none }
+.questions summary::after { content: ""; position: absolute; right: .4rem; top: 1.75rem; width: .95rem; height: .95rem; border-radius: .25rem; border: 2px solid var(--ink); transition: background .2s, rotate .3s }
+.questions details[open] summary::after { background: var(--yellow); rotate: 90deg }
+.questions details p { padding: 0 3rem 1.6rem 0; max-width: 44em }
+.questions div > p { margin-top: 1.4rem }
+.last h2 { font-size: clamp(3rem, 8.4vw, 8.4rem); margin-right: -1em }
+.last .go { margin-top: 2.4rem }
+
+@keyframes unwrap { from { transform: rotateX(-26deg) rotateY(78deg) } 48%, 58% { transform: rotateX(-9deg) rotateY(22deg) } to { transform: rotateX(2deg) rotateY(-8deg) } }
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  @supports (animation-timeline: view()) { .box { animation: unwrap linear both; animation-timeline: view() } }
+}
+@media (max-width: 60rem) {
+  .facts .in, .agents .in, .questions .in, .columns, .top-row { grid-template-columns: minmax(0, 1fr) }
+  .limits .stage { order: -1; height: 72vw }
+  .limits h2 { margin-right: 0 }
+  .pack { --deep: 4.5rem; max-width: 25rem }
+  .side svg { width: 15rem }
+  .agents h2, .last h2 { margin-right: 0 }
+  .agents .stage { order: -1; height: 78vw; margin: 0 }
+  .names li { grid-template-columns: minmax(0, 1fr); gap: .3rem }
+  .team .stage { height: 60vw }
+}
+@media (max-width: 23.5rem) {
+  .pack { --deep: 3rem; padding-left: 1rem }
+  .label .big dd { white-space: normal; text-align: right }
+}

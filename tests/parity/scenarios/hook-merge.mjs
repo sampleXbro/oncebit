@@ -20,15 +20,15 @@ const merge = (mine, other, file) => [
   says(git('merge', 'side'), 'CONFLICT'),
 ];
 
-const STOP = '"additionalContext":"oncebit lessons: do not stage or commit yet. ';
+const STOP = '"additionalContext":"oncebit: do not stage or commit yet. ';
 const UNMERGED =
   `${STOP}git still has ${GRAPH} in a merge conflict, and the file does not hold the lessons from both branches (the lessons merge ` +
-  `driver may not have run). Run \`oncebit lessons resolve\` BEFORE \`git add ${GRAPH}\`, or the other branch's lessons are dropped.`;
+  `driver may not have run). Run \`oncebit resolve\` BEFORE \`git add ${GRAPH}\`, or the other branch's lessons are dropped.`;
 const MARKED =
-  `${STOP}${GRAPH} has unresolved git merge conflict markers (a merge conflict), so no lesson can be read. Run \`oncebit lessons ` +
+  `${STOP}${GRAPH} has unresolved git merge conflict markers (a merge conflict), so no lesson can be read. Run \`oncebit ` +
   `resolve\` to combine the lessons from both branches, then \`git add ${GRAPH}\`.`;
 const OFF =
-  `oncebit lessons: ${GRAPH} has an unresolved merge conflict, so lesson recall is off. Resolve it, then run \`oncebit lessons validate\`.`;
+  `oncebit: ${GRAPH} has an unresolved merge conflict, so lesson recall is off. Resolve it, then run \`oncebit validate\`.`;
 const below = { cwd: '{root}/src' };
 const app = { cwd: '{root}/packages/app' };
 const APP = `packages/app/${GRAPH}`;
@@ -65,7 +65,7 @@ export default [
       ...merge(text(rule('Base rule.', { evidence: ['e1'] })), text(rule('Base rule, but better.'))),
       put(text(rule('Base rule.', { evidence: ['e1'] }))), says(bash('git add -A'), UNMERGED),
       put(text(rule('Base rule, but better.', { evidence: ['e1'] }))), silent(bash('git add -A')),
-      put('{ broken'), says(bash('git add -A'), `"oncebit lessons: ${GRAPH} is unreadable (corrupt)`),
+      put('{ broken'), says(bash('git add -A'), `"oncebit: ${GRAPH} is unreadable (corrupt)`),
     ],
   },
   {

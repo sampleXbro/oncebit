@@ -30,7 +30,7 @@ async function hook(both, step) {
 describe('recall from a real graph', { concurrency: 3 }, () => {
   test('0.3.0: the same queries and budgets give the same ids, order and text', async (t) => {
     const both = await Both.start(t);
-    const budgets = [[], ['--top', '3'], ['--max-tokens', '150'], ['--all'], ['--ids', '--top', '25'], ['--always']];
+    const budgets = [[], ['--limit', '3'], ['--max-tokens', '150'], ['--all'], ['--ids', '--limit', '25'], ['--always']];
     const queries = [
       ...files.map((file) => ['--file', file]),
       ...spread(commands, 8).map((command) => ['--cmd', command]),
@@ -59,8 +59,8 @@ describe('recall from a real graph', { concurrency: 3 }, () => {
     const { stdout } = await both.lessons(['query', '--file', files[0], '--all', '--json']);
     const all = JSON.parse(stdout).data.lessons.map((lesson) => lesson.id);
     assert.ok(all.length > 2, `only ${all.length} lessons for ${files[0]}`);
-    assert.deepEqual(await ask('--top', '2'), all.slice(0, 2));
-    assert.deepEqual(await ask('--top', '1'), all.slice(2, 3));
+    assert.deepEqual(await ask('--limit', '2'), all.slice(0, 2));
+    assert.deepEqual(await ask('--limit', '1'), all.slice(2, 3));
   });
 
   test('0.4.0: only a matching failure that comes back shows a lesson again', async (t) => {
@@ -84,13 +84,13 @@ describe('recall from a real graph', { concurrency: 3 }, () => {
   test('0.5.0: command line, MCP server, hook and Node.js give the same lessons', async (t) => {
     const both = await Both.start(t);
     for (const file of files.slice(0, 5)) {
-      const { stdout } = await both.lessons(['query', '--file', file, '--top', '5', '--json']);
+      const { stdout } = await both.lessons(['query', '--file', file, '--limit', '5', '--json']);
       const expected = JSON.parse(stdout).data.lessons.map((lesson) => lesson.id);
       const [, served] = answers((await talk(both.ours, [binary], [call('query', { file, limit: 5 })], {})).stdout);
       assert.deepEqual(served.lessons.map((lesson) => lesson.id), expected, `MCP, ${file}`);
       const shown = idsIn(await hook(both, edit(file, { session_id: file })));
       assert.deepEqual(shown, expected.slice(0, shown.length), `hook, ${file}`);
-      const data = await fromNode(['query', '--file', file, '--top', '5'], { binary, root: both.ours.root });
+      const data = await fromNode(['query', '--file', file, '--limit', '5'], { binary, root: both.ours.root });
       assert.deepEqual(data.lessons.map((lesson) => lesson.id), expected, `Node.js, ${file}`);
     }
   });

@@ -13,9 +13,9 @@ pub fn trigger_hint(file: Option<&str>, command: Option<&str>, root: &str) -> St
     match (file, command) {
         (None, Some(command)) => {
             let pattern = command_class(command).map(|class| class_pattern(&class));
-            shell_flag("--trigger-cmd", pattern, CMD_PLACEHOLDER)
+            shell_flag("--cmd", pattern, CMD_PLACEHOLDER)
         }
-        _ => shell_flag("--trigger-file", file.and_then(|file| project_path(file, root)), FILE_PLACEHOLDER),
+        _ => shell_flag("--file", file.and_then(|file| project_path(file, root)), FILE_PLACEHOLDER),
     }
 }
 

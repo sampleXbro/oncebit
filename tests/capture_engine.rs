@@ -1,7 +1,7 @@
 //! What captures, pruning, untriggering and retiring do to a graph, against answers of AgentsMesh.
 mod common;
 
-use common::{Report, TempDir, field, golden, list, text};
+use common::{Report, TempDir, field, golden, list, removed, text};
 use oncebit::js::{Json, sha1::sha1_hex, to_json};
 use oncebit::lessons::capture::add::{AddInput, AddOptions, AddResult, AddTriggers, add_into};
 use oncebit::lessons::capture::prune::{
@@ -39,8 +39,7 @@ impl World {
             let history = disk.get("history").filter(|history| !history.is_null());
             let history = history.map(|sets| PathHistory {
                 tracked: texts(sets.get("tracked")),
-                deleted: texts(sets.get("deleted")),
-                renamed_away: texts(sets.get("renamedAway")),
+                removed: removed(texts(sets.get("deleted")), texts(sets.get("renamedAway"))),
             });
             ProjectFiles::new(texts(disk.get("paths")), history)
         };

@@ -12,7 +12,7 @@ const READS = [
   'query --file src/alpha/x.ts', 'query --file src/alpha/x.ts --json', 'topics', 'journal', 'show beta-rules', 'stats', 'validate', 'prune', 'strip-markers --dry-run',
 ];
 const WRITES = [
-  'add New. --topic beta-rules --trigger-kw new', 'deprecate beta-rules-rule-1', 'merge beta-rules-rule-2 beta-rules-rule-1',
+  'add New. --topic beta-rules --keyword new', 'deprecate beta-rules-rule-1', 'merge beta-rules-rule-2 beta-rules-rule-1',
   'untrigger beta-rules-rule-1 t-kw-bffa803c', 'strip-markers', 'prune --apply', 'show nope',
 ];
 const NEVER = ['resolve', 'merge-driver a b c', 'hook </dev/null'];
@@ -30,7 +30,7 @@ export default [
     name: 'an old store that cannot be imported',
     files: broken,
     steps: [
-      each(['query --file src/x', 'query --always --json', 'topics', 'add New. --topic t --trigger-kw new', 'validate', 'stats --json', 'prune', 'strip-markers', 'show t'], {
+      each(['query --file src/x', 'query --always --json', 'topics', 'add New. --topic t --keyword new', 'validate', 'stats --json', 'prune', 'strip-markers', 'show t'], {
         codes: '001111111', texts: ['recall returned no lessons: the legacy lessons store', 'Legacy topic file is missing'],
       }),
       edit('src/x'), { files: { [INDEX]: '- not\n- an index\n' } },

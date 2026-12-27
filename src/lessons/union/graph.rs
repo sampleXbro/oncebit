@@ -1,4 +1,4 @@
-//! Three-way union of two graphs, for the merge driver and `lessons resolve`. It works by id, so captures on
+//! Three-way union of two graphs, for the merge driver and `oncebit resolve`. It works by id, so captures on
 //! two branches never clash.
 //!
 //! No lesson of a side is ever dropped: an old lesson costs less than a lost one. A trigger or topic that

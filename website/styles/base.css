@@ -1,0 +1,120 @@
+@font-face { font-family: Display; src: url(fonts/display.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: Text; src: url(fonts/text.woff2) format("woff2"); font-weight: 400 800; font-display: swap }
+@font-face { font-family: Mono; src: url(fonts/mono.woff2) format("woff2"); font-weight: 400 700; font-display: swap }
+/* Fallbacks with the width of our fonts, so the page does not jump. */
+@font-face { font-family: Display-wait; src: local("Arial Bold"), local("Arial"); size-adjust: 90.5% }
+@font-face { font-family: Text-wait; src: local("Arial"); size-adjust: 100% }
+
+:root {
+  --ink: #1b1024; --yellow: #ffd21e; --white: #fff; --mist: #f3f0f7; --line: #d8d0e0; --soft: #594d66; --scar: #c8134f; --glow: #ff7aa2;
+  --display: Display, Display-wait, "Arial Narrow", sans-serif; --text: Text, Text-wait, sans-serif; --mono: Mono, ui-monospace, Menlo, Consolas, monospace;
+  --side: clamp(1.25rem, 5vw, 5rem); --wide: 84rem;
+}
+* { box-sizing: border-box }
+html { overflow-x: clip; scroll-behavior: smooth; scroll-padding-top: 6rem; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--ink); color: var(--ink); font: 400 clamp(1.0625rem, .95rem + .3vw, 1.2rem)/1.6 var(--text); overflow-x: clip }
+h1, h2, h3, p, ul, ol, figure, fieldset { margin: 0; padding: 0; border: 0 }
+h1, h2 { font: 700 1em/.94 var(--display); letter-spacing: -.038em; text-wrap: balance }
+h2 { font-size: clamp(2.6rem, 5.6vw, 5.4rem) }
+.row { display: block }
+h3 { font: 700 1.25rem/1.3 var(--text) }
+p { text-wrap: pretty }
+a { color: inherit; text-decoration-thickness: .09em; text-underline-offset: .18em }
+a:hover { text-decoration-thickness: .18em }
+code { font: 500 .9em var(--mono); font-variant-ligatures: none }
+.whole { white-space: nowrap }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px }
+::selection { background: var(--ink); color: var(--yellow) }
+.in { max-width: var(--wide); margin-inline: auto; padding-inline: var(--side) }
+.lead { font-size: clamp(1.15rem, 1.5vw, 1.4rem); line-height: 1.5 }
+.small { font-size: .9rem }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.skip { position: absolute; left: 1rem; top: -5rem; z-index: 9; padding: .6rem 1rem; background: var(--ink); color: var(--yellow) }
+.skip:focus { top: 1rem }
+
+/* The canvas lies above the colours of the sections and below their texts. */
+.scene { position: fixed; inset: 0; z-index: 1; width: 100vw; height: 100vh; height: 100lvh; pointer-events: none }
+.yellow { background: var(--yellow); color: var(--ink) }
+.ink { background: var(--ink); color: #d9cfe3 }
+.ink h2, .ink h3 { color: var(--white) }
+.white { background: var(--white); color: var(--ink) }
+.in { position: relative; z-index: 2 }
+/* No scripts or no WebGL: the logo stands still, and the other places are not there. */
+.flat :is(.scene, .stage canvas) { display: none }
+.flat :is(.hero, .last, .band) .stage { background: url(brand/oncebit-symbol.svg) 100% 50% / auto 68% no-repeat }
+.flat :is(.step, .when, .agents, .team, .top-row, .pack, .install) .stage { display: none }
+.flat .team .columns { margin-top: 2.5rem }
+.flat :is(.step, .agents .in, .top-row) { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 2rem }
+
+.top { position: sticky; top: .8rem; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: min(100% - 1.6rem, 76rem); height: 3.7rem; margin: .8rem auto -4.5rem; padding: 0 .6rem 0 1.3rem; border: 1px solid #ffffff24; border-radius: 1.2rem; background: #1b1024f2; -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); color: var(--white); view-transition-name: top }
+.top a { text-decoration: none }
+.home { display: block; margin-right: auto; line-height: 0 }
+.pause { position: relative; width: 2.6rem; height: 2.6rem; border: 0; border-radius: .7rem; background: none; cursor: pointer }
+.pause::before { content: ""; position: absolute; inset: 0; margin: auto; width: .8rem; height: .9rem; background: linear-gradient(90deg, var(--white) 35%, #0000 35% 65%, var(--white) 65%) }
+.pause[aria-pressed=true]::before { background: var(--yellow); clip-path: polygon(10% 0, 100% 50%, 10% 100%) }
+.pause:hover { background: #ffffff1f }
+.flat .pause { display: none }
+.top ul { display: flex; align-items: center; gap: .2rem; list-style: none; font-weight: 600; font-size: 1rem }
+.top li a { display: block; padding: .5rem .9rem; border-radius: .7rem; transition: background .2s }
+.top li a:hover { background: #ffffff1f }
+.top [aria-current] { background: #ffffff29 }
+.top a.source { margin-left: .6rem; background: var(--yellow); color: var(--ink) }
+.top a.source:hover { background: var(--white) }
+.top :focus-visible { outline-color: var(--yellow) }
+.menu { display: none }
+.menu summary { padding: .5rem .95rem; border-radius: .7rem; background: var(--yellow); color: var(--ink); font-weight: 700; cursor: pointer; list-style: none }
+.menu summary::-webkit-details-marker { display: none }
+
+@media (max-width: 52rem) { .row { display: inline } }
+
+/* The button gets bitten like the logo: its corner goes, and one bit stays. */
+@property --hole { syntax: "<length>"; inherits: false; initial-value: 0px }
+.button { position: relative; isolation: isolate; display: inline-block; padding: .85rem 1.6rem; border-radius: .8rem; color: var(--yellow); font-weight: 700; font-size: 1.125rem; text-decoration: none; transition: transform .2s }
+.button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--ink); --hole: 0px; transition: --hole .16s ease-out;
+  mask: linear-gradient(#000 0 0) calc(100% - .28rem) .28rem / .55rem .55rem no-repeat, radial-gradient(circle at 100% 0, #0000 var(--hole), #000 calc(var(--hole) + .6px)) }
+.button:is(:hover, :focus-visible)::before { --hole: 1.3rem }
+.button:hover { transform: translateY(-2px) }
+.button:active { transform: translateY(1px) }
+.plain { display: inline-block; padding: .85rem .4rem; font-weight: 700 }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.4rem }
+
+.end { position: relative; z-index: 2; background: var(--ink); color: #e9e1f1; padding: 4.5rem 0 2.5rem }
+.end .in { display: grid; grid-template-columns: 1.7fr repeat(3, 1fr); gap: 2.5rem }
+.end p + p { margin-top: .9rem }
+.end svg { margin-bottom: 1.2rem }
+.end .name { font-weight: 700; color: var(--yellow) }
+.end ul { list-style: none; margin-top: .6rem }
+.end li a { display: inline-block; padding: .22rem 0; text-decoration: none }
+.end li a:hover { text-decoration: underline }
+.end .legal { grid-column: 1 / -1; padding-top: 1.5rem; border-top: 1px solid #ffffff2e }
+.end :focus-visible, .ink :focus-visible { outline-color: var(--yellow) }
+
+/* A shadow at the edge shows that a wide table goes on. */
+.table { overflow-x: auto; background: linear-gradient(90deg, var(--white) 1rem, #fff0) 0 0 / 3rem 100%, linear-gradient(-90deg, var(--white) 1rem, #fff0) 100% 0 / 3rem 100%, linear-gradient(90deg, #1b10243d, #1b102400) 0 0 / .9rem 100%, linear-gradient(-90deg, #1b10243d, #1b102400) 100% 0 / .9rem 100%; background-repeat: no-repeat; background-attachment: local, local, scroll, scroll }
+table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums }
+th, td { padding: .75rem 1.1rem .75rem 0; vertical-align: top; border-bottom: 1px solid var(--line) }
+thead th { vertical-align: bottom; font-weight: 700; border-bottom: 3px solid var(--ink) }
+.num { text-align: right }
+
+@media (max-width: 52rem) {
+  .wide { display: none }
+  .menu { display: block }
+  .menu:not([open]) nav { display: none }
+  .menu nav { position: absolute; z-index: 4; inset: 4.4rem 0 auto; padding: 1rem 1.4rem 1.4rem; border-radius: 1rem; background: var(--ink); color: var(--white) }
+  .menu ul { display: grid; gap: .2rem }
+  .menu li a { padding: .55rem .9rem; font-size: 1.15rem }
+  .top .menu a.source { margin: 0; padding: .55rem .9rem; background: none; color: var(--yellow) }
+  .end .in { grid-template-columns: 1fr 1fr }
+  .about { grid-column: 1 / -1 }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { transition: none !important; animation: none !important } }
+
+/* Pages fade into each other, and texts rise while they come into view. Not on phones and tablets, to save their battery. */
+@keyframes rise { from { opacity: 0; translate: 0 3.2rem } }
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  @view-transition { navigation: auto }
+  @supports (animation-timeline: view()) {
+    section h2, section:not(.hero) .lead, section:not(.hero) .say > p:not(.go), .band .lead, .columns > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90% }
+  }
+}
+@media print { * { animation: none !important } .scene, .stage, .top, .copy, .toc { display: none !important } }

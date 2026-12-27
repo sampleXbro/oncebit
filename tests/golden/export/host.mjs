@@ -17,13 +17,30 @@ export const load = (path) => import(`${resolve(host)}/src/${path}.ts`);
 export const save = (data) => writeFileSync(out, `${JSON.stringify(data)}\n`);
 
 /** AgentsMesh texts with the name of this program (see docs/agentsmesh-port.md), also right after `\n` in JSON. */
-export const rename = (text) =>
+export const rename = (text) => OWN.reduce((out, [from, to]) => out.replaceAll(from, to), renamed(text));
+
+const renamed = (text) =>
   text
-    .replace(/(\\n|\b)(?:oncebit )?agentsmesh (lessons|init)\b/g, '$1oncebit $2')
+    .replace(/(\\n|\b)agentsmesh lessons(?=:)/g, '$1oncebit')
+    .replace(/(\\n|\b)(?:oncebit )?agentsmesh (?:lessons (?=(?:query|add|list|topics|show|stats|validate|prune|deprecate|merge|untrigger|resolve|import|strip-markers|hook|help|<command>|--help)(?:[^\w-]|$))|(?=init\b))/g, '$1oncebit ')
+    .replace(/\binit --lessons\b/g, 'init')
+    .replace(/\b(Recalled )?agentsmesh lessons (?=for |merge-driver )/g, '$1oncebit lessons ')
+    .replace(/\blessons merge-driver:/g, 'oncebit merge-driver:')
     .replace(/\b(this|installed|Upgrade) agentsmesh\b/g, '$1 oncebit')
     .replace(/\bagentsmesh only writes\b/g, 'oncebit only writes')
     .replace(/\b([Tt]he) agentsmesh one\b/g, '$1 oncebit one')
     .replace(/(^|\\n)agentsmesh: /gm, '$1oncebit: ');
+
+/** Texts of AgentsMesh that would send people to a program they may not have, or name a version that is not ours. */
+const OWN = [
+  ['This is your home folder: its .agentsmesh holds the global agentsmesh config, not a lessons project.', 'This is your home folder, not a project.'],
+  [/the installed oncebit \(([^()\n]*)\) is older than the one this project was generated with \(([^()\n]*)\), so (.*?)\. Upgrade oncebit\./g,
+    'this project was generated with AgentsMesh $2, newer than the $1 that this oncebit follows, so $3. Look for a newer oncebit.'],
+  ['lessons is not fully set up here — run `oncebit init`, then `agentsmesh generate`, to wire recall + capture into your AI tools.',
+    'Oncebit is not fully set up here. Run `oncebit init` to connect your agents.'],
+  ['Run `oncebit init`, then `agentsmesh generate`, so agents recall this automatically.',
+    'Run `oncebit init` and do the next step that it names, so agents recall this automatically.'],
+];
 
 /** The result of a call, or its error text. */
 export const attempt = (run) => {

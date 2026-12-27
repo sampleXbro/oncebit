@@ -44,6 +44,7 @@ fn check(section: &str) {
     let mut report = Report::default();
     for (number, project) in list(&golden("mcp-tools"), section).iter().enumerate() {
         let folder = TempDir::new();
+        folder.write("project/agentsmesh.yaml", "version: 1\n");
         let files = project.get("files").unwrap();
         for (name, content) in files.as_obj().unwrap().iter() {
             folder.write(&format!("project/{name}"), &expand(text(content)));
@@ -79,4 +80,53 @@ fn a_graph_that_cannot_be_read_is_named_and_kept() {
 #[test]
 fn lessons_are_saved_and_retired_as_in_agentsmesh() {
     check("writes");
+}
+
+/// The names, in the order of the list, and whether a client may call the tool without a question.
+#[test]
+fn each_field_is_listed_once() {
+    let folder = TempDir::new();
+    let answer = parse_json(&Server::start(&folder, ".").ask(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)[0]).unwrap();
+    let tools = answer.get("result").and_then(|result| result.get("tools")).and_then(Json::as_arr).unwrap();
+    let fields = |tool: &Json| tool.get("inputSchema").unwrap().get("properties").unwrap().as_obj().unwrap().keys().collect::<Vec<_>>().join(" ");
+    let hint = |tool: &Json, name: &str| tool.get("annotations").unwrap().get(name).and_then(Json::as_bool);
+    let listed: Vec<_> = tools.iter().map(|tool| (text(tool.get("name").unwrap()), fields(tool), hint(tool, "readOnlyHint").unwrap())).collect();
+    let want = [
+        ("lessons_query", "file command keyword always limit max_tokens no_dedup session verbose", true),
+        ("lessons_add", "rule topic topic_summary file command keyword always why evidence", false),
+        ("lessons_topics", "", true),
+        ("lessons_show", "topic", true),
+        ("lessons_deprecate", "id superseded_by", false),
+    ];
+    assert_eq!(listed, want.map(|(name, fields, reads)| (name, fields.to_string(), reads)));
+    for tool in tools {
+        assert!(hint(tool, "readOnlyHint") == Some(true) || hint(tool, "destructiveHint") == Some(false), "{tool:?}");
+        assert!(!tool.get("annotations").unwrap().get("title").and_then(Json::as_str).unwrap().is_empty());
+    }
+}
+
+/// A client may keep the names of an older version in its settings or its prompts.
+#[test]
+fn old_fields_mean_the_same() {
+    let calls = [
+        ("lessons_add", r#"{"rule":"A.","topic":"t","new_topic":true,"topic_summary":"T.","trigger_files":["src/a.ts"],"trigger_cmd":"npm test","trigger_kw":["zone"],"rationale":"Y."}"#,
+            r#"{"rule":"A.","topic":"t","topic_summary":"T.","file":["src/a.ts"],"command":"npm test","keyword":["zone"],"why":"Y."}"#),
+        ("lessons_add", r#"{"rule":"B.","topic":"t","scope":"always"}"#, r#"{"rule":"B.","topic":"t","always":true}"#),
+        ("lessons_add", r#"{"rule":"C.","topic":"t","trigger_file":"b.ts","trigger_commands":["make x"],"trigger_keywords":"y"}"#,
+            r#"{"rule":"C.","topic":"t","file":"b.ts","command":["make x"],"keyword":"y"}"#),
+        ("lessons_add", r#"{"rule":"D.","topic":"u","topic_summary":"U.","file":"c.ts","new_topic":false}"#, r#"{"rule":"D.","topic":"u","file":"c.ts"}"#),
+        ("lessons_query", r#"{"cmd":"npm test","no-dedup":true,"max-tokens":50}"#, r#"{"command":"npm test","no_dedup":true,"max_tokens":50}"#),
+        // The old answer to two names for one thing: the first one counts.
+        ("lessons_query", r#"{"command":"npm test","cmd":"other","no_dedup":true}"#, r#"{"command":"npm test","no_dedup":true}"#),
+        ("lessons_add", r#"{"rule":"E.","topic":"t","scope":"never"}"#, r#"{"rule":"E.","topic":"t","scope":"other"}"#),
+    ];
+    let (old, new) = (TempDir::of_agentsmesh(), TempDir::of_agentsmesh());
+    let mut servers = [Server::start(&old, "."), Server::start(&new, ".")];
+    for (tool, before, now) in calls {
+        let line = |args: &str| format!(r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"name":"{tool}","arguments":{args}}}}}"#);
+        let [was, is] = [said(&servers[0].ask(&line(before))), said(&servers[1].ask(&line(now)))];
+        assert_eq!(was, is, "{before}");
+        assert_eq!(is.starts_with('!'), now.contains("D.") || now.contains("E."), "{is}");
+    }
+    assert_eq!(old.read(GRAPH), new.read(GRAPH));
 }

@@ -1,7 +1,7 @@
-//! `lessons hook`: reads the payload of an agent host from stdin and prints the answer for the agent.
+//! `oncebit hook`: reads the payload of an agent host from stdin and prints the answer for the agent.
 use super::Call;
 use crate::cli::outcome::{Line, Outcome};
-use crate::js::Json;
+use crate::js::{Json, stringify::ascii_json};
 use crate::lessons::error::Result;
 use crate::lessons::hook::build_recall_hook_output;
 use crate::sys::patient::Patient;
@@ -15,7 +15,9 @@ const MAX_STDIN_BYTES: u64 = 1_000_000;
 pub fn run(call: &Call) -> Result<Outcome> {
     set_hook(Box::new(|_| {}));
     let answer = catch_unwind(|| build_recall_hook_output(&read_payload(), call.cwd)).unwrap_or_default();
-    let line = (!answer.output.is_empty()).then(|| Line::Raw(format!("{}\n", answer.output)));
+    // PowerShell can read the output of a program in an old code page.
+    let shown = if cfg!(windows) { ascii_json(&answer.output) } else { answer.output.clone() };
+    let line = (!shown.is_empty()).then(|| Line::Raw(format!("{shown}\n")));
     let data = Json::object([("output", Some(Json::Str(answer.output)))]);
     Ok(Outcome { exit: answer.exit, ..Outcome::ok(data, line.into_iter().collect()) })
 }

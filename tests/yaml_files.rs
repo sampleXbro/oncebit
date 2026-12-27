@@ -1,13 +1,21 @@
 //! What a setup does with hooks.yaml, the features setting and the git files, against AgentsMesh.
 mod common;
-use common::{Report, TempDir, golden, is_root, list, text};
+use common::{Report, TempDir, golden, is_root, list, mode, set_mode, symlink, text};
 use oncebit::js::{to_json, Json};
 use oncebit::lessons::init::hook_hint::recall_hook_team_hint;
 use oncebit::lessons::init::hook_scaffold::{wire_recall_hook, HookOutcome, RECALL_HOOK_COMMAND, TEMPLATE_HOOKS};
 use oncebit::lessons::init::hooks_feature::hooks_feature_off_warning;
 use oncebit::sys::fs::IoResult;
-use oncebit::sys::git_files::{ensure_gitattributes_entries, ensure_gitignore_entries};
+use oncebit::sys::git_files;
 use oncebit::yaml::parse;
+
+fn ensure_gitignore_entries(root: &str, entries: &[&str]) -> IoResult<bool> {
+    git_files::ensure_gitignore_entries(root, ".gitignore", entries)
+}
+
+fn ensure_gitattributes_entries(root: &str, entries: &[&str]) -> IoResult<bool> {
+    git_files::ensure_gitattributes_entries(root, ".gitattributes", entries)
+}
 
 const HOOKS: &str = ".agentsmesh/hooks.yaml";
 const TOOLS: &str = "Edit|Write|NotebookEdit|Bash|PowerShell";
@@ -541,36 +549,33 @@ fn a_file_that_cannot_be_read_or_written_is_a_failure() {
     assert_eq!(ensure_gitignore_entries(&dir.path(), &["x"]).map_err(|fail| (fail.code, fail.message)), Err(("EISDIR", message)));
 }
 
-#[cfg(unix)]
 #[test]
 fn modes_and_links_of_files() {
-    use std::fs::{metadata, read_dir, set_permissions, symlink_metadata};
-    use std::os::unix::fs::{symlink, PermissionsExt};
-    let set_mode = |path: &str, mode: u32| set_permissions(path, PermissionsExt::from_mode(mode)).unwrap();
+    use std::fs::{read_dir, symlink_metadata};
     if is_root() {
         return;
     }
 
     let dir = hooks_file("Stop: []\n");
-    set_mode(&dir.join(HOOKS), 0o444);
+    set_mode(dir.join(HOOKS), 0o444);
     assert_eq!(wire(&dir, None), ("failed", format!("EACCES: permission denied, open '{}'", dir.join(HOOKS))));
 
     // A link is replaced, the file behind it stays.
     dir.write("mine.txt", "linked\n");
-    symlink("mine.txt", dir.join(".gitignore")).unwrap();
+    symlink("mine.txt", dir.join(".gitignore"));
     assert_eq!(ensure_gitignore_entries(&dir.path(), &["x"]), Ok(true));
     assert_eq!((dir.read(".gitignore"), dir.read("mine.txt")), ("linked\nx\n".into(), "linked\n".into()));
     assert!(symlink_metadata(dir.join(".gitignore")).unwrap().is_file());
 
     // The folder must be writable, the file need not be.
-    set_mode(&dir.join(".gitignore"), 0o444);
-    set_mode(&dir.path(), 0o555);
+    set_mode(dir.join(".gitignore"), 0o444);
+    set_mode(dir.path(), 0o555);
     let fail = ensure_gitignore_entries(&dir.path(), &["y"]).unwrap_err();
     let start = format!("Failed to write {}: EACCES: permission denied, open '", dir.join(".gitignore"));
     assert!(fail.message.starts_with(&start) && fail.message.ends_with("'. Check permissions and disk space."), "{}", fail.message);
-    set_mode(&dir.path(), 0o755);
+    set_mode(dir.path(), 0o755);
     assert_eq!(ensure_gitignore_entries(&dir.path(), &["y"]), Ok(true));
-    assert_ne!(metadata(dir.join(".gitignore")).unwrap().permissions().mode() & 0o777, 0o444);
+    assert_ne!(mode(dir.join(".gitignore")), 0o444);
     assert_eq!(read_dir(dir.path()).unwrap().count(), 3);
 }
 

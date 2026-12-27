@@ -1,9 +1,7 @@
 //! The import of the old YAML and Markdown store against answers of AgentsMesh.
 mod common;
 
-use common::{Report, TempDir, golden, list, text};
-use oncebit::cli::flags::{Flag, Flags};
-use oncebit::cli::lessons::{Call, import_md};
+use common::{Report, TempDir, golden, list, symlink, text};
 use oncebit::js::{Json, to_json, to_json_pretty};
 use oncebit::lessons::capture::add::{AddInput, AddOptions, AddTriggers, add_into};
 use oncebit::lessons::graph::mutate::mutate_graph;
@@ -59,6 +57,7 @@ struct Project {
 impl Project {
     fn new(store: &Json) -> Self {
         let sandbox = TempDir::new();
+        sandbox.write("project/agentsmesh.yaml", "version: 1\n");
         let project = Self { root: sandbox.join("project"), _sandbox: sandbox };
         project.add(store);
         project
@@ -70,7 +69,7 @@ impl Project {
             fs::write(self.place(name), text(content).replace("{root}", &self.root)).unwrap();
         }
         for (name, target) in store.get("links").and_then(Json::as_obj).into_iter().flat_map(|links| links.iter()) {
-            link(text(target), &self.place(name));
+            symlink(text(target), self.place(name));
         }
     }
 
@@ -88,7 +87,7 @@ impl Project {
         fs::read_to_string(self.at(name)).ok()
     }
 
-    /// Every name in the project; links are not followed.
+    /// Every name in the project but the settings of AgentsMesh; links are not followed.
     fn names(&self) -> Vec<String> {
         let (mut names, mut folders) = (Vec::new(), vec![self.root.clone()]);
         while let Some(folder) = folders.pop() {
@@ -100,6 +99,7 @@ impl Project {
                 }
             }
         }
+        names.retain(|name| !name.ends_with("agentsmesh.yaml"));
         names.sort();
         names
     }
@@ -110,14 +110,6 @@ impl Project {
         store.get("files").and_then(Json::as_obj).unwrap().iter().all(|(name, content)| name == "lessons.json" || same(name, content))
     }
 }
-
-#[cfg(unix)]
-fn link(target: &str, at: &str) {
-    std::os::unix::fs::symlink(target, at).unwrap();
-}
-
-#[cfg(not(unix))]
-fn link(_target: &str, _at: &str) {}
 
 fn existing(mode: &str) -> Existing {
     match mode {
@@ -159,7 +151,7 @@ fn import(store: &Json, mode: &str) -> Vec<String> {
 fn a_store_is_imported_as_by_the_host() {
     let mut report = Report::default();
     for store in list(&golden("legacy"), "stores") {
-        if cfg!(not(unix)) && store.get("links").is_some() {
+        if cfg!(windows) && store.get("links").is_some() {
             continue;
         }
         for result in list(store, "results") {
@@ -179,14 +171,11 @@ fn a_store_is_imported_as_by_the_host() {
 
 #[test]
 fn a_date_of_the_command_must_exist() {
-    let empty = TempDir::new().path();
+    let empty = TempDir::of_agentsmesh().path();
     let mut report = Report::default();
     for case in list(&golden("legacy"), "dates") {
         let [date, exit, error] = case.as_arr().unwrap() else { panic!("{case:?}") };
-        let mut flags = Flags::new();
-        flags.insert("migrated-at", Flag::Text(text(date).into()));
-        let call = Call { flags: &flags, args: &[], root: &empty, cwd: &empty, migrated: false, migration_error: None };
-        let got = import_md::run(&call).unwrap();
+        let got = common::run(&["import", &format!("--migrated-at={}", text(date))], &empty).unwrap();
         report.check(date, (Json::Num(got.exit.into()), got.error.as_deref()), (exit.clone(), error.as_str()));
     }
 }

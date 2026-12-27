@@ -10,7 +10,7 @@ const { LegacyIndexSchema } = await load('lessons/import-legacy-parse');
 const { importLegacyLessons } = await load('lessons/import-legacy');
 const { addLessonInto } = await load('lessons/add');
 const { LessonsGraphSchema } = await load('lessons/graph-schema');
-const { doImportMd } = await load('cli/commands/lessons-import-md-handler');
+const { runLessons } = await load('cli/commands/lessons');
 
 type Obj = Record<string, any>;
 type Texts = Record<string, string>;
@@ -415,8 +415,8 @@ const hours = [
 const empty = mkdtempSync(join(tmpdir(), 'oncebit-legacy-'));
 const dates: unknown[] = [];
 for (const text of [...days, ...hours.map((hour) => `2026-06-05${hour}`)]) {
-  const { exitCode, error } = await doImportMd({ 'migrated-at': text }, empty);
-  dates.push([text, exitCode, error]);
+  const { exitCode, error } = await runLessons({ 'migrated-at': text }, ['import'], empty);
+  dates.push([text, exitCode, error && rename(error)]);
 }
 rmSync(empty, { recursive: true });
 

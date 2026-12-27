@@ -4,7 +4,7 @@ use crate::js::text::lower;
 use std::path::Path;
 
 /// The root (`/`, `C:/` or `//server/share/`) and the rest.
-fn split_root(path: &str) -> (&str, &str) {
+pub(super) fn split_root(path: &str) -> (&str, &str) {
     let windows = if cfg!(windows) { windows_root(path) } else { None };
     path.split_at(windows.unwrap_or(usize::from(path.starts_with('/'))))
 }
@@ -92,7 +92,7 @@ pub fn basename(path: &str) -> &str {
 /// `path.relative(from, to)` for absolute paths. On another drive it is `to` itself.
 pub fn relative(from: &str, to: &str) -> String {
     let (from, to) = (resolve("/", from), resolve("/", to));
-    let same = |a: &str, b: &str| if cfg!(windows) { lower(a) == lower(b) } else { a == b };
+    let same = |a: &str, b: &str| same_path(a, b, cfg!(windows));
     let root = |path| split_root(path).0.trim_end_matches('/');
     if !same(root(&from), root(&to)) {
         return to;
@@ -102,6 +102,11 @@ pub fn relative(from: &str, to: &str) -> String {
     let common = a.iter().zip(&b).take_while(|(x, y)| same(x, y)).count();
     let up = std::iter::repeat_n("..", a.len() - common);
     up.chain(b[common..].iter().copied()).collect::<Vec<_>>().join("/")
+}
+
+/// Whether two paths, or parts of them, are one name. Windows does not look at capital letters.
+pub fn same_path(a: &str, b: &str, windows: bool) -> bool {
+    a == b || windows && lower(a) == lower(b)
 }
 
 /// Whether `target` is `root` or lies below it. Both are absolute and resolved.
@@ -118,5 +123,15 @@ pub fn to_slash(path: &str) -> String {
 /// backslash; elsewhere it is part of a name.
 pub fn from_system(path: impl AsRef<Path>) -> String {
     let path = path.as_ref().to_string_lossy();
-    if cfg!(windows) { to_slash(&path) } else { path.into_owned() }
+    if cfg!(windows) { from_windows(&path) } else { path.into_owned() }
+}
+
+/// `C:\a`, `\\?\C:\a` (a real path) and `/C:/a` (from the address of a file) as `C:/a`.
+pub fn from_windows(path: &str) -> String {
+    let path = to_slash(path);
+    if let Some(share) = path.strip_prefix("//?/UNC/") {
+        return format!("//{share}");
+    }
+    let plain = path.strip_prefix("//?/").or_else(|| path.strip_prefix('/'));
+    plain.filter(|plain| plain.get(1..3) == Some(":/")).map_or_else(|| path.clone(), str::to_string)
 }

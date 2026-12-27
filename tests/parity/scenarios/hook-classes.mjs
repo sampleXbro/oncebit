@@ -46,7 +46,7 @@ export default [
     files: seed,
     steps: [
       ...['git -c user.name="Release Bot CI" commit -m x', 'git -C "/My Big Project" commit -m x', 'git -C /My\\ Project commit', "# Don't push\ngit -C a commit"].map((command) =>
-        says(failed({ command }, 'Exit code 1\nBoom now', fresh()), "--trigger-cmd '\\\\bgit\\\\b.*\\\\bcommit\\\\b'")),
+        says(failed({ command }, 'Exit code 1\nBoom now', fresh()), "--cmd '\\\\bgit\\\\b.*\\\\bcommit\\\\b'")),
       gives(bash('git -C "a b" commit', fresh()), ['commit'], 'RECURRENT FAILURE: this action has failed 4×'),
       lacks(says(LOG, '"contextKey":"cmd:git commit"'), 'git Bot', 'git Big', '"cmd:"', '"cmd:git"'),
     ],

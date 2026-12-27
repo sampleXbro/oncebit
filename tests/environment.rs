@@ -80,7 +80,7 @@ fn a_lesson_that_never_helped_comes_last() {
 #[test]
 fn the_exported_session_is_logged_also_when_nothing_is_left_out() {
     let project = Project::new(&[("a", "Keep the quoted paths.", false)]);
-    let variables = [("AGENTSMESH_SESSION_ID", "shell"), ("AGENTSMESH_LESSONS_TELEMETRY", "1")];
+    let variables = [("ONCEBIT_SESSION_ID", "shell"), ("ONCEBIT_TELEMETRY", "1")];
     for _ in 0..2 {
         assert_eq!(project.query(&["--file", "src/a.ts", "--no-dedup"], &variables), ["a"]);
     }
@@ -102,7 +102,7 @@ fn rules_for_every_task_fit_600_tokens() {
 #[test]
 fn a_new_context_forgets_the_exported_session_and_the_one_of_the_day() {
     let project = Project::new(&[("a", "Keep the quoted paths.", false)]);
-    let exported = [("AGENTSMESH_SESSION_ID", "shell")];
+    let exported = [("ONCEBIT_SESSION_ID", "shell")];
     let auto = ["--file", "src/a.ts", "--session", "auto"];
     let start = |source: &str| {
         let event = format!("{{\"hook_event_name\":\"SessionStart\",\"source\":\"{source}\",\"session_id\":\"host\"}}");
@@ -140,9 +140,9 @@ fn each_agent_session_has_a_list_of_its_own() {
     for variables in [&[two][..], &[codex], &[one, codex]] {
         assert_eq!(project.query(&auto, variables), [""; 0], "{variables:?}");
     }
-    let mine = [("AGENTSMESH_SESSION_ID", "mine"), one, ("AGENTSMESH_LESSONS_TELEMETRY", "1")];
+    let mine = [("ONCEBIT_SESSION_ID", "mine"), one, ("ONCEBIT_TELEMETRY", "1")];
     assert_eq!(project.query(&auto, &mine), ["a"]);
-    project.query(&auto, &[one, codex, ("AGENTSMESH_LESSONS_TELEMETRY", "1")]);
+    project.query(&auto, &[one, codex, ("ONCEBIT_TELEMETRY", "1")]);
     let log = project.0.read(&format!("{LOGS}/recall-log.jsonl"));
     assert!(log.contains(r#""session":"mine""#) && log.contains(r#""session":"auto-c1+x1""#), "{log}");
 }
@@ -164,13 +164,13 @@ fn a_new_context_gives_the_shell_a_new_list() {
     };
     let start = |source: &str| hook(source, &[("CLAUDE_CODE_SESSION_ID", "c1"), ("CLAUDE_ENV_FILE", &file)]);
     let shell = |env: &str| {
-        let mark = env.lines().filter_map(|line| line.strip_prefix("export AGENTSMESH_LESSONS_CONTEXT=")).next_back().unwrap().to_string();
+        let mark = env.lines().filter_map(|line| line.strip_prefix("export ONCEBIT_CONTEXT=")).next_back().unwrap().to_string();
         assert!(!mark.is_empty() && mark.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase()), "{mark}");
-        let variables = [("CLAUDE_CODE_SESSION_ID", "c1"), ("AGENTSMESH_LESSONS_CONTEXT", mark.as_str()), (temp, sandbox.as_str())];
+        let variables = [("CLAUDE_CODE_SESSION_ID", "c1"), ("ONCEBIT_CONTEXT", mark.as_str()), (temp, sandbox.as_str())];
         project.query(&["--file", "src/a.ts", "--session", "auto"], &variables)
     };
     let first = start("startup");
-    assert!(first.starts_with("export OTHER=1\nexport AGENTSMESH_LESSONS_CONTEXT=") && first.ends_with('\n'), "{first}");
+    assert!(first.starts_with("export OTHER=1\nexport ONCEBIT_CONTEXT=") && first.ends_with('\n'), "{first}");
     assert_eq!(shell(&first), ["a"]);
     assert_eq!(shell(&first), [""; 0]);
     assert_eq!(start("resume"), first);
@@ -188,5 +188,27 @@ fn a_new_context_gives_the_shell_a_new_list() {
         project.run(&["hook"], &[("CLAUDE_CODE_SESSION_ID", "c1"), ("CLAUDE_ENV_FILE", &bad)], r#"{"hook_event_name":"SessionStart","session_id":"c1"}"#);
     }
     // The first start of a session: there is no file yet.
-    assert!(start("startup").starts_with("\nexport AGENTSMESH_LESSONS_CONTEXT="));
+    assert!(start("startup").starts_with("\nexport ONCEBIT_CONTEXT="));
+}
+
+/// Both programs may work in one project, and an older hook may have set the mark of the context.
+#[test]
+fn a_variable_of_agentsmesh_counts_while_ours_is_not_set() {
+    let project = Project::new(&[("a", "Keep the quoted paths.", false)]);
+    let auto = ["--file", "src/a.ts", "--session", "auto"];
+    for (ours, theirs) in [("ONCEBIT_SESSION_ID", "AGENTSMESH_SESSION_ID"), ("ONCEBIT_CONTEXT", "AGENTSMESH_LESSONS_CONTEXT")] {
+        assert_eq!(project.query(&auto, &[(theirs, ours)]), ["a"], "{theirs}");
+        assert_eq!(project.query(&auto, &[(ours, ours)]), [""; 0], "{ours} names the same list");
+        assert_eq!(project.query(&auto, &[(ours, theirs), (theirs, ours)]), ["a"], "{ours} wins");
+    }
+    let log = format!("{LOGS}/recall-log.jsonl");
+    let rows = || std::fs::read_to_string(project.0.join(&log)).map_or(0, |log| log.lines().count());
+    for (variables, want) in [
+        (&[("AGENTSMESH_LESSONS_TELEMETRY", "1")][..], 1),
+        (&[("ONCEBIT_TELEMETRY", "0"), ("AGENTSMESH_LESSONS_TELEMETRY", "1")], 1),
+        (&[("ONCEBIT_TELEMETRY", "1"), ("AGENTSMESH_LESSONS_TELEMETRY", "0")], 2),
+    ] {
+        project.query(&["--file", "src/a.ts"], variables);
+        assert_eq!(rows(), want, "{variables:?}");
+    }
 }

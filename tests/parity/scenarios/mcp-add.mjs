@@ -56,7 +56,7 @@ export default [
         call('query', { file: 'src/b.ts', keyword: 'speech', always: true }), call('show', { topic: 'lint' }),
       ], {
         expect: told(
-          '{"topics":[]}', '"code":"UNKNOWN_TOPIC"', '"code":"TOPIC_SUMMARY_REQUIRED"', '"code":"INVALID_TOPIC_ID"',
+          '{"topics":[]}', '"code":"UNKNOWN_TOPIC"', '"code":"INVALID_TOPIC_ID"',
           '"isNewLesson":true,"isNewTopic":true', '"isNewLesson":false',
         ),
       }),
@@ -97,13 +97,14 @@ export default [
   },
   {
     name: 'where a lesson goes: nearest lessons, nearest project, repository, home folder, nowhere',
+    place: false,
     files: { 'packages/app/src/a.ts': '', 'packages/app/agentsmesh.yaml': 'version: 1\n', 'lib/b.ts': '' },
     steps: [
       { ...mcp(EVERY, { cwd: 'lib' }), expect: NOWHERE },
       { ...mcp(EVERY, { env: { HOME: '{root}' } }), files: { ...REPO, ...STORE, 'agentsmesh.yaml': 'version: 1\n' }, expect: NOWHERE },
       { ...mcp(EVERY, { cwd: 'packages/app/src', env: { HOME: '{root}' } }), expect: SAVED },
       { ...mcp(EVERY, { cwd: 'packages/app/src' }), files: { 'packages/app/.agentsmesh': null }, expect: SAVED },
-      { ...mcp(EVERY, { cwd: 'lib' }), files: { '.agentsmesh': null, 'agentsmesh.yaml': null }, expect: SAVED },
+      { ...mcp(EVERY, { cwd: 'lib' }), files: { [GRAPH]: null, 'agentsmesh.yaml': null, '.agentsmesh/lessons/notes.md': '' }, expect: SAVED },
       { sh: 'find . -name lessons.json | sort; cat .gitignore packages/app/.gitignore', expect: has('./.agentsmesh/lessons/lessons.json\n.agentsmesh/lessons/recall-log.jsonl\n') },
     ],
   },
@@ -127,7 +128,7 @@ export default [
           atOnce: [
             add('Read logs first', { trigger_kw: 'seven' }), add('Write small commits', { trigger_kw: 'eight' }),
             add('Close old branches', { trigger_kw: 'nine' }),
-            { step: lessons('add', 'Added next door', '--topic', 'build', '--trigger-kw', 'neighbour') },
+            { step: lessons('add', 'Added next door', '--topic', 'build', '--keyword', 'neighbour') },
           ],
         },
         call('query', { keyword: 'seven eight nine neighbour', no_dedup: true }),

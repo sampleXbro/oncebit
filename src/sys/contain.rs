@@ -1,7 +1,8 @@
 //! Checks that a path stays inside a folder once links are followed.
-use super::path::{basename, dirname, is_inside, join, resolve, to_slash};
-use super::{env, fs};
-use fs::{IoFail, IoResult};
+use super::env::{self, absolute};
+use super::fs::{self, IoFail, IoResult};
+use super::path::{basename, dirname, is_inside, join, to_slash};
+use super::retry::retry_transient;
 
 /// Whether `target` ends up inside `root`. A link to nowhere does not, so nothing gets created
 /// at its far end.
@@ -16,11 +17,23 @@ pub fn path_inside_root(root: &str, target: &str) -> bool {
     is_inside(&target, &root) && real_inside(&root, &target, true)
 }
 
-/// Writes a file of the project `root`, and the folders above it.
+/// Writes a file of the project `root`, and the folders above it. A full disk leaves the old text, and a link and the
+/// access rights stay.
 pub fn write_inside(root: &str, path: &str, text: &str) -> IoResult<()> {
     assert_inside(root, path)?;
     fs::make_parent(path)?;
-    fs::write_text(path, text)
+    if !fs::exists(path) {
+        return fs::replace_text(path, text);
+    }
+    let path = &fs::real_path(path)?;
+    // The rename would replace a read-only file, although the user locked it.
+    fs::append_text(path, "")?;
+    let mode = fs::mode(path);
+    let written = fs::write_beside(path, text).and_then(|temp| {
+        mode.map_or(Ok(()), |mode| fs::set_mode(&temp, mode))?;
+        retry_transient(|| fs::rename(&temp, path))
+    });
+    written.inspect_err(|_| drop(fs::remove_all(&fs::temp_name(path))))
 }
 
 /// Fails when a link would lead a write to `path` out of the checkout of the project `root`.
@@ -51,7 +64,7 @@ fn leads_outside(root: &str, path: &str) -> bool {
 fn checkout_top(root: &str) -> String {
     let homes = env::home_dirs();
     let mut dir = root.to_string();
-    while !homes.contains(&dir) {
+    while !env::is_home(&homes, &dir) {
         if fs::exists(&join(&dir, ".git")) {
             return dir;
         }
@@ -62,10 +75,6 @@ fn checkout_top(root: &str) -> String {
         dir = parent;
     }
     root.to_string()
-}
-
-fn absolute(path: &str) -> String {
-    resolve(&env::cwd(), path)
 }
 
 fn real_inside(root: &str, target: &str, allow_dangling: bool) -> bool {

@@ -1,0 +1,246 @@
+# A pushed tag vX.Y.Z makes a release. A run by hand builds and checks the same files and publishes nothing.
+# docs/releasing.md explains each step for the person who makes the release.
+name: Release
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TAP: sampleXbro/homebrew-tap
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Tag, version and changelog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: |
+          sh scripts/release.sh check "$TAG"
+          if [ -n "$TAG" ] && ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "The commit of $TAG is not on main." >&2; exit 1
+          fi
+
+  build:
+    name: Build
+    needs: check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+
+  files:
+    name: Put the files together
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+      - run: sh scripts/release.sh assemble dist && cat dist/SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: files
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - run: node scripts/npm.mjs dist npm && ls -l npm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm
+          path: npm/*
+          if-no-files-found: error
+          retention-days: 30
+
+  attest:
+    name: Sign the origin of the files
+    if: ${{ github.event_name == 'push' }}
+    needs: files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: files
+          path: dist
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+
+  publish:
+    name: Publish the release
+    if: ${{ github.event_name == 'push' }}
+    needs: attest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: files
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: sh scripts/release.sh publish "$GITHUB_REF_NAME" dist
+
+  tap:
+    name: Update the Homebrew tap
+    if: ${{ github.event_name == 'push' }}
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      updated: ${{ steps.token.outputs.found }}
+    steps:
+      - id: token
+        env:
+          TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo 'found=true' >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::The secret HOMEBREW_TAP_TOKEN is missing. Copy oncebit.rb of this release to Formula/ in $TAP by hand."
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ steps.token.outputs.found }}
+        with:
+          name: files
+          path: dist
+      # The only checkout that keeps its token, because the next step pushes to the tap.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ steps.token.outputs.found }}
+        with:
+          repository: ${{ env.TAP }}
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+          persist-credentials: true
+      - if: ${{ steps.token.outputs.found }}
+        working-directory: tap
+        run: |
+          mkdir -p Formula
+          cp ../dist/oncebit.rb Formula/oncebit.rb
+          git add Formula/oncebit.rb
+          if git diff --cached --quiet; then echo 'The tap has this formula already.'; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "oncebit ${GITHUB_REF_NAME#v}"
+          git push
+
+  # npm knows this workflow by its file name and gives it a short login, so there is no token to keep. That needs packages
+  # that exist: the first version is published by hand, see docs/releasing.md. Then set the variable NPM_PUBLISH to true.
+  npm:
+    name: Publish on npm
+    if: ${{ github.event_name == 'push' }}
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      published: ${{ steps.publish.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm
+          path: npm
+      - if: ${{ vars.NPM_PUBLISH != 'true' }}
+        run: echo '::warning::NPM_PUBLISH is not true. Publish the artifact "npm" of this run by hand, see docs/releasing.md.'
+      - id: publish
+        if: ${{ vars.NPM_PUBLISH == 'true' }}
+        run: sh scripts/release.sh npm npm
+
+  # The release is out at this point. This job tells whether people can really install it.
+  verify:
+    name: Install like a user, ${{ matrix.os }}
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    needs: [publish, tap, npm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-24.04, ubuntu-24.04-arm, windows-2025, windows-11-arm]
+    env:
+      LATEST: ${{ github.server_url }}/${{ github.repository }}/releases/latest/download
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install.sh
+        if: ${{ runner.os != 'Windows' }}
+        run: curl -fsSL "$LATEST/install.sh" | sh
+      - name: install.ps1
+        if: ${{ runner.os == 'Windows' }}
+        shell: powershell
+        run: irm "$env:LATEST/install.ps1" | iex
+      - name: Smoke test
+        run: |
+          folder=$HOME/.local/bin
+          if [ "$RUNNER_OS" = Windows ]; then folder=$(cygpath -u "$LOCALAPPDATA")/Programs/oncebit; fi
+          sh scripts/smoke.sh "$folder/oncebit"
+      - name: Proof of origin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -o SHA256SUMS "$LATEST/SHA256SUMS"
+          gh attestation verify SHA256SUMS --repo "$GITHUB_REPOSITORY"
+      - name: Homebrew
+        if: ${{ runner.os != 'Windows' && needs.tap.outputs.updated }}
+        env:
+          HOMEBREW_NO_ASK: 1
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; fi
+          brew install "${TAP%%/*}/${TAP#*/homebrew-}/oncebit"
+          sh scripts/smoke.sh "$(brew --prefix)/bin/oncebit"
+      - name: npm
+        if: ${{ needs.npm.outputs.published == 'true' }}
+        run: |
+          npm install --global "oncebit@${GITHUB_REF_NAME#v}"
+          folder=$(npm prefix --global)
+          if [ "$RUNNER_OS" = Windows ]; then folder=$(cygpath -u "$folder"); else folder=$folder/bin; fi
+          sh scripts/smoke.sh "$folder/oncebit"

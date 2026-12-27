@@ -3,13 +3,11 @@
 mod common;
 mod repo;
 
-use common::{TempDir, field, golden, list, text};
+use common::{TempDir, field, golden, list, run, text};
 use oncebit::cli::outcome::{Line, Outcome};
-use oncebit::cli::{flags::Flags, lessons};
 use oncebit::js::Json;
 use oncebit::lessons::git::operation::{GitOperation, git_operation};
-use oncebit::lessons::union::driver::GITATTRIBUTES_ENTRY;
-use repo::{GRAPH, Repo};
+use repo::{ATTRIBUTE, GRAPH, Repo};
 use std::process::Command;
 use std::sync::LazyLock;
 
@@ -54,7 +52,7 @@ fn branches(sides: &[String; 3], folder: &str) -> Repo {
         repo.commit(name);
     };
     let [base, ours, theirs] = sides;
-    repo.dir.write(&format!("{folder}.gitattributes"), &format!("{GITATTRIBUTES_ENTRY}\n"));
+    repo.dir.write(&format!("{folder}.gitattributes"), &format!("{ATTRIBUTE}\n"));
     commit("base", base);
     repo.git(&["checkout", "-q", "-b", "feature"]);
     commit("theirs", theirs);
@@ -68,7 +66,7 @@ fn set_driver(repo: &Repo, program: &str) {
 }
 
 fn resolve(root: &str) -> Outcome {
-    lessons::run(&Flags::default(), &["resolve".to_string()], root).unwrap()
+    run(&["resolve"], root).unwrap()
 }
 
 /// The last line of a good result: what to do now.
@@ -100,7 +98,7 @@ fn the_driver_combines_a_merge_and_a_rebase() {
         set_driver(&repo, PROGRAM);
         let merged = repo.try_git(&["merge", "--no-commit", "--no-ff", "feature"]);
         assert_eq!((merged.ok(), unmerged(&repo)), (merge.clean, !merge.clean), "{name}: {merged:?}");
-        assert_eq!(merged.stderr.contains("✗ lessons merge-driver: "), !merge.clean, "{name}: {merged:?}");
+        assert_eq!(merged.stderr.contains("✗ oncebit merge-driver: "), !merge.clean, "{name}: {merged:?}");
         assert_eq!(repo.dir.read(GRAPH), merge.file, "{name}");
         repo.git(&["merge", "--abort"]);
 
@@ -155,7 +153,7 @@ fn a_damaged_repository_counts_as_unfinished() {
     let repo = branches(&merge.sides, "");
     assert!(!repo.try_git(&["merge", "--no-edit", "feature"]).ok());
     repo.dir.write(GRAPH, &merge.file);
-    let validate = || lessons::run(&Flags::default(), &["validate".to_string()], &repo.root()).unwrap();
+    let validate = || run(&["validate"], &repo.root()).unwrap();
     assert_eq!(validate().exit, 0, "the union is complete");
     let stage = repo.git(&["rev-parse", &format!(":3:{GRAPH}")]);
     let (folder, name) = stage.trim().split_at(2);
@@ -243,12 +241,12 @@ fn a_side_that_cannot_be_read_stays_in_the_file_until_it_is_corrected() {
     set_driver(&repo, PROGRAM);
     let merged = repo.try_git(&["merge", "--no-edit", "feature"]);
     assert!(!merged.ok());
-    assert!(merged.stderr.contains("✗ lessons merge-driver: .agentsmesh/lessons/lessons.json on the incoming branch"), "{merged:?}");
+    assert!(merged.stderr.contains("✗ oncebit merge-driver: .agentsmesh/lessons/lessons.json on the incoming branch"), "{merged:?}");
     assert_eq!(repo.dir.read(GRAPH), file);
 
     let refused = resolve(&repo.root());
     assert_eq!(refused.exit, 1);
-    assert!(refused.error.unwrap().ends_with("then run `oncebit lessons resolve` again."));
+    assert!(refused.error.unwrap().ends_with("then run `oncebit resolve` again."));
     assert_eq!(repo.dir.read(GRAPH), file, "nothing was written");
 
     repo.dir.write(GRAPH, &file.replace("\"version\": 2,\n", "\"version\": 2\n"));
@@ -263,7 +261,7 @@ fn drive(sides: &[String; 3], more: &[&str]) -> (Option<i32>, String, String, St
     for (name, content) in ["base", "ours", "theirs"].iter().zip(sides) {
         dir.write(name, content);
     }
-    let args = ["lessons", "merge-driver", "base", "ours", "theirs"];
+    let args = ["merge-driver", "base", "ours", "theirs"];
     let output = Command::new(PROGRAM).args(args).args(more).current_dir(dir.path()).env("NO_COLOR", "1").output().unwrap();
     let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap();
     (output.status.code(), text(output.stdout), text(output.stderr), dir.read("ours"))
@@ -280,13 +278,13 @@ fn the_driver_talks_on_stderr_only() {
         let case = case(name);
         let (exit, stdout, stderr, file) = drive(&case.sides, &[]);
         assert_eq!((exit, stdout.as_str(), &file), (Some(code), "", &case.file), "{name}");
-        assert!(stderr.starts_with(&format!("{sign} lessons merge-driver: ")) && stderr.ends_with(".\n"), "{name}: {stderr}");
+        assert!(stderr.starts_with(&format!("{sign} oncebit merge-driver: ")) && stderr.ends_with(".\n"), "{name}: {stderr}");
         assert_eq!(stderr.lines().count(), 1, "{name}: {stderr}");
     }
 
-    let nothing = Command::new(PROGRAM).args(["lessons", "merge-driver", "base", "ours"]).env("NO_COLOR", "1").output().unwrap();
+    let nothing = Command::new(PROGRAM).args(["merge-driver", "base", "ours"]).env("NO_COLOR", "1").output().unwrap();
     assert_eq!(nothing.status.code(), Some(1));
-    assert_eq!(String::from_utf8(nothing.stderr).unwrap(), "✗ lessons merge-driver: expected base, ours and theirs paths.\n");
+    assert_eq!(String::from_utf8(nothing.stderr).unwrap(), "✗ oncebit merge-driver: expected base, ours and theirs paths.\n");
 }
 
 /// AgentsMesh keeps half of a Unicode pair. Our texts cannot hold it, so no union may write the graph.
@@ -347,7 +345,7 @@ fn a_file_that_the_user_locked_is_left_alone() {
         std::fs::set_permissions(&path, mode).unwrap();
     };
     mode(true);
-    let failed = lessons::run(&Flags::default(), &["resolve".to_string()], &repo.root()).unwrap_err();
+    let failed = run(&["resolve"], &repo.root()).unwrap_err();
     assert!(failed.message.contains("is read-only, so nothing was saved"), "{failed:?}");
     assert_eq!(repo.dir.read(GRAPH), merge.sides[1]);
     mode(false);

@@ -13,7 +13,7 @@ pub fn recall_hook_team_hint(root: &str) -> Option<String> {
     Some(match stale {
         Some(stale) => format!(
             "Lessons recall hooks run `{stale}`, but this project now calls `{RECALL_HOOK_COMMAND}`; \
-             re-run 'oncebit init --lessons' to update them."
+             re-run 'oncebit init' to update them."
         ),
         None if commands.is_empty() => return None,
         None => "Lessons recall hooks call oncebit from PATH: teammates without it will not get lesson recall.".into(),

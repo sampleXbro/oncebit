@@ -1,0 +1,63 @@
+/* Inner pages: a yellow stage with the title and one shape of the scene, then a white sheet. */
+.band .in { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: 1rem; min-height: min(38rem, 82vh); padding-block: 7rem 5rem }
+.band .stage { height: min(27vw, 56vh); margin-left: -6vw }
+.band .stage:is([data-shape=merge], [data-shape=field]) { margin-inline: 2.5vw calc(var(--side) * -.7) }
+.band h1 { font-size: clamp(2.8rem, 6.6vw, 6.6rem); margin-right: -.8em }
+.band .lead { max-width: 34em; margin-top: 1.6rem; font-weight: 500 }
+.day { margin-top: 1rem; font-size: .95rem; font-weight: 600 }
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 1.4rem; padding: 0; list-style: none; font-weight: 600; font-size: .95rem }
+.crumbs a { display: inline-block; padding-block: .3rem }
+.crumbs li + li::before { content: ""; display: inline-block; width: .45em; height: .45em; margin: 0 .7em .1em; border-radius: .12em; background: var(--ink) }
+
+.sheet { position: relative; z-index: 2; margin-top: -2.4rem; border-radius: 2.4rem 2.4rem 0 0 }
+.page { display: grid; grid-template-columns: 15rem minmax(0, 46rem); gap: clamp(2rem, 6vw, 6.5rem); max-width: var(--wide); margin-inline: auto; padding: clamp(3rem, 6vw, 5.5rem) var(--side) clamp(4rem, 8vw, 7rem) }
+.page.alone { grid-template-columns: minmax(0, 46rem) }
+.toc { font-size: .95rem; line-height: 1.35 }
+.toc details { position: sticky; top: 6rem; max-height: calc(100vh - 7.5rem); overflow-y: auto }
+.toc summary { padding-bottom: .7rem; font-weight: 700; list-style: none }
+.toc summary::-webkit-details-marker { display: none }
+.toc ul { padding: .5rem 0; border-top: 1px solid var(--line); list-style: none }
+.toc a { display: block; padding: .36rem 0; text-decoration: none; color: var(--soft); transition: translate .2s }
+.toc a:hover { color: var(--ink); translate: .25rem 0 }
+.toc [aria-current] { position: relative; padding-left: 1.1rem; color: var(--ink); font-weight: 700 }
+.toc [aria-current]::before { content: ""; position: absolute; left: 0; top: .72rem; width: .6rem; height: .6rem; border-radius: .16rem; background: var(--yellow); outline: 2px solid var(--ink); outline-offset: -2px }
+
+.text > * + * { margin-top: 1.15rem }
+.text h2 { margin-top: 4.4rem; font-size: clamp(1.9rem, 3.4vw, 2.7rem); line-height: 1.02; letter-spacing: -.035em }
+.text h3 { margin-top: 2.4rem }
+.text h2 + h3 { margin-top: 1.5rem }
+.text > :first-child { margin-top: 0 }
+.text h2 + *, .text h3 + * { margin-top: .9rem }
+.text ul, .text ol { padding-left: 1.4rem }
+.text li + li { margin-top: .45rem }
+.text li::marker { font-weight: 700 }
+.text li > * + * { margin-top: .7rem }
+.text a { text-decoration-color: #1b102480 }
+.text a:hover { background: var(--yellow); text-decoration-color: var(--ink) }
+.text :not(pre) > code { padding: .12em .38em; border-radius: .35em; background: var(--mist); overflow-wrap: break-word; -webkit-box-decoration-break: clone; box-decoration-break: clone }
+.text .code, .text .term, .text .table { margin-block: 1.5rem }
+.text h3 a { font: 700 clamp(1.5rem, 2.5vw, 2rem)/1.05 var(--display); letter-spacing: -.035em }
+.note { padding: 1.2rem 1.4rem 1.3rem; border-radius: 1.1rem; background: var(--yellow) }
+.note + h2 { margin-top: 3rem }
+.text .note code { background: #1b10241a }
+.text table { font-size: 1rem; line-height: 1.45 }
+.text td, .text tbody th { min-width: 7.5rem }
+.text td:first-child, .text tbody th { font-weight: 600 }
+.text .next { margin-top: 5rem }
+.next p { font-weight: 700 }
+.text .next ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; margin-top: .9rem; padding: 0; list-style: none }
+.text .next li { margin: 0 }
+.next a { display: flex; align-items: end; height: 100%; min-height: 8.5rem; padding: 1.1rem 1.2rem; border-radius: 1.1rem; background: var(--mist); font: 700 1.45rem/1.05 var(--display); letter-spacing: -.03em; text-decoration: none; transition: background .2s, transform .35s cubic-bezier(.2, 1.3, .4, 1) }
+.next a:hover { transform: perspective(40rem) rotateX(7deg) translateY(-.4rem) }
+
+@media (max-width: 59.99rem) {
+  .band .in { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 5.6rem 4.6rem }
+  .band .stage[data-shape] { order: -1; height: 56vw; margin: 0 }
+  .band h1 { font-size: clamp(2.5rem, 11.4vw, 5rem); margin-right: 0 }
+  .page { grid-template-columns: minmax(0, 1fr) }
+  .toc details { position: static; max-height: none; border: 1px solid var(--line); border-radius: 1rem }
+  .toc summary { position: relative; padding: .8rem 1.1rem; cursor: pointer }
+  .toc summary::after { content: ""; position: absolute; right: 1.1rem; top: 1.05rem; width: .85rem; height: .85rem; border: 2px solid var(--ink); border-radius: .22rem }
+  .toc [open] summary::after { background: var(--yellow) }
+  .toc ul { margin: 0 1.1rem .4rem }
+}

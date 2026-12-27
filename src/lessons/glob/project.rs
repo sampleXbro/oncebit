@@ -82,21 +82,21 @@ fn refusal(pattern: &str, problem: Problem) -> LessonsError {
     let given = quote(pattern);
     match problem {
         Problem::Outside => LessonsError::capture("TRIGGER_FILE_OUTSIDE_PROJECT", format!(
-            "--trigger-file {given} points outside the project root. File triggers match \
+            "--file {given} points outside the project root. File triggers match \
              project-relative paths, so it would never fire — pass a glob relative to the project \
              root (e.g. \"src/cli/*.ts\")."
         )),
         Problem::Root => LessonsError::capture("TRIGGER_FILE_IS_PROJECT_ROOT", format!(
-            "--trigger-file {given} is the project root itself, and file triggers match files. \
+            "--file {given} is the project root itself, and file triggers match files. \
              Pass a glob such as \"src/cli/*.ts\"."
         )),
         Problem::Folder(path) => LessonsError::capture("TRIGGER_FILE_IS_DIRECTORY", format!(
-            "--trigger-file {given} is a folder, and file triggers match files. \
+            "--file {given} is a folder, and file triggers match files. \
              Use {} to match every file in it.",
             quote(&format!("{path}/**"))
         )),
         Problem::Unsafe(reason) => LessonsError::capture("UNSAFE_GLOB_PATTERN", format!(
-            "--trigger-file {given} is outside the safe glob subset: {reason}. \
+            "--file {given} is outside the safe glob subset: {reason}. \
              Use only *, **, ?, [...] and {{a,b}}."
         )),
     }

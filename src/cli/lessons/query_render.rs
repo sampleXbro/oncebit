@@ -1,4 +1,4 @@
-//! What `lessons query` answers, as data and as lines.
+//! What `oncebit query` answers, as data and as lines.
 use crate::cli::outcome::Line;
 use crate::js::{Json, text, to_json_pretty};
 use crate::lessons::graph::MAX_RULE_LENGTH;
@@ -86,7 +86,7 @@ impl Answer {
         if self.migrated {
             lines.push(Line::Warn(
                 "lessons.json was auto-migrated from index.yaml on first invocation. journal.md, if present, was kept: add \
-                 the notes you still need with `oncebit lessons add`."
+                 the notes you still need with `oncebit add`."
                     .into(),
             ));
         }
@@ -131,7 +131,7 @@ impl Answer {
         }
         if self.total_matches > self.rows.len() {
             lines.push(Line::Warn(format!(
-                "(showing {} of {} matches — raise --top <n> with --max-tokens <m>, or pass --all; output is capped at \
+                "(showing {} of {} matches — raise --limit <n> with --max-tokens <m>, or pass --all; output is capped at \
                  {MAX_RECALL_PAYLOAD_CHARS} characters, --format json is not)",
                 self.rows.len(),
                 self.total_matches

@@ -1,7 +1,7 @@
 //! The findings of the validator against answers of AgentsMesh.
 mod common;
 
-use common::{Report, golden, text};
+use common::{Report, golden, removed, text};
 use oncebit::js::{Json, to_json};
 use oncebit::lessons::finding::Finding;
 use oncebit::lessons::git::{history::PathHistory, project_files::ProjectFiles};
@@ -40,11 +40,11 @@ fn graph(value: &Json) -> Graph {
 
 fn files(value: &Json) -> Option<ProjectFiles> {
     let set = |value: &Json, name| texts::<HashSet<String>>(value.get(name).unwrap());
+    let all = |value: &Json, name| texts::<Vec<String>>(value.get(name).unwrap());
     let history = value.get("history")?;
     let history = history.as_obj().map(|_| PathHistory {
         tracked: set(history, "tracked"),
-        deleted: set(history, "deleted"),
-        renamed_away: set(history, "renamedAway"),
+        removed: removed(all(history, "deleted"), all(history, "renamedAway")),
     });
     Some(ProjectFiles::new(set(value, "paths"), history))
 }

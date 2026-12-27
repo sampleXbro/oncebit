@@ -2,7 +2,7 @@
 // Usage: cd AGENTSMESH && CASES=150 SEED=5 node_modules/.bin/tsx error-class.mts OUT
 import { cases, load, random, save } from './host.mjs';
 
-const { errorClass } = await load('lessons/error-class');
+const { errorClass, errorWords } = await load('lessons/error-class');
 /** The table of the host's own tests: what about 60 common tools print when they fail. */
 const { TOOL_FAILURES } = await load('../tests/unit/lessons/tool-failures');
 
@@ -55,4 +55,7 @@ const texts = [
 ].map((text) => text.toWellFormed());
 
 /** The text, its class, and its class when a command printed it. */
-save({ outputs: [...new Set(texts)].map((text) => [text, ...[false, true].map((fromCommand) => errorClass(text, fromCommand)?.toWellFormed() ?? null)]) });
+const classes = (text: string) => [false, true].map((fromCommand) => errorClass(text, fromCommand)?.toWellFormed() ?? null);
+/** The error behind the name of a failed test. */
+const second = (text: string) => errorWords(text, true)?.split('\n')[1]?.toWellFormed() ?? null;
+save({ outputs: [...new Set(texts)].map((text) => [text, ...classes(text), second(text)]) });

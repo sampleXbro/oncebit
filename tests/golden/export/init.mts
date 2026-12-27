@@ -1,23 +1,25 @@
 // Writes init.json: the managed texts, root rules before and after a setup, setups of random projects, and what
 // `init` prints. With TEXTS=ONCEBIT/src/lessons/init it also writes the managed texts to the files that the program
-// reads: SKILL.md, rule.md and the older wordings of the rule, old-rule-1.md and so on.
+// reads: SKILL.md, rule.md and the older wordings of the rule, old-rule-0.md and so on.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cases, load, random, rename, save } from './host.mjs';
 
 const host = resolve(process.argv[3] ?? process.cwd());
-const { LESSONS_SKILL_FILE } = await load('lessons/skill');
+const { lessonsSkillFile } = await load('lessons/skill');
 const { LESSONS_PROCEDURAL_RULE: rule } = await load('lessons/paths');
-const { LESSONS_PARAGRAPH_BLOCK: block, appendLessonsParagraph } = await load('targets/projection/lessons-paragraph');
+const { lessonsParagraphBlock, appendLessonsParagraph } = await load('targets/projection/lessons-paragraph');
 const { LESSONS_CONTRACT_START: START, LESSONS_CONTRACT_END: END } = await load('targets/projection/managed-blocks');
 
 /** The host does not export the older wordings of the rule, so they come from its source. */
 const source = readFileSync(join(host, 'src/targets/projection/lessons-paragraph.ts'), 'utf8');
 const oldRules: string[] = new Function(`return ${/ LEGACY_RAW_FORMS = (\[[^]*?\n\]);/.exec(source)![1]}`)();
 
-const texts = { skill: `${rename(LESSONS_SKILL_FILE)}\n`, rule: rename(rule), oldRules };
+const GRAPH = '.agentsmesh/lessons/lessons.json';
+const block = lessonsParagraphBlock(GRAPH);
+const texts = { skill: `${rename(lessonsSkillFile(GRAPH))}\n`, rule: rename(rule), oldRules };
 if (process.env.TEXTS) {
-  const files = { 'SKILL.md': texts.skill, 'rule.md': `${texts.rule}\n`, ...Object.fromEntries(oldRules.map((text, i) => [`old-rule-${i + 1}.md`, `${text}\n`])) };
+  const files = { 'SKILL.md': texts.skill, 'rule.md': `${texts.rule}\n`, ...Object.fromEntries(oldRules.map((text, i) => [`old-rule-${i}.md`, `${i === 0 ? text.replaceAll('agentsmesh lessons', 'oncebit lessons') : text}\n`])) };
   for (const [name, text] of Object.entries(files)) writeFileSync(join(process.env.TEXTS, name), text);
 }
 

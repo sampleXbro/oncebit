@@ -33,6 +33,7 @@ pub mod text;
 pub mod types;
 pub mod union;
 pub mod validate;
+pub mod work;
 
 // Recall and capture for ordinary use. Both import an old YAML store first.
 pub use capture::add::{AddInput, AddOptions, AddResult, AddTriggers, Warning};
@@ -50,9 +51,8 @@ pub use graph::{Graph, Lesson, Status, Topic, Trigger, TriggerKind, parse_graph,
 pub use curate::strip_markers::strip_legacy_markers;
 pub use curate::untrigger::Untriggered;
 pub use curate::{deprecate, merge, strip_markers, untrigger};
-pub use init::contract::PROCEDURAL_RULE;
-pub use init::hook_scaffold::HookOutcome;
-pub use init::{FileChange, InitReport, init_lessons};
+pub use init::agents::{AGENTS, Agent, agent};
+pub use init::{FileChange, HostSetup, InitReport, Tools, contract::PROCEDURAL_RULE, hook_scaffold::HookOutcome, init_lessons};
 pub use legacy::auto_migrate::maybe_auto_migrate;
 pub use legacy::{Existing, ImportOptions, ImportReport, Imported, import_legacy};
 pub use union::graph::merge_graphs;

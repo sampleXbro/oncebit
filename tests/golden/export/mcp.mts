@@ -19,10 +19,13 @@ const SDK = JSON.parse(readFileSync(join(import.meta.dirname, '../../../src/mcp/
 // ---- instructions -----------------------------------------------------------------------------------
 
 const project = mkdtempSync(join(tmpdir(), 'oncebit-mcp-'));
-const inactive = mcpServerInstructions(project);
+const untold = mcpServerInstructions(project);
+/** AgentsMesh always names the first lesson. We say so when the folder is in no project, as here. */
+const inactive = `${untold.split('\n\n').slice(0, 2).join('\n\n')}\n\nThis folder is in no project, so nothing can be saved here. A project is a Git repository, or a folder where \`oncebit init\` ran.`;
 mkdirSync(join(project, '.agentsmesh/lessons'), { recursive: true });
 writeFileSync(join(project, '.agentsmesh/lessons/config.json'), '{}');
-const active = mcpServerInstructions(project);
+// A project without AgentsMesh has no skill with this name.
+const active = mcpServerInstructions(project).replace(' Full manual: the `lessons` skill.', '');
 rmSync(project, { recursive: true });
 
 // ---- lines ------------------------------------------------------------------------------------------
@@ -109,11 +112,18 @@ const NAMES = [
 ];
 const value = () => structuredClone(pick(VALUES));
 
+/** Names of older versions, which both servers still take. */
+const OLDER: Record<string, Record<string, object>> = {
+  lessons_query: { cmd: { type: 'string' }, 'max-tokens': { type: 'integer' }, 'no-dedup': { type: 'boolean' } },
+  lessons_add: { trigger_files: {}, trigger_file: {}, trigger_cmd: {}, trigger_kw: {}, rationale: { type: 'string' }, scope: { const: 'always' }, new_topic: { type: 'boolean' } },
+};
+
 /** Arguments for a tool: often right, often with something wrong in them. */
-function someArguments(schema: any) {
+function someArguments(tool: string, schema: any) {
   const args: Record<string, unknown> = {};
   const wrong = pick([0, 0, 20, 60]);
-  for (const [key, field] of Object.entries<any>(schema.properties)) {
+  const older = chance(40) ? OLDER[tool] : {};
+  for (const [key, field] of Object.entries<any>({ ...schema.properties, ...older })) {
     if (!chance(schema.required?.includes(key) ? 90 : 25)) continue;
     const kind = field.const ?? field.type ?? 'list';
     const right = { string: () => pick(['a', 'src/x.ts', 'git push', 'auto']), integer: () => 1 + int(50), boolean: () => chance(50), list: () => pick(['a', ['a', 'b'], []]) };
@@ -173,7 +183,7 @@ function someDamage() {
 const lines = [...RAW, ...MESSAGES.map((message) => JSON.stringify(message))];
 for (let i = 0; i < cases / 3; i += 1) {
   const { name, inputSchema } = pick(TOOLS);
-  lines.push(JSON.stringify(call(name, someArguments(inputSchema))));
+  lines.push(JSON.stringify(call(name, someArguments(name, inputSchema))));
   lines.push(someMessage());
   if (i % 3 === 0) lines.push(someDamage());
 }
@@ -184,7 +194,7 @@ const comparable = lines.filter((line) => !/resources|__proto__|[\n]/.test(line)
 const ours = (answer: string) =>
   rename(answer)
     .replace(JSON.stringify(tools), 'TOOLS')
-    .replace(JSON.stringify(inactive), 'INACTIVE')
+    .replace(JSON.stringify(untold), 'INACTIVE')
     .replace('"capabilities":{"tools":{},"resources":{}}', '"capabilities":{"tools":{}}')
     .replace(/"serverInfo":\{"name":"agentsmesh-mcp","version":"[^"]*"\}/, '"serverInfo":{"name":"oncebit-mcp","version":"VERSION"}');
 
@@ -241,4 +251,4 @@ for (let i = 0; i < cases; i += 1) {
   names.push([bad, known, nearestKey(bad, known) ?? null]);
 }
 
-save({ tools, active, inactive, lines: lineCases, pieces, paths, names });
+save({ active, inactive, lines: lineCases, pieces, paths, names });

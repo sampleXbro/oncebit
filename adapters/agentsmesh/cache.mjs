@@ -34,11 +34,30 @@ function moved(root, graph, links) {
     .map(({ id, file }) => `Check a link of lesson "${id}": ${file} does not exist.`);
 }
 
-/** Publish a complete snapshot atomically. No writes under .agentsmesh. */
+/** Rename a file. Windows refuses that for a moment while a virus scanner or an editor has one of the two open. */
+export function move(from, to, { rename = renameSync, windows = process.platform === 'win32' } = {}) {
+  for (let wait = 25; ; wait *= 2) {
+    try {
+      return rename(from, to);
+    } catch (error) {
+      if (!windows || wait > 200 || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
+  }
+}
+
+/** The file with the lessons, in the same order of places as the program. */
+function source(root) {
+  const own = join(root, '.oncebit');
+  const isOwn = ['lessons.json', 'config.json'].some(name => existsSync(join(own, name)));
+  return isOwn ? join(own, 'lessons.json') : join(root, '.agentsmesh', 'lessons', 'lessons.json');
+}
+
+/** Publish a complete snapshot atomically. The lessons are only read. */
 export function sync(root, validate) {
   const out = join(root, '.oncebit');
   directory(out);
-  const bytes = regular(join(root, '.agentsmesh', 'lessons', 'lessons.json'));
+  const bytes = regular(source(root));
   const links = regular(join(out, 'links.json'), true);
   const parse = buf => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buf));
   const raw = parse(bytes);
@@ -57,7 +76,7 @@ export function sync(root, validate) {
   const tmp = join(cache, randomUUID() + '.tmp');
   try {
     writeFileSync(tmp, data, { mode: 0o600, flag: 'wx' });
-    renameSync(tmp, join(cache, 'agentsmesh.idx'));
+    move(tmp, join(cache, 'agentsmesh.idx'));
   } finally {
     rmSync(tmp, { force: true });
   }

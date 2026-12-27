@@ -29,7 +29,7 @@ export interface Options {
   limit?: number;
 }
 /**
- * Run one `oncebit lessons` command, such as `lessons(['query', '--file', path], options)`, and get the
+ * Run one command of Oncebit, such as `lessons(['query', '--file', path], options)`, and get the
  * data of its `--json` answer. A refused command rejects with a `LessonsFailure`.
  */
 export function lessons(
@@ -46,6 +46,8 @@ export interface Hit extends Advice {
 export interface Counts {
   active: number;
   indexed: number;
+  /** Indexed lessons that also have a glob, command or keyword, which only `oncebit query` can match. */
+  partial: number;
   linked: number;
   deferred: number;
   /** Links and lessons that were left out, and links to files that are gone. */
@@ -56,7 +58,8 @@ export function sync(root: string, validate?: (input: unknown) => Graph): Counts
 export function recall(options: Options): Promise<Hit[]>;
 /**
  * Promote reviewed links, exclude seen IDs, then apply the limit. Without a limit, up to three
- * promoted rows come before all ordinary ones. The caller owns delivery.
+ * promoted rows come before all ordinary ones. The caller owns delivery. `warning` names a failed lookup,
+ * a broken link or a damaged snapshot. It comes with each call, so show it once.
  */
 export function augment(
   base: readonly Advice[],

@@ -56,7 +56,7 @@ const left = {
 const queue = (first, second) => ({
   sh: `. ./tools.sh; stop ${first} lessons deprecate both; ls ${LOCK} | sed 's/owner-.*/owner-T/'
     grep -c "^{\\"pid\\":$one,\\"started\\":[0-9]*,\\"hostname\\":\\"$host\\",\\"token\\":\\"$(ls ${LOCK} | sed -n 's/owner-//p')\\",\\"procStart\\":\\"$(started $one)\\"}$" ${LOCK}/holder.json
-    ${second} lessons add "Second writer." --topic x --trigger-kw second > two.txt 2>&1 3>&- & two=$!
+    ${second} lessons add "Second writer." --topic x --keyword second > two.txt 2>&1 3>&- & two=$!
     seen Waiting two.txt $two; go; wait $two; echo "exit $?"
     cat one.txt; head -1 two.txt; ls -A .agentsmesh/lessons; rm one.txt two.txt graph.json; cat ${GRAPH}`,
   expect: (stdout, status, stderr) => {
@@ -82,7 +82,7 @@ export default [
         expect: exits(0, 'Deprecated both.\nwaited\nlessons.json'),
       },
       { ...lessons('deprecate', 'both'), files: { [LOCK]: 'not a folder' }, expect: exits(1, 'is a file, but agentsmesh keeps its lock there as a folder. Delete it') },
-      { ...lessons('add', 'New.', '--topic', 'x', '--trigger-kw', 'new', '--json'), expect: exits(1, 'is a file') }, { files: { [LOCK]: null } },
+      { ...lessons('add', 'New.', '--topic', 'x', '--keyword', 'new', '--json'), expect: exits(1, 'is a file') }, { files: { [LOCK]: null } },
     ],
   },
   {
@@ -95,7 +95,7 @@ export default [
           wait $one; echo "exit $?"; cat one.txt; rm one.txt; ls -A .agentsmesh/lessons`,
         expect: exits(0, 'Rule of both', 'exit 0\n', 'Waiting for the lessons lock, held by', 'Deprecated both.') },
       { sh: `. ./tools.sh; lock ${holder({ pid: 1, started: '$soon', hostname: '"elsewhere"', token: '"a"' })} a
-          $PROGRAM lessons deprecate left > one.txt 2>&1 & one=$!; $PROGRAM lessons add "New rule." --topic x --trigger-kw new --json > two.txt 2>&1 & two=$!
+          $PROGRAM lessons deprecate left > one.txt 2>&1 & one=$!; $PROGRAM lessons add "New rule." --topic x --keyword new --json > two.txt 2>&1 & two=$!
           seen Waiting one.txt $one; grep -c 'held by elsewhere:pid 1 (running 0ms)' one.txt; rm -rf ${LOCK}
           wait $one; echo "exit $?"; wait $two; echo "exit $?"; grep -c . two.txt; rm one.txt two.txt`,
         expect: (stdout, status) => { if (status !== 0 || stdout !== '1\nexit 0\nexit 0\n1\n') throw new Error(`exit ${status}\n${stdout}`); } },
@@ -133,8 +133,8 @@ export default [
           ls -A ${LOCK} | wc -l; rm one.txt; mv -f graph.json ${GRAPH}; $other lessons deprecate left; ls -A .agentsmesh/lessons`,
         expect: exits(0, 'exit 137', '2\n', 'Deprecated left.\nlessons.json\n') },
       { together: [
-          ['lessons', 'add', 'Pin the compiler.', '--topic', 'one', '--new-topic', '--topic-summary', 'One.', '--trigger-kw', 'first'],
-          ['lessons', 'add', 'Sort the imports.', '--topic', 'two', '--new-topic', '--topic-summary', 'Two.', '--trigger-kw', 'second'],
+          ['lessons', 'add', 'Pin the compiler.', '--topic', 'one', '--new-topic', '--topic-summary', 'One.', '--keyword', 'first'],
+          ['lessons', 'add', 'Sort the imports.', '--topic', 'two', '--new-topic', '--topic-summary', 'Two.', '--keyword', 'second'],
           ['lessons', 'deprecate', 'both'], ['lessons', 'merge', 'dup', 'old'], ['lessons', 'strip-markers'], ['lessons', 'untrigger', 'left', 'f-a'],
           ['lessons', 'topics', '--json'],
         // How long each one waits is up to the machine, and so is what the reader sees.

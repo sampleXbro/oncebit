@@ -1,9 +1,8 @@
-//! `lessons add`: saves a lesson, or adds to the active lesson that has this rule already.
+//! `oncebit add`: saves a lesson, or adds to the active lesson that has this rule already.
 use super::curate::failure;
 use super::{Call, counted};
 use crate::cli::flags::{is_on, list, repeated, string};
 use crate::cli::outcome::{Line, Outcome};
-use crate::cli::usage::add_hint;
 use crate::js::{Json, quote, text::trim};
 use crate::lessons::capture::add::{AddInput, AddOptions, AddResult, AddTriggers, Warning};
 use crate::lessons::capture::{CaptureResult, capture_lesson};
@@ -13,38 +12,42 @@ use crate::lessons::graph::paths::lessons_activated;
 use crate::lessons::matching::normalize::normalize_recall_file;
 use crate::sys::path::{normalize, to_slash};
 
-const NOT_ACTIVATED: &str = "Captured — but recall is not wired into your AI tools yet (no `init --lessons`). Run \
-    `oncebit init --lessons`, then `agentsmesh generate`, so agents recall this automatically.";
+const NOT_ACTIVATED: &str = "Captured — but recall is not wired into your AI tools yet (no `init`). Run \
+    `oncebit init` and do the next step that it names, so agents recall this automatically.";
 
 pub fn run(call: &Call) -> Result<Outcome> {
     let flags = call.flags;
-    let Some(rule) = string(flags, "rule").or(call.arg(0).filter(|rule| !rule.is_empty())) else {
-        return Ok(refused("Missing rule — pass it positionally (`add \"<rule>\"`) or via --rule."));
+    let typed_rule = call.arg(0).filter(|rule| !rule.is_empty());
+    let Some(rule) = string(flags, "rule").or(typed_rule) else {
+        return Ok(refused(call, "Missing rule — write it behind the command: `oncebit add \"<rule>\"`."));
     };
     let Some(topic) = string(flags, "topic") else {
         return Ok(refused(
-            "Missing --topic — every lesson needs a topic id (run `oncebit lessons topics` to list them, or pass \
-             --topic <new-id> --new-topic --topic-summary \"...\" for a new area).",
+            call,
+            "Missing --topic — every lesson needs a topic id (run `oncebit topics` to list them, or pass \
+             --topic <new-id> --topic-summary \"...\" for a new area).",
         ));
     };
     let scope = string(flags, "scope");
     if let Some(other) = scope.filter(|scope| *scope != "always") {
-        return Ok(refused(&format!("--scope must be \"always\" (got {}).", quote(other))));
+        return Ok(refused(call, &format!("--scope must be \"always\" (got {}).", quote(other))));
     }
-    let typed = repeated(flags, "trigger-file");
+    let typed = repeated(flags, "file");
     let files: Vec<String> = typed.iter().map(|glob| anchor_trigger_glob(glob, call.root, call.cwd)).collect();
-    let moved: Vec<Warning> = typed.iter().zip(&files).filter(|(typed, file)| typed != file).map(moved_glob).collect();
+    let mut notes: Vec<Warning> = typed.iter().zip(&files).filter(|(typed, file)| typed != file).map(moved_glob).collect();
+    notes.extend(typed_rule.filter(|typed| *typed != rule).map(unsaved_rule));
     let input = AddInput {
         rule: rule.to_string(),
         topic: topic.to_string(),
-        triggers: AddTriggers { files, commands: repeated(flags, "trigger-cmd"), keywords: repeated(flags, "trigger-kw") },
+        triggers: AddTriggers { files, commands: repeated(flags, "cmd"), keywords: repeated(flags, "keyword") },
         evidence: list(flags, "evidence"),
-        rationale: string(flags, "rationale").map(str::to_string),
-        always: scope.is_some(),
+        rationale: string(flags, "why").map(str::to_string),
+        always: scope.is_some() || is_on(flags, "always"),
         ..AddInput::default()
     };
     let options = AddOptions {
-        allow_new_topic: is_on(flags, "new-topic"),
+        // The summary alone makes the topic. The older flag beside it only asks for one.
+        allow_new_topic: is_on(flags, "new-topic") || string(flags, "topic-summary").is_some(),
         topic_summary: string(flags, "topic-summary"),
         ..AddOptions::default()
     };
@@ -52,10 +55,10 @@ pub fn run(call: &Call) -> Result<Outcome> {
     let note = (!lessons_activated(call.root)).then_some(NOT_ACTIVATED);
     Ok(match capture_lesson(call.root, &input, &options) {
         Ok(mut result) => {
-            result.added.warnings.extend(moved);
+            result.added.warnings.extend(notes);
             Outcome::ok(data(&result, note), lines(&result, note))
         }
-        Err(error) => rejected(&error, topic),
+        Err(error) => rejected(call, &error, topic),
     })
 }
 
@@ -83,17 +86,24 @@ fn moved_glob((typed, file): (&String, &String)) -> Warning {
     Warning { code: "TRIGGER_GLOB_REBASED", message }
 }
 
-/// Input that must change. The answer shows how to write it.
-fn refused(problem: &str) -> Outcome {
-    Outcome::failed(2, format!("{problem}{}", add_hint()), CaptureResult::default().to_json())
+/// An older form: the option wins.
+fn unsaved_rule(rule: &str) -> Warning {
+    let message = format!("{} was not saved, because --rule has another text. Add it on its own.", quote(rule));
+    Warning { code: "RULE_NOT_SAVED", message }
 }
 
-fn rejected(error: &LessonsError, topic: &str) -> Outcome {
+/// Input that must change. The answer shows how to write it.
+fn refused(call: &Call, problem: &str) -> Outcome {
+    let hint = format!("{}\nExample: {}", call.command.signature(), call.command.example);
+    Outcome::failed(2, format!("{problem}\n{hint}"), CaptureResult::default().to_json())
+}
+
+fn rejected(call: &Call, error: &LessonsError, topic: &str) -> Outcome {
     if error.is_capture_rejection() {
-        return refused(&error.message).coded(error);
+        return refused(call, &error.message).coded(error);
     }
     let message = match error.code() {
-        Some("UNKNOWN_TOPIC") => format!("Unknown topic: {topic}. Keep --topic and add --new-topic --topic-summary \"...\" to create it."),
+        Some("UNKNOWN_TOPIC") => format!("Unknown topic: {topic}. Keep --topic and add --topic-summary \"...\" to create it."),
         _ => error.message.clone(),
     };
     failure(error, message, CaptureResult::default().to_json())

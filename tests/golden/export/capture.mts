@@ -99,8 +99,8 @@ async function play({ about, files, steps }: Session, next: (root: string) => St
 // ---- Short forms for the sessions.
 const run = (...args: string[]): Step => ({ run: args });
 const add = (rule: string, ...args: string[]): Step => run('add', rule, '--topic', 'build', ...args);
-const file = (glob: string): string[] => ['--trigger-file', glob];
-const word = (text: string): string[] => ['--trigger-kw', text];
+const file = (glob: string): string[] => ['--file', glob];
+const word = (text: string): string[] => ['--keyword', text];
 const inside = (folder: string, step: Step): Step => ({ ...step, in: folder });
 const session = (about: string, files: Obj, ...steps: Step[]): Session => ({ about, files, steps });
 
@@ -119,7 +119,7 @@ const newTopic = ['--topic', 'lint', '--new-topic', '--topic-summary', 'Linting.
 const captures = [
   session('the first capture', project,
     run('add', 'Run the linter.', ...newTopic, ...file('src/**/*.ts'), ...word('linter')), run('add', 'Run the linter.', '--topic', 'lint', ...file('src/**/*.ts')),
-    run('add', 'run the LINTER', '--topic', 'lint', ...word('eslint'), '--evidence', 'pr-1', '--rationale', 'It is fast.', '--scope', 'always'),
+    run('add', 'run the LINTER', '--topic', 'lint', ...word('eslint'), '--evidence', 'pr-1', '--why', 'It is fast.', '--scope', 'always'),
     { write: { '.gitignore': null } }, run('add', 'Fix what it says.', '--topic', 'lint', ...word('fix it')), { write: { [CONFIG]: {} } }, run('add', 'Fix what it says.', '--topic', 'lint')),
   ...['node_modules\ndist', '# ours\r\n.agentsmesh\r\n', '*.log\n.agentsmesh/lessons/*.tmp\n\n', '.agentsmesh/lessons/**'].map((lines) =>
     session('an ignore file that is there', { ...project, '.gitignore': lines }, run('add', 'Run the linter.', ...newTopic, ...file('src/a.ts')))),
@@ -127,20 +127,20 @@ const captures = [
   session('a refused first capture', { ...project, [CONFIG]: { telemetry: true } }, run('add', 'Run the linter.', '--topic', 'lint', ...file('src/a.ts')), run('add', 'Run the linter.', ...newTopic)),
   session('what a capture needs', seeded,
     run('add'), run('add', ''), run('add', '', '--topic', 'build'), run('add', 'A rule.'), run('add', 'A rule.', '--rule', 'Another rule.', '--topic', 'build', ...word('other')),
-    run('add', '--rule=--no-verify is forbidden', '--topic', 'build', '--trigger-cmd=--no-verify'), ...['sometimes', 'Always', '"', 'always'].map((scope) => add('For all.', '--scope', scope))),
+    run('add', '--rule=--no-verify is forbidden', '--topic', 'build', '--cmd=--no-verify'), ...['sometimes', 'Always', '"', 'always'].map((scope) => add('For all.', '--scope', scope))),
   session('refused captures', activated,
     ...['nope', 'Bad Topic!', '日本', '-x'].map((topic) => run('add', 'A rule.', '--topic', topic, ...word('alpha'))), run('add', 'A rule.', '--topic', 'nope', '--new-topic', ...word('alpha')),
     run('add', 'A rule.', '--topic', 'nope', '--new-topic', '--topic-summary', ' ', ...word('alpha')), add('  ', ...word('alpha')), add('x'.repeat(2001), ...word('alpha')), add('No trigger.'),
-    add('Broad.', '--trigger-cmd', '.*'), add('Dead.', '--trigger-cmd', '['), add('Dead.', ...word('of the')), ...['**', '/etc/hosts', '../x.ts', '.', '{root}', 'src', 'src/+(a|b).ts'].map((path) => add('Glob.', ...file(path)))),
+    add('Broad.', '--cmd', '.*'), add('Dead.', '--cmd', '['), add('Dead.', ...word('of the')), ...['**', '/etc/hosts', '../x.ts', '.', '{root}', 'src', 'src/+(a|b).ts'].map((path) => add('Glob.', ...file(path)))),
   session('lists', activated,
-    add('Commas.', ...file('src/{a,b}.ts'), '--trigger-cmd', '^a{1,3}$', ...word('one,two'), '--evidence', 'a, b,,a'), add('Repeated.', ...file('src/a.ts'), ...file('src/a.ts'), ...word('x1'), ...word('x2'), '--evidence', 'a,b', '--evidence', 'c'),
-    add('One dead command.', '--trigger-cmd', '(?<=a)b', '--trigger-cmd', '\\bmake\\b')),
+    add('Commas.', ...file('src/{a,b}.ts'), '--cmd', '^a{1,3}$', ...word('one,two'), '--evidence', 'a, b,,a'), add('Repeated.', ...file('src/a.ts'), ...file('src/a.ts'), ...word('x1'), ...word('x2'), '--evidence', 'a,b', '--evidence', 'c'),
+    add('One dead command.', '--cmd', '(?<=a)b', '--cmd', '\\bmake\\b')),
   session('globs typed in a sub-folder', activated,
     ...['vite.config.ts', './vite.config.ts', 'src/**/*.ts', 'src/{m,n}.ts', 'src\\m.ts', ' src/m.ts ', '../../docs/readme.md', '../app/src/m.ts', 'package.json', 'docs/new.md', 'later.ts', 'later/new.ts', '**/*.ts', '*.ts', '{src,lib}/*.ts',
-      '{root}/packages/app/src/m.ts', 'src//m.ts', '../../../x.ts', '!src/gen/**', '../../src/a.ts', 'src/..', '.', 'src/[m].ts', '..', ''].map((path, i) => inside('packages/app', add(`Rule ${i}.`, `--trigger-file=${path}`))),
+      '{root}/packages/app/src/m.ts', 'src//m.ts', '../../../x.ts', '!src/gen/**', '../../src/a.ts', 'src/..', '.', 'src/[m].ts', '..', ''].map((path, i) => inside('packages/app', add(`Rule ${i}.`, `--file=${path}`))),
     inside('packages/app', add('Three.', ...file('vite.config.ts'), ...file('package.json'), ...file('a "b".ts')))),
   session('the capture log', { ...seeded, [CONFIG]: { telemetry: true } },
-    add('One.', ...file('src/a.ts'), ...word('one'), ...word('two'), '--trigger-cmd', '\\bone\\b'), add('One.', ...word('three')), inside('src', add('Two.', ...file('cli/x.ts'), '--trigger-cmd', '[')), add('Dead.', ...word('of the')), add('None.'),
+    add('One.', ...file('src/a.ts'), ...word('one'), ...word('two'), '--cmd', '\\bone\\b'), add('One.', ...word('three')), inside('src', add('Two.', ...file('cli/x.ts'), '--cmd', '[')), add('Dead.', ...word('of the')), add('None.'),
     run('add', 'Three.', ...newTopic, ...file('src/new.ts')), run('add', 'No topic.')),
 ];
 
@@ -229,7 +229,7 @@ function randomStep(r: any, root: string): Step {
   const now: Obj = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : { lessons: {}, triggers: {} };
   const id = (from: Obj): string => r.pick([...Object.keys(from), ...Object.keys(from), 'nope']);
   const own = id(now.lessons);
-  const several = (flag: string, list: string[], odds: number): string[] => Array.from({ length: Math.max(0, r.int(odds) - odds + 3) }, () => [`--trigger-${flag}`, r.pick(list)]).flat();
+  const several = (flag: string, list: string[], odds: number): string[] => Array.from({ length: Math.max(0, r.int(odds) - odds + 3) }, () => [`--${flag}`, r.pick(list)]).flat();
   switch (r.int(12)) {
     case 0: return run('deprecate', own);
     case 1: return run('deprecate', own, '--superseded-by', id(now.lessons));
@@ -237,8 +237,8 @@ function randomStep(r: any, root: string): Step {
     case 4: case 5: return run('untrigger', own, r.pick([...(now.lessons[own]?.triggers ?? []), id(now.triggers)]));
     case 6: return run('strip-markers', ...r.pick([[], ['--dry-run']]));
     case 7: return run('prune', ...r.pick([[], ['--apply'], ['--apply']]), ...r.pick([[], ['--cap', '1'], ['--cap', '2'], ['--cap=0']]));
-    default: return { run: ['add', r.pick([...RULES, now.lessons[own]?.rule ?? 'Another rule.', `Rule number ${r.int(99)}.`]), '--topic', r.pick(TOPICS), ...several('file', GLOBS, 4), ...several('cmd', COMMANDS, 7), ...several('kw', WORDS, 6),
-      ...r.pick([[], [], ['--new-topic'], ['--new-topic', '--topic-summary', 'Fresh.']]), ...r.pick([[], [], ['--evidence', 'pr-2, y'], ['--rationale', 'Because.']]), ...(r.int(9) === 0 ? ['--scope', 'always'] : [])], in: r.pick(FOLDERS) };
+    default: return { run: ['add', r.pick([...RULES, now.lessons[own]?.rule ?? 'Another rule.', `Rule number ${r.int(99)}.`]), '--topic', r.pick(TOPICS), ...several('file', GLOBS, 4), ...several('cmd', COMMANDS, 7), ...several('keyword', WORDS, 6),
+      ...r.pick([[], [], ['--new-topic'], ['--new-topic', '--topic-summary', 'Fresh.']]), ...r.pick([[], [], ['--evidence', 'pr-2, y'], ['--why', 'Because.']]), ...(r.int(9) === 0 ? ['--scope', 'always'] : [])], in: r.pick(FOLDERS) };
   }
 }
 

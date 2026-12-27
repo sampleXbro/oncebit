@@ -76,7 +76,7 @@ fn read_rules(root: &str, file: &str) -> Result<(Vec<LegacyRule>, usize)> {
     let text = fs::read_text(&path)?;
     let rules = parse_rules(&text).map_err(|line| LessonsError::other(format!(
         "Legacy lessons were not migrated: {file} line {line} is a list item outside a \"## Rules\" or \"## Lessons\" section. \
-         Move it under one of them or delete it, then run `oncebit lessons import-md`. Nothing was changed."
+         Move it under one of them or delete it, then run `oncebit import`. Nothing was changed."
     )))?;
     Ok((rules, text.len()))
 }

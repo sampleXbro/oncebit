@@ -1,14 +1,21 @@
 //! What every client is told when it connects: the rules of recall and capture where a project has lessons,
 //! else only what the server can do.
-use crate::lessons::graph::paths::find_lessons_root;
+use crate::lessons::graph::paths::{find_lessons_project_root, find_lessons_root};
+use crate::lessons::graph::place::graph_path;
 
-pub fn instructions(folder: &str) -> &'static str {
-    if find_lessons_root(folder).is_some() { ACTIVE } else { INACTIVE }
+pub fn instructions(folder: &str) -> String {
+    if let Some(root) = find_lessons_root(folder) {
+        return ACTIVE.replace("GRAPH", graph_path(&root));
+    }
+    match find_lessons_project_root(folder) {
+        Some(root) => INACTIVE.replace("NEXT", FIRST_LESSON).replace("GRAPH", graph_path(&root)),
+        None => INACTIVE.replace("NEXT", OUTSIDE),
+    }
 }
 
 const ACTIVE: &str = "## Lessons (BLOCKING)
 
-Graph `.agentsmesh/lessons/lessons.json` is canonical; never hand-edit it. Full manual: the `lessons` skill.
+Graph `GRAPH` is canonical; never hand-edit it.
 
 **Recall:** before every file edit or state-changing command, MUST call `lessons_query` with `file`/`command` and obey every match; at task start ALSO call it with `keyword` plus `always: true` for conceptual and universal rules. Pure-read commands and recall itself are exempt.
 
@@ -20,4 +27,9 @@ const INACTIVE: &str = "## Lessons
 
 This server can keep a git-tracked memory of rules for a repository, recalled before an edit and captured after a failure. No lessons exist here yet, so `lessons_query` returns no matches.
 
-No setup is needed: call `lessons_add` with a rule, a topic, `new_topic: true`, a `topic_summary` and a `trigger_file` glob. The first lesson creates `.agentsmesh/lessons/lessons.json` inside this repository: in the nearest folder with `agentsmesh.yaml`, else at the repository root.";
+NEXT";
+
+const FIRST_LESSON: &str = "No setup is needed: call `lessons_add` with a rule, a topic, a `topic_summary` and a `file` glob. The first lesson \
+    creates `GRAPH` in this project.";
+const OUTSIDE: &str = "This folder is in no project, so nothing can be saved here. A project is a Git repository, or a folder where \
+    `oncebit init` ran.";

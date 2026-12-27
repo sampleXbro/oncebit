@@ -54,11 +54,17 @@ function label(step) {
   return `${JSON.stringify(what)}${step.stdin === undefined ? '' : ` < ${step.stdin}`}`.slice(0, 400);
 }
 
+/** Our program has a folder of its own for the rules of a new project. This file makes it a project of AgentsMesh. */
+function placeOf({ files = {}, place = true }) {
+  const isOfAgentsMesh = Object.keys(files).some((name) => name === 'agentsmesh.yaml' || name.startsWith('.agentsmesh/lessons'));
+  return isOfAgentsMesh || !place ? {} : { 'agentsmesh.yaml': 'version: 1\ntargets: [claude-code]\n' };
+}
+
 /** Differences of one scenario; `turns` lets the programs take turns. */
 async function compare(scenario, turns, base) {
   const sides = [new Side(base, 'a', PROGRAMS), new Side(base, 'b', PROGRAMS)];
   const found = [];
-  for (const side of sides) side.write(scenario.files ?? {});
+  for (const side of sides) side.write({ ...placeOf(scenario), ...scenario.files });
   for (const [i, step] of scenario.steps.entries()) {
     const order = turns && i % 2 ? ['oncebit', 'agentsmesh'] : ['agentsmesh', 'oncebit'];
     const programs = order.map((program) => step.with ?? program);
@@ -78,7 +84,7 @@ async function compare(scenario, turns, base) {
       // sends people to AgentsMesh on purpose.
       const text = `${ours.stdout}${ours.stderr}`
         .replaceAll('oncebit agentsmesh lessons hook', 'oncebit lessons hook')
-        .replaceAll('Run `agentsmesh init` first', '');
+        .replaceAll('If you use AgentsMesh, run `agentsmesh init`', '');
       if (rename(text) !== text) say('program name', rename(text), text);
     }
     const [s, t] = sides.map((side) => side.tree());

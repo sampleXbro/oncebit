@@ -3,12 +3,12 @@ import { each, holds, repository, exits, three, version } from '../merges.mjs';
 import { GRAPH, both, lessons } from '../steps.mjs';
 
 const COMMANDS = [
-  'query --file a/x', 'query --keyword left --ids', 'add New. --topic x --trigger-kw new', 'add New.', 'topics', 'journal', 'show both', 'show nope', 'show', 'stats',
+  'query --file a/x', 'query --keyword left --ids', 'add New. --topic x --keyword new', 'add New.', 'topics', 'journal', 'show both', 'show nope', 'show', 'stats',
   'validate', 'prune', 'prune --apply', 'deprecate both', 'merge left both', 'untrigger both f-a', 'strip-markers', 'strip-markers --dry-run', 'import-md',
   'import-md --force', 'resolve',
 ];
 const SOME = [
-  'query --file a/x', 'add New. --topic x --trigger-kw new', 'journal', 'show nope', 'prune --apply', 'merge left both', 'strip-markers',
+  'query --file a/x', 'add New. --topic x --keyword new', 'journal', 'show nope', 'prune --apply', 'merge left both', 'strip-markers',
   'import-md --force', 'validate', 'resolve',
 ];
 const on = (content, commands, codes, texts, more) => each(commands, { codes, texts, more, files: { [GRAPH]: content } });
@@ -51,7 +51,7 @@ export default [
     steps: [
       ...unmerged(sides),
       on(ours, ['query --file a/x --ids', 'topics', 'journal', 'show left', 'show right', 'stats', 'prune', 'validate'], '00001001', ['git still has']),
-      lessons('add', 'Ours again.', '--topic', 'x', '--trigger-file', 'b/**'), lessons('deprecate', 'left'), lessons('validate'),
+      lessons('add', 'Ours again.', '--topic', 'x', '--file', 'b/**'), lessons('deprecate', 'left'), lessons('validate'),
       { ...lessons('resolve'), expect: exits(0, '3 lessons (1 only') }, ...both('validate'),
       // What was written into the file during the merge is not in any stage, so it is gone.
       { sh: `cat ${GRAPH}`, expect: holds({ lessons: 'both left right', 'left.status': 'active' }) },

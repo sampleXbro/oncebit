@@ -2,7 +2,6 @@
 use super::get_glob_matcher;
 use super::scan::is_glob;
 use crate::lessons::git::history::PathHistory;
-use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MissingGlobState {
@@ -20,10 +19,10 @@ pub fn missing_glob_state(pattern: &str, history: Option<&PathHistory>) -> Missi
     let (Some(matcher), Some(history)) = (get_glob_matcher(pattern), history) else {
         return MissingGlobState::Pending;
     };
-    let any = |paths: &HashSet<String>| paths.iter().any(|path| matcher.test(path, None));
-    if any(&history.tracked) {
+    let mut removed = history.removed.iter().filter(|(_, new)| new.is_some() || !is_glob(pattern));
+    if history.tracked.iter().any(|path| matcher.test(path, None)) {
         MissingGlobState::Live
-    } else if any(&history.renamed_away) || (!is_glob(pattern) && any(&history.deleted)) {
+    } else if removed.any(|(old, _)| matcher.test(old, None)) {
         MissingGlobState::Dead
     } else {
         MissingGlobState::Pending

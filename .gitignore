@@ -1,4 +1,6 @@
 /target/
+/dist/
+/website/dist/
 .oncebit/cache/
 *.oncebit.lock
 *.oncebit.tmp

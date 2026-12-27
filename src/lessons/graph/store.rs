@@ -2,12 +2,14 @@
 use super::dir_guard::assert_lessons_dir_inside_project;
 use super::issues::SchemaIssues;
 use super::model::{CURRENT_GRAPH_VERSION, Graph};
-use super::paths::{LESSONS_GRAPH_PATH, graph_file_path};
-use super::schema::parse_graph;
+use super::paths::graph_file_path;
+use super::place::graph_path;
+use super::schema::take_graph;
 use super::text::serialize_graph;
 use crate::js::{Json, parse_json_checked, text};
 use crate::lessons::error::{LessonsError, Result};
-use crate::sys::fs;
+use crate::lessons::work::note;
+use crate::sys::{fs, retry::retry_transient};
 
 /// Why a graph file that exists cannot be used.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +41,7 @@ pub enum GraphLoad {
 /// The value, and whether it lost half of a surrogate pair on the way.
 fn read(path: &str) -> std::result::Result<(Json, bool), LoadFailure> {
     let raw = fs::read_text(path).map_err(|e| LoadFailure::Unreadable(e.message))?;
+    note(|work| work.graphs_read += 1);
     parse_json_checked(text::strip_bom(&raw)).map_err(LoadFailure::Unreadable)
 }
 
@@ -53,13 +56,13 @@ pub fn load_resilient(root: &str) -> GraphLoad {
     };
     match value.get("version").and_then(Json::as_num) {
         Some(version) if version > f64::from(CURRENT_GRAPH_VERSION) => GraphLoad::NewerVersion(version),
-        _ => parse_graph(&value).map_or_else(|issues| GraphLoad::Corrupt(LoadFailure::Schema(issues)), GraphLoad::Ok),
+        _ => take_graph(value).map_or_else(|issues| GraphLoad::Corrupt(LoadFailure::Schema(issues)), GraphLoad::Ok),
     }
 }
 
 fn load(root: &str) -> Result<(Graph, bool)> {
     let (value, lossy) = read(&graph_file_path(root)).map_err(|e| LessonsError::other(e.to_string()))?;
-    let graph = parse_graph(&value).map_err(|issues| LessonsError::other(issues.to_string()))?;
+    let graph = take_graph(value).map_err(|issues| LessonsError::other(issues.to_string()))?;
     Ok((graph, lossy))
 }
 
@@ -81,8 +84,9 @@ pub fn load_for_change(root: &str) -> Result<Graph> {
     match load(root)? {
         (graph, false) => Ok(graph),
         _ => Err(LessonsError::other(format!(
-            "{LESSONS_GRAPH_PATH} holds half of a Unicode pair (such as \\ud83d), which oncebit cannot keep, \
-             so nothing was saved. Correct that text first."
+            "{} holds half of a Unicode pair (such as \\ud83d), which oncebit cannot keep, \
+             so nothing was saved. Correct that text first.",
+            graph_path(root)
         ))),
     }
 }
@@ -97,12 +101,26 @@ pub fn save_graph(root: &str, graph: &Graph) -> Result<()> {
     // The rename would replace a read-only file, although the user locked it.
     if mode.is_some() && !fs::is_writable(&path) {
         return Err(LessonsError::other(format!(
-            "{LESSONS_GRAPH_PATH} is read-only, so nothing was saved. Make it writable (chmod u+w {LESSONS_GRAPH_PATH}) to change lessons."
+            "{} is read-only, so nothing was saved. Make it writable ({}) to change lessons.",
+            graph_path(root),
+            unlock_command(graph_path(root), cfg!(windows))
         )));
     }
     let temp = fs::write_beside(&path, &serialize_graph(graph))?;
     if let Some(mode) = mode {
         fs::set_mode(&temp, mode)?;
     }
-    Ok(fs::rename(&temp, &path)?)
+    // A virus scanner or an editor can keep the old file open for a moment.
+    Ok(retry_transient(|| fs::rename(&temp, &path)).inspect_err(|_| {
+        let _ = fs::remove_all(&temp);
+    })?)
+}
+
+/// How a person makes the graph writable.
+pub fn unlock_command(graph: &str, windows: bool) -> String {
+    if windows {
+        format!("attrib -r {}", graph.replace('/', "\\"))
+    } else {
+        format!("chmod u+w {graph}")
+    }
 }

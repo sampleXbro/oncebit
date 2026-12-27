@@ -12,6 +12,7 @@ use crate::js::{text, unicode::nfc};
 use crate::lessons::finding::Finding;
 use crate::lessons::graph::{Trigger, TriggerKind};
 use crate::lessons::types::WorkBudget;
+use crate::lessons::work::note;
 use dp::match_segments;
 use parse::{GlobSegment, GlobToken, parse_glob};
 use std::borrow::Cow;
@@ -53,10 +54,24 @@ pub fn get_glob_matcher(pattern: &str) -> Option<Rc<GlobMatcher>> {
         if cache.len() >= CACHE_LIMIT {
             cache.clear();
         }
+        note(|work| work.globs_parsed += 1);
         let matcher = GlobMatcher::new(pattern).map(Rc::new);
         cache.insert(pattern.to_string(), matcher.clone());
         matcher
     })
+}
+
+/// Whether the first segment or the plain text at the end already says no, as `Alternative::may_match`
+/// does for the parsed glob. It spares most globs of a graph the parser. A closer look is not allowed:
+/// a glob that gets past `may_match` costs budget also when it says no.
+pub fn cannot_match(pattern: &str, path: &str) -> bool {
+    // Other letters may be written in two ways.
+    if !pattern.is_ascii() || !path.is_ascii() || pattern.starts_with('!') || pattern.starts_with("./") {
+        return false;
+    }
+    let first = |text| str::split(text, '/').next().unwrap_or("");
+    let (head, tail) = (first(pattern), pattern.rsplit(['*', '?', '[', ']', '{', '}', '/']).next().unwrap_or(""));
+    !path.ends_with(tail) || (!head.contains(['*', '?', '[', '{']) && head != first(path))
 }
 
 /// The finding for a glob that recall refuses. Backslashes have a finding of their own.

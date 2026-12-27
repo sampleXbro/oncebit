@@ -10,7 +10,7 @@ const row = (contextKey, fields) => JSON.stringify({ kind: 'failure', contextKey
 const rows = (contextKey, errorClass, ...hours) => hours.map((h) => row(contextKey, { ts: at(h), errorClass })).join('\n');
 const again = (count, error) => [
   `"This action has failed ${count}× in the last 24 hours and no lesson covers it — capture the rule now so recall can prevent the next repeat:`,
-  `: The recurring error: «${error}».\\n  oncebit lessons add`,
+  `: The recurring error: «${error}».\\n  oncebit add`,
 ];
 const warning = (count) =>
   `RECURRENT FAILURE: this action has failed ${count}× in the last 24 hours with the same error and a captured lesson covers it — ` +
@@ -53,7 +53,7 @@ export default [
       says(test('Broken 6', none), ...again(6, 'broken …')), says(test('Broken 7', none), ...again(7, 'broken …')),
       // A rule that covers the action needs no second one; an always-on rule covers nothing.
       says(failed(build, 'Boom', s3), NOTE), silent(failed(build, 'Boom', s3)), silent(failed({ file_path: 'docs/a.md' }, 'Boom', s3)),
-      says(failed({ file_path: 'docs/a.md' }, 'Boom', s3), ...again(2, 'boom'), "--trigger-file 'docs/a.md'"),
+      says(failed({ file_path: 'docs/a.md' }, 'Boom', s3), ...again(2, 'boom'), "--file 'docs/a.md'"),
     ],
   },
   {
@@ -182,9 +182,9 @@ export default [
     name: 'a token of a command or an error is not kept',
     files: seed,
     steps: [
-      says(failed({ command: `echo ghp_${'x'.repeat(36)} | gh auth login` }, `Exit code 1\nbad token sk-ant-${'x'.repeat(24)} DB_PASSWORD=hunter`), "--trigger-cmd '\\\\becho\\\\b'"),
+      says(failed({ command: `echo ghp_${'x'.repeat(36)} | gh auth login` }, `Exit code 1\nbad token sk-ant-${'x'.repeat(24)} DB_PASSWORD=hunter`), "--cmd '\\\\becho\\\\b'"),
       lacks(says({ sh: `cat ${LOG}` }, '"cmd:echo"', '"bad token … db_password=…"'), 'xxxx', 'hunter'),
-      lacks(says(failed({ command: `GH_TOKEN= hf_${'x'.repeat(34)} gh pr list` }, 'Exit code 127\nnot found', s2), "--trigger-cmd '<regex matching the command>'"), 'xxxx'),
+      lacks(says(failed({ command: `GH_TOKEN= hf_${'x'.repeat(34)} gh pr list` }, 'Exit code 127\nnot found', s2), "--cmd '<regex matching the command>'"), 'xxxx'),
     ],
   },
   {
@@ -198,7 +198,7 @@ export default [
     steps: [
       // The warning comes first, then the notices, then the other rules. The files are taken by path.
       gives(patch('b', 'none', 'a'), ['a0', 'a1', 'b0', 'b1', 'a2', 'b2'], `"${warnings(2, 4)}\\n<rec`,
-        '</recalled-lessons>\\n\\noncebit lessons: the installed oncebit', 'Upgrade oncebit.\\n\\nRecalled oncebit lessons for a.ts, b.ts, none.ts — '),
+        '</recalled-lessons>\\n\\noncebit: this project was generated', 'Look for a newer oncebit.\\n\\nRecalled oncebit lessons for a.ts, b.ts, none.ts — '),
       gives(patch('a', 'c'), ['c0', 'c1', 'c2'], warning(2)), silent(patch('a', 'c')),
       // The warning keeps to half of the largest answer: the rules of the last file wait for the next call.
       gives(patch('d', 'e', 'f', 'g', 'h'), ['d0', 'd1', 'e0', 'e1', 'f0', 'f1', 'g0', 'g1', 'd2', 'e2', 'f2', 'g2', 'h0'], warnings(4, 2)),

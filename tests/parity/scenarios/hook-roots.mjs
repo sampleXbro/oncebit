@@ -29,7 +29,7 @@ export default [
       gives(edit('packages/b/src/x.ts'), ['root'], 'lessons for packages/b/src/x.ts —'),
       // The empty config makes package c a lessons project, which hides the rules above it.
       silent(edit('packages/c/src/x.ts')),
-      says(failed({ file_path: 'packages/c/src/x.ts' }, 'boom'), "--trigger-file 'src/x.ts'"),
+      says(failed({ file_path: 'packages/c/src/x.ts' }, 'boom'), "--file 'src/x.ts'"),
       says({ sh: 'cat packages/c/.agentsmesh/lessons/outcome-log.jsonl' }, '"contextKey":"file:src/x.ts"'),
       gives(edit('packages\\a\\src\\x.ts', ...at('s2')), ['pkg'], 'lessons for src/x.ts —'),
       gives(bash('npm test', ...at('s3')), ['root']), gives(bash('npm test', ...at('s3', '{root}/packages/a')), ['pkg']),
@@ -41,11 +41,11 @@ export default [
         gives(tool('PreToolUse', 'apply_patch', { command: patch(...files) }, ...at(session)), ['pkg'], 'lessons for src/x.ts, ../../src/y.ts —')),
       // Its own files come first, so eight others do not push them out, and a failure is logged for one of them.
       gives(tool('PreToolUse', 'apply_patch', { command: patch(...Array.from({ length: 9 }, (_, i) => `src/y${i}.ts`), 'packages/a/src/x.ts') }, ...at('s8')), ['pkg'], 'lessons for src/x.ts, ../../src/y0.ts,'),
-      says(tool('PostToolUseFailure', 'apply_patch', { command: patch('src/y.ts', 'packages/a/src/z.ts') }, { ...at('s9')[0], error: 'bad patch' }), "--trigger-file 'src/z.ts'"),
+      says(tool('PostToolUseFailure', 'apply_patch', { command: patch('src/y.ts', 'packages/a/src/z.ts') }, { ...at('s9')[0], error: 'bad patch' }), "--file 'src/z.ts'"),
       // Files of a project inside this one do not push out its own. In an error the path decides, not the name.
       gives(tool('PreToolUse', 'apply_patch', { command: patch('a.md', ...Array.from({ length: 8 }, (_, i) => `packages/a/${i}.ts`), 'src/y.ts') }, ...at('s10')), ['root'], 'lessons for a.md, src/y.ts, packages/a/0.ts,'),
       ...[['x.ts: bad', '../../x.ts'], ['bad {root}/x.ts', '../../x.ts'], ['bad {root}/packages/a/x.ts', 'x.ts']].map(([error, file], i) =>
-        says(tool('PostToolUseFailure', 'apply_patch', { command: patch('packages/a/x.ts', 'x.ts') }, { ...at(`f${i}`)[0], error }), file.startsWith('..') ? "--trigger-file '<glob>'" : `--trigger-file '${file}'`)),
+        says(tool('PostToolUseFailure', 'apply_patch', { command: patch('packages/a/x.ts', 'x.ts') }, { ...at(`f${i}`)[0], error }), file.startsWith('..') ? "--file '<glob>'" : `--file '${file}'`)),
       says({ sh: 'grep -c "file:../../x.ts" packages/a/.agentsmesh/lessons/outcome-log.jsonl' }, '2'),
       silent(prompt('hi', ...at('s1', 'packages/a'))), gives(prompt('hi'), ['on']),
       silent(start('compact', ...at('s1', '{root}/packages/a/src'))), gives(edit('packages/a/src/x.ts'), ['pkg']),
@@ -59,7 +59,7 @@ export default [
       ...['README.md', '.changeset/fix.md', 'zz.md', '/etc/hosts'].map((other, i) =>
         gives(tool('PreToolUse', 'apply_patch', { command: patch(other, 'packages/a/src/x.ts') }, ...at(`s${i}`)), ['pkg'], 'lessons for src/x.ts, ../../')),
       silent(tool('PreToolUse', 'apply_patch', { command: patch('README.md', 'packages/b/x.ts') }, ...at('s9'))),
-      says(tool('PostToolUseFailure', 'apply_patch', { command: patch('README.md', 'packages/a/src/x.ts') }, { ...at('s9')[0], error: 'bad' }), "--trigger-file 'src/x.ts'"),
+      says(tool('PostToolUseFailure', 'apply_patch', { command: patch('README.md', 'packages/a/src/x.ts') }, { ...at('s9')[0], error: 'bad' }), "--file 'src/x.ts'"),
     ],
   },
   {
@@ -85,7 +85,7 @@ export default [
         ['{root}/packages/b', ['{root}/packages/b/x.ts', '{root}/x.ts'], 'bad x.ts', 'packages/b/x.ts'],
         ['{root}/packages/b', ['{root}/packages/b/x.ts', '{root}/x.ts'], 'bad ../../x.ts', 'x.ts'],
       ].map(([cwd, files, error, file], i) =>
-        says(tool('PostToolUseFailure', 'apply_patch', { command: patch(...files) }, { ...at(`f${i}`, cwd)[0], error }), `--trigger-file '${file}'`)),
+        says(tool('PostToolUseFailure', 'apply_patch', { command: patch(...files) }, { ...at(`f${i}`, cwd)[0], error }), `--file '${file}'`)),
     ],
   },
   {
@@ -94,6 +94,8 @@ export default [
       [GRAPH]: root, 'wt/.git': 'gitdir: elsewhere\n', 'wt/src/a.ts': '', 'app/agentsmesh.yaml': '',
       'sub/.git/HEAD': 'x', [`sub/${GRAPH}`]: inner('sub'),
       [`../home/${GRAPH}`]: inner('home'), [`../home/work/${GRAPH}`]: inner('work'), '../homelink': { link: '{side}/home' },
+      // We look further when a named folder does not exist, so this one does.
+      '../home/other/keep': '',
     },
     steps: [
       ...nothing('wt/src'), gives(edit('wt/src/a.ts'), ['root'], 'lessons for wt/src/a.ts —'),

@@ -93,7 +93,7 @@ export default [
     steps: [
       q('--file', 'pkg/deep/x.ts'), q('--keyword', 'abc', '--json'), lessons('topics'), lessons('show', 'x'), lessons('validate'), lessons('stats'), lessons('journal'), lessons('prune'),
       { files: seed }, q('--file', 'x.ts', '--ids', { cwd: 'pkg/deep' }), q('--file', 'x.ts', '--ids', { cwd: 'inner/a' }), q('--file', '{root}/src/x.ts', '--ids', { cwd: 'inner' }),
-      lessons('topics', { cwd: 'inner/a' }), lessons('topics', { env: { HOME: '{root}' } }), lessons('add', 'At home.', '--topic', 'src', '--trigger-kw', 'home', { env: { HOME: '{root}' } }),
+      lessons('topics', { cwd: 'inner/a' }), lessons('topics', { env: { HOME: '{root}' } }), lessons('add', 'At home.', '--topic', 'src', '--keyword', 'home', { env: { HOME: '{root}' } }),
       lessons('import-md', { env: { HOME: '{root}' } }),
     ],
   },
@@ -126,8 +126,8 @@ export default [
     files: seed,
     steps: [
       { files: { [GRAPH]: '{ truncated' } }, q('--file', 'src/x.ts'), q('--file', 'src/x.ts', '--json'), lessons('topics'), lessons('show', 'x', '--json'), ...both('validate'),
-      lessons('add', 'New.', '--topic', 'src', '--trigger-kw', 'new'), lessons('deprecate', 'exact'), lessons('prune'), lessons('stats'),
-      { files: { [GRAPH]: '{"version": 9, "lessons": {}, "topics": {}, "triggers": {}}' } }, q('--file', 'src/x.ts'), lessons('topics'), ...both('validate'), lessons('add', 'New.', '--topic', 'src', '--trigger-kw', 'new'),
+      lessons('add', 'New.', '--topic', 'src', '--keyword', 'new'), lessons('deprecate', 'exact'), lessons('prune'), lessons('stats'),
+      { files: { [GRAPH]: '{"version": 9, "lessons": {}, "topics": {}, "triggers": {}}' } }, q('--file', 'src/x.ts'), lessons('topics'), ...both('validate'), lessons('add', 'New.', '--topic', 'src', '--keyword', 'new'),
       { files: { [GRAPH]: '{"version": 2, "lessons": {"a": {"rule": ""}}, "topics": {}, "triggers": {}}' } }, q('--file', 'src/x.ts'), ...both('validate'), lessons('topics'),
       { files: { [GRAPH]: '' } }, q('--file', 'src/x.ts'), ...both('validate'), { files: { [GRAPH]: null } }, { files: { [GRAPH]: { dir: true } } }, q('--file', 'src/x.ts'), ...both('validate'), lessons('topics'),
     ],
@@ -135,14 +135,14 @@ export default [
   {
     name: 'byte order mark, first version, unknown fields',
     files: { 'src/x.ts': '', [GRAPH]: `\uFEFF${JSON.stringify({ ...graph({ a: ['Rule A.', 't', { files: ['src/x.ts'] }] }), version: 1 })}` },
-    steps: [q('--file', 'src/x.ts'), lessons('add', 'Rule B.', '--topic', 't', '--trigger-kw', 'bee'), q('--keyword', 'bee', '--json')],
+    steps: [q('--file', 'src/x.ts'), lessons('add', 'Rule B.', '--topic', 't', '--keyword', 'bee'), q('--keyword', 'bee', '--json')],
   },
   {
     name: 'an unmerged graph in Git',
     files: { [GRAPH]: graph({ a: ['Rule A.', 't', { keywords: ['alpha'] }] }) },
     steps: [
-      git('init', '-q', '-b', 'main'), git('add', '-A'), git('commit', '-qm', 'one'), git('checkout', '-qb', 'side'), lessons('add', 'Side rule.', '--topic', 't', '--trigger-kw', 'sidekw'),
-      git('commit', '-qam', 'side'), git('checkout', '-q', 'main'), lessons('add', 'Main rule.', '--topic', 't', '--trigger-kw', 'mainkw'), git('commit', '-qam', 'main'),
+      git('init', '-q', '-b', 'main'), git('add', '-A'), git('commit', '-qm', 'one'), git('checkout', '-qb', 'side'), lessons('add', 'Side rule.', '--topic', 't', '--keyword', 'sidekw'),
+      git('commit', '-qam', 'side'), git('checkout', '-q', 'main'), lessons('add', 'Main rule.', '--topic', 't', '--keyword', 'mainkw'), git('commit', '-qam', 'main'),
       { ...git('merge', 'side'), view: (t) => t.replace(/[0-9a-f]{7,40}/g, '<hash>') }, q('--keyword', 'alpha'), q('--keyword', 'alpha', '--json'), ...both('validate'), lessons('topics'),
     ],
   },

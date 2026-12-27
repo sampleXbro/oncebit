@@ -1,4 +1,4 @@
-//! `lessons topics`: every topic with its summary.
+//! `oncebit topics`: every topic with its summary.
 use super::{Call, setup_hint};
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::{Json, text};

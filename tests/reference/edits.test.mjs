@@ -8,7 +8,7 @@ const graph = JSON.parse(original);
 const active = Object.keys(graph.lessons).filter((id) => graph.lessons[id].status === 'active');
 const lesson = (id) => graph.lessons[id];
 const ref = (id) => ['--topic', lesson(id).topics[0]];
-const flag = { file_glob: '--trigger-file', command_pattern: '--trigger-cmd', keyword: '--trigger-kw' };
+const flag = { file_glob: '--file', command_pattern: '--cmd', keyword: '--keyword' };
 
 describe('changes to a real graph', { concurrency: 4 }, () => {
   test('0.2.0: the same edits give the same graph, and every other trigger stays', async (t) => {
@@ -19,10 +19,10 @@ describe('changes to a real graph', { concurrency: 4 }, () => {
     await both.lessons(['add', lesson(same).rule, ...ref(same), flag[trigger.kind], trigger.pattern]);
     assert.equal(graphOf(both.ours), original, 'saying a known lesson again changes nothing');
 
-    const topic = ['--topic', 'acceptance', '--new-topic', '--topic-summary', 'Acceptance tests'];
-    await both.lessons(['add', 'Keep “quoted” paths 🎉 when a link is rewritten.', ...topic, '--trigger-file', 'src/links/**/*.ts']);
-    await both.lessons(['add', 'Ask first.', '--topic', 'acceptance', '--scope', 'always', '--rationale', 'Surprises cost time.']);
-    await both.lessons(['add', lesson(same).rule, ...ref(same), '--trigger-kw', 'acceptance testing', '--evidence', 'commit:abc1234']);
+    const topic = ['--topic', 'acceptance', '--topic-summary', 'Acceptance tests'];
+    await both.lessons(['add', 'Keep “quoted” paths 🎉 when a link is rewritten.', ...topic, '--file', 'src/links/**/*.ts']);
+    await both.lessons(['add', 'Ask first.', '--topic', 'acceptance', '--always', '--why', 'Surprises cost time.']);
+    await both.lessons(['add', lesson(same).rule, ...ref(same), '--keyword', 'acceptance testing', '--evidence', 'commit:abc1234']);
     await both.lessons(['deprecate', retired, '--json']);
     await both.lessons(['deprecate', replaced, '--superseded-by', successor]);
     await both.lessons(['merge', loser, keeper]);
@@ -42,12 +42,12 @@ describe('changes to a real graph', { concurrency: 4 }, () => {
     const both = await Both.start(t);
     const refused = [
       ['add', 'A rule without a trigger.', ...ref(active[0])],
-      ['add', '   ', ...ref(active[0]), '--trigger-kw', 'word'],
-      ['add', 'x'.repeat(5000), ...ref(active[0]), '--trigger-kw', 'word'],
-      ['add', 'Too broad.', ...ref(active[0]), '--trigger-file', '**'],
-      ['add', 'Too broad.', ...ref(active[0]), '--trigger-cmd', '.*'],
-      ['add', 'No pattern.', ...ref(active[0]), '--trigger-cmd', '(npm'],
-      ['add', 'No such topic.', '--topic', 'no-such-topic', '--trigger-kw', 'word'],
+      ['add', '   ', ...ref(active[0]), '--keyword', 'word'],
+      ['add', 'x'.repeat(5000), ...ref(active[0]), '--keyword', 'word'],
+      ['add', 'Too broad.', ...ref(active[0]), '--file', '**'],
+      ['add', 'Too broad.', ...ref(active[0]), '--cmd', '.*'],
+      ['add', 'No pattern.', ...ref(active[0]), '--cmd', '(npm'],
+      ['add', 'No such topic.', '--topic', 'no-such-topic', '--keyword', 'word'],
       ['deprecate', 'no-such-lesson'],
       ['deprecate', active[0], '--superseded-by', 'no-such-lesson'],
       ['merge', active[0], active[0]],
@@ -66,7 +66,7 @@ describe('changes to a real graph', { concurrency: 4 }, () => {
     // Our program works in the project of the host.
     const guest = Object.assign(Object.create(Object.getPrototypeOf(ours)), host, { program: ours.program });
     const results = await Promise.all(Array.from({ length: 8 }, (_, i) =>
-      run(i % 2 ? host : guest, ['add', `Lesson ${i} at the same time.`, ...ref(active[0]), '--trigger-file', `src/same/${i}.ts`])));
+      run(i % 2 ? host : guest, ['add', `Lesson ${i} at the same time.`, ...ref(active[0]), '--file', `src/same/${i}.ts`])));
     assert.deepEqual(results.map((r) => r.status), Array(8).fill(0), JSON.stringify(results));
     const rules = Object.values(JSON.parse(graphOf(host)).lessons).map((l) => l.rule);
     assert.equal(rules.length, Object.keys(graph.lessons).length + 8);
@@ -79,7 +79,7 @@ describe('changes to a real graph', { concurrency: 4 }, () => {
       assert.equal(status, 0, `git ${args.join(' ')}\n${stdout}${stderr}`);
     };
     const each = (work) => Promise.all([both.host, both.ours].map(work));
-    const add = (rule, file) => both.lessons(['add', rule, ...ref(active[0]), '--trigger-file', file]);
+    const add = (rule, file) => both.lessons(['add', rule, ...ref(active[0]), '--file', file]);
     await each((side) => git(side, 'config', 'merge.agentsmesh-lessons.driver', `${side.program} lessons merge-driver %O %A %B`));
     await each((side) => git(side, 'checkout', '-qb', 'work'));
     await add('Lesson of the branch.', 'src/branch.ts');

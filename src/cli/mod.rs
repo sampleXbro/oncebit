@@ -1,43 +1,85 @@
-//! The commands that work on the AgentsMesh lessons graph: `lessons`, `init` and `mcp`.
-pub mod args;
+//! The command line. One table describes all commands; the parser, the checks and the help read it.
+pub mod check;
+pub mod commands;
 pub mod flags;
 pub mod help;
 pub mod init;
-mod known_flags;
 pub mod lessons;
+mod mcp;
 pub mod outcome;
-pub mod usage;
+pub mod parse;
+pub mod spec;
 
+use crate::js::Json;
 use crate::sys::{console, env};
-use outcome::Outcome;
+use flags::is_on;
+use outcome::{Line, Outcome};
+use parse::{Parsed, Target, parse};
+use spec::Command;
 
-/// Run one of our commands and return its exit code; `None` for a command that is not ours.
-///
-/// `oncebit agentsmesh lessons hook` is `oncebit lessons hook`: AgentsMesh finds the recall hook in
-/// hooks.yaml by the words `agentsmesh lessons hook`, and wires it only where an agent reads its answer.
-pub fn run(argv: &[String]) -> Option<i32> {
-    let argv = argv.strip_prefix(&["agentsmesh".to_string()]).unwrap_or(argv);
-    let parsed = args::parse(argv);
-    let command = parsed.command.as_str();
-    if !matches!(command, "lessons" | "init" | "mcp") {
-        return None;
+pub enum Ran {
+    /// The command is done and this is its exit code.
+    Done(i32),
+    /// A checked command of the exact index. Its store belongs to the binary.
+    Index(&'static Command, Parsed),
+}
+
+/// Runs a command and prints its answer.
+pub fn run(argv: &[String]) -> Ran {
+    let parsed = parse(argv);
+    if is_on(&parsed.flags, "version") {
+        console::write_out(concat!(env!("CARGO_PKG_VERSION"), "\n"));
+        return Ran::Done(0);
     }
-    if flags::is_on(&parsed.flags, "help") {
-        console::info(&help::command_help(command, parsed.args.first().map(String::as_str)));
-        return Some(0);
+    let command = match &parsed.target {
+        Target::Command(command) => *command,
+        other => return Ran::Done(without_command(&parsed, other)),
+    };
+    if is_on(&parsed.flags, "help") {
+        console::info(&help::command_help(command));
+        return Ran::Done(0);
     }
-    let json = flags::is_on(&parsed.flags, "json");
+    let json = is_on(&parsed.flags, "json");
     if json {
         console::mute();
     }
+    let name = if parsed.is_old { "lessons" } else { command.name };
+    if let Some(problem) = problem(command, &parsed) {
+        return Ran::Done(Outcome::failed(2, problem, Json::Null).finish(name, json));
+    }
+    if command.name.starts_with("index ") {
+        return Ran::Index(command, parsed);
+    }
     let cwd = match env::start_dir() {
         Ok(cwd) => cwd,
-        Err(e) => return Some(Outcome::crash(&e.into()).finish(command, json)),
+        Err(e) => return Ran::Done(Outcome::crash(&e.into()).finish(name, json)),
     };
-    let result = match command {
+    let result = match command.name {
         "init" => init::run(&parsed.flags, &cwd),
-        "mcp" => return Some(crate::mcp::serve(cwd)),
-        _ => lessons::run(&parsed.flags, &parsed.args, &cwd),
+        "mcp" => match mcp::served_folder(&parsed.flags, cwd) {
+            Ok(folder) => return Ran::Done(crate::mcp::serve(folder)),
+            Err(problem) => Ok(Outcome::failed(2, problem, Json::Null)),
+        },
+        _ => lessons::run(command, &parsed, &cwd),
     };
-    Some(result.unwrap_or_else(|e| Outcome::crash(&e)).finish(command, json))
+    Ran::Done(result.unwrap_or_else(|e| Outcome::crash(&e)).finish(name, json))
+}
+
+/// Why the line is refused. An agent and Git call the hook and the merge driver, and a failure there stops their
+/// work, so an option of a later version changes nothing.
+pub fn problem(command: &Command, parsed: &Parsed) -> Option<String> {
+    let is_called = matches!(command.name, "hook" | "merge-driver");
+    if is_called { None } else { check::problem(parsed, command, cfg!(windows)) }
+}
+
+/// The list of commands, or a line that names none we know.
+fn without_command(parsed: &Parsed, target: &Target) -> i32 {
+    let json = is_on(&parsed.flags, "json");
+    let done = match (target, &parsed.unknown) {
+        (Target::Unknown(name), _) => Outcome::failed(2, check::unknown_command(name), Json::Null),
+        (_, Some(option)) => Outcome::failed(2, format!("Unknown option {option}. Run `oncebit --help` to see all commands."), Json::Null),
+        (Target::IndexOverview, _) => Outcome::ok(Json::Null, vec![Line::Info(help::index_overview())]),
+        _ => Outcome::ok(Json::Null, vec![Line::Info(help::overview())]),
+    };
+    done.finish(if parsed.is_old { "lessons" } else { "help" }, json)
 }

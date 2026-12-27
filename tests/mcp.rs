@@ -17,8 +17,8 @@ const PONG: &str = r#"{"result":{},"jsonrpc":"2.0","id":1}"#;
 #[test]
 fn every_line_gets_the_answers_of_agentsmesh() {
     let golden = golden("mcp");
-    let long = |name: &str| to_json(golden.get(name).unwrap());
-    let (tools, inactive) = (long("tools"), long("inactive"));
+    let tools = to_json(&parse_json(include_str!("../src/mcp/tools.json")).unwrap());
+    let inactive = to_json(golden.get("inactive").unwrap());
     let folder = TempDir::new();
     let mut server = Server::start(&folder, ".");
     let mut report = Report::default();
@@ -184,4 +184,11 @@ fn nothing_more_is_done_for_a_client_that_is_gone() {
     let ran = RefCell::new(0);
     assert!(!work(waiting, |params| { *ran.borrow_mut() += 1; params.clone() }, nobody));
     assert_eq!((ran.into_inner(), sent.into_inner()), (1, 2));
+}
+
+#[test]
+fn the_server_ends_when_nobody_reads_its_answers() {
+    for line in [PING, r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"x"}}"#] {
+        assert_eq!(Server::start(&TempDir::new(), ".").leave(line), Some(0), "{line}");
+    }
 }

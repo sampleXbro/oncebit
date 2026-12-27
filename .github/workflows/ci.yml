@@ -1,0 +1,97 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+
+  oldest-rust:
+    name: Oldest Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test with the version that Cargo.toml promises
+        run: |
+          oldest=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          rustup toolchain install "$oldest" --profile minimal --no-self-update
+          cargo "+$oldest" build --locked --release
+          cargo "+$oldest" test --locked --no-fail-fast
+
+  types:
+    name: TypeScript declarations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: >-
+          npx --yes --package typescript@6.0.3 -- tsc --strict --noEmit --target es2022 --module nodenext
+          adapters/agentsmesh/index.d.mts
+
+  website:
+    name: Website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test "website/tests/*.test.mjs"
+
+  # Information only: the code was never formatted by rustfmt, so a difference is no mistake.
+  style:
+    name: rustfmt and Clippy, information only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install both
+        continue-on-error: true
+        run: rustup component add rustfmt clippy
+      - name: rustfmt
+        continue-on-error: true
+        run: cargo fmt --check -- --files-with-diff
+      - name: Clippy
+        continue-on-error: true
+        run: cargo clippy --locked --all-targets
+
+  # The one check that the branch protection needs. It fails when another job failed, was skipped or was stopped.
+  required:
+    name: All checks
+    needs: [build, oldest-rust, types, website, style]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

@@ -1,8 +1,8 @@
 # Oncebit architecture
 
-**Decision for 0.5.0** — One Rust library with two independent parts and thin programs around it. The **exact index** stays a small functional core. The **lessons feature** is a complete port of AgentsMesh Lessons with its own module tree. They share no state, only the crate.
+**Decision for 0.5.0** — One Rust library with two independent parts and thin programs around it. The **lessons** are the product: rules for coding agents with recall, capture, hooks and merges. The **exact index** is a small functional core for programs. They share no state, only the crate.
 
-The exact index answers a narrow question for a caller that knows which files, functions or checks a change touches. **Which corrections apply, and why?** The lessons feature answers a wider one for coding agents. **What did this team learn that matters for the next step?**
+The lessons answer a question of coding agents. **What did this team learn that matters for the next step?** The exact index answers a narrower one for a caller that knows which files, functions or checks a change touches. **Which corrections apply, and why?**
 
 ## Parts and their dependencies
 
@@ -23,7 +23,8 @@ flowchart TD
     Lessons --> Sys["src/sys: files, locks, Git"]
     Lessons --> Js["src/js: JSON, text, dates"]
     Lessons --> Yaml["src/yaml"]
-    Lessons -->|"reads and writes"| Graph[".agentsmesh/lessons"]
+    Lessons -->|"reads and writes"| Graph[".oncebit, or .agentsmesh/lessons"]
+    Npm["npm package"] -->|"starts"| CLI
     Embed["Rust application"] --> Exact
     Embed --> Lessons
 ```
@@ -33,22 +34,28 @@ flowchart TD
 | Exact index: types and invariants | [lib.rs](src/lib.rs), [model.rs](src/model.rs) | Re-export `Lesson`, `Query`, `Index`, `Match`, `Reason` and `Error`. Keep target keys and collection layouts private. |
 | Exact index: candidates and order | [index.rs](src/index.rs) | Read typed keys, consolidate hits and return borrowed lessons. No filesystem, process, clock or session access. |
 | Exact index: records | [format.rs](src/format.rs) | Convert UTF-8 text to and from an index. Construct records through the same validated builders as embedded callers. |
-| Exact index: commands and storage | [main.rs](src/main.rs), [output.rs](src/output.rs), [storage.rs](src/storage.rs), [agentsmesh.rs](src/agentsmesh.rs), [projection.rs](src/projection.rs) | Parse arguments, bound reads, publish standalone writes, read the snapshot or its sources, encode JSON. |
+| Exact index: commands and storage | [main.rs](src/main.rs), [exact.rs](src/exact.rs), [output.rs](src/output.rs), [storage.rs](src/storage.rs), [agentsmesh.rs](src/agentsmesh.rs), [projection.rs](src/projection.rs) | The `index` commands: bound reads, publish standalone writes, read the snapshot or its sources, encode JSON. |
 | Lessons: rules and matching | [src/lessons](src/lessons/mod.rs) | Matching, ranking, validation, capture, curation and merging are plain functions over a graph. Only `graph`, `git`, `logs`, `session`, `init`, `legacy`, `hook` and `union` read and write files, through `src/sys`. `capture`, `matching`, `glob` and `recall` only ask whether a path exists, where a link leads and what the settings say. |
+| All commands | [commands.rs](src/cli/commands.rs), [spec.rs](src/cli/spec.rs) | One table with every command, option, short form and older form. [parse.rs](src/cli/parse.rs), [check.rs](src/cli/check.rs), [help.rs](src/cli/help.rs) and the [command reference](docs/commands.md) are made from it. |
 | Lessons: commands and server | [src/cli](src/cli/mod.rs), [src/mcp](src/mcp/mod.rs) | Turn arguments and messages into calls, and answers into text or JSON. No rule of the feature lives here. |
+| Lessons: the place of the files | [place.rs](src/lessons/graph/place.rs) | `.oncebit/`, or `.agentsmesh/lessons/` for a project of AgentsMesh. Besides it only the import of an old store names a folder. |
+| Lessons: the setup of agents | [src/lessons/init](src/lessons/init/mod.rs) | [agents.rs](src/lessons/init/agents.rs) says where each agent looks. [hooks_json.rs](src/lessons/init/hooks_json.rs) and [instructions.rs](src/lessons/init/instructions.rs) change only our own entries and block. [entry.rs](src/lessons/init/entry.rs) knows every form of our entry. |
 | What Node.js gives the host | [src/js](src/js/mod.rs), [src/sys](src/sys/mod.rs), [src/yaml](src/yaml/mod.rs) | JSON, text, dates and patterns with the results of JavaScript; files, locks, processes and Git; YAML. |
+| Install and release | [install.sh](install.sh), [install.ps1](install.ps1), [packaging](packaging), [scripts](scripts), [workflows](.github/workflows) | A release is built from a tag, never from this checkout. The npm packages hold the same programs as the archives. Nothing here is part of the library. See [releasing](docs/releasing.md). |
+| Website | [website](website/README.md) | Static pages from Markdown, built without dependencies. The manual, the command reference and the changelog on the site are the files of this repository. |
 | Node adapter | [adapters/agentsmesh](adapters/agentsmesh/index.mjs) | Validate the v2 schema and links, publish the snapshot, start a trusted program and merge eligible rows. Keep the public [TypeScript declarations](adapters/agentsmesh/index.d.mts) aligned. |
 
-The [port guide](docs/agentsmesh-port.md) maps each module of the host to ours.
+The [port guide](docs/agentsmesh-port.md) maps each module of AgentsMesh Lessons to ours.
 
 ## Storage and ownership
 
 | Data | Writer | Lifetime and recovery |
 | --- | --- | --- |
-| `.agentsmesh/lessons/lessons.json` | `oncebit lessons`, `oncebit mcp`, and AgentsMesh | The shared graph, reviewed in Git. Both programs take the same lock, check the whole graph and replace the file in one step. They write the same bytes. |
-| `.agentsmesh/lessons/*.jsonl` | Recall, hooks and capture of either program | Local logs, ignored by Git, bounded in size. Safe to delete. |
+| `.oncebit/lessons.json`, or `.agentsmesh/lessons/lessons.json` | The commands, `oncebit mcp`, and AgentsMesh | The graph with the rules, reviewed in Git. Each writer takes the same lock, checks the whole graph and replaces the file in one step. Both programs write the same bytes. |
+| `*.jsonl` in the same folder | Recall, hooks and capture of either program | Local logs, ignored by Git, bounded in size. Safe to delete. |
 | Session files in the temporary folder | Recall and hooks of either program | Which lessons a session has seen. They expire on their own. |
-| `.agentsmesh/hooks.yaml`, `rules/_root.md`, `skills/lessons/` | `oncebit init --lessons`, only the managed parts | The text around the managed parts belongs to the user. |
+| Hooks, instructions and the skill `oncebit` of each agent | `oncebit init`, only its own entries and its marked block | The text around them belongs to the user. |
+| `.agentsmesh/hooks.yaml`, `rules/_root.md`, `skills/lessons/` | `oncebit init` in a project of AgentsMesh, only the managed parts | The same. `agentsmesh generate` makes the files of the agents from them. |
 | Standalone `*.oncebit` store | Standalone commands or an embedding application | User-owned durable data. The program acquires a sibling lock, validates the old store, writes and syncs the replacement, then renames it. |
 | `.oncebit/links.json` | Repository contributors through review | Optional associations from lesson IDs to files, symbols and checks. |
 | `.oncebit/cache/agentsmesh.idx` | Node sync adapter | Local to the working tree. Ignore in Git. Recreate it from its two sources. |
@@ -57,11 +64,11 @@ The snapshot of the exact index leaves out unsupported triggers and some evidenc
 
 ## How a lesson reaches an agent
 
-1. The agent is about to edit a file or run a command. Its tool sends the event to `oncebit lessons hook`.
+1. The agent is about to edit a file or run a command. Its tool sends the event to `oncebit hook`.
 2. The hook finds the project of the touched file. For a command it first asks a small cache whether any lesson could match at all, so that most commands cost only a few milliseconds.
 3. Matching tests every trigger under a fixed work budget. Lessons that this session has seen are removed, then the rest are ranked and cut to the limit and the token budget.
 4. The hook prints the rules in the format of the tool and records only what it printed as shown.
-5. When the action fails, the hook records the failure and reminds the agent to capture a lesson. A repeat of the same failure brings the rule back.
+5. When the action fails, the hook records the failure. It shows the rules that name this error, if there are any, and reminds the agent to capture a lesson. A repeat of the same failure brings the rule back. Codex does not report failures, so there this step is left to the agent.
 
 On any problem the hook prints nothing and ends with success. A broken graph gives one notice per session.
 
@@ -90,13 +97,15 @@ For **Q** query keys, **T** indexed keys, **P** matching offsets, **U** unique h
 - **Many repositories.** Keep one index per worktree and source revision. Never key a shared cache solely by lesson ID or branch name.
 - **Large stores.** The program and the sync adapter limit each input to 32 MiB. The [scale probe](examples/scale.rs) measures in-memory queries only.
 
-**Lessons.** Every command reads the graph fresh, so there is no server to keep in step. A query tests all triggers in stored order. Glob and command patterns share a fixed budget of steps, so a large or hostile graph costs a bounded time. Writers wait for each other at the lock, shared by all processes and both programs. A lock older than a minute, or of a process that has ended, is taken over.
+**Lessons.** Every command reads the graph fresh, so there is no server to keep in step. The hook reads the outcome log once and does only the work that its answer needs ([decision 22](docs/decisions.md)). A query tests all triggers in stored order. Glob and command patterns share a fixed budget of steps, so a large or hostile graph costs a bounded time. Writers wait for each other at the lock, shared by all processes and both programs. A lock older than a minute, or of a process that has ended, is taken over.
 
 ## How to extend the design
 
-1. **Behavior of lessons.** AgentsMesh is the specification. Change both programs, or add a dated decision and a row under the intended differences of the [port guide](docs/agentsmesh-port.md).
-2. **New trigger of the exact index.** Define its semantics in the model. Add matching and precedence in the index. Update the codec, the projection and the adapter only when the target has a lossless representation. Test positive, nearby negative and mixed-order cases.
-3. **New host.** Adapt its events to the public query types or the command line. Compare with the same fixtures before adding a second transport.
-4. **New persistence backend.** Add a loader and writer outside the ranking engine. Introduce a shared interface when two implementations need it. Preserve stable IDs, validate migrations against the full source and exercise rollback.
+1. **Behavior of lessons.** Oncebit is the specification. Follow the steps of the [port guide](docs/agentsmesh-port.md#change-a-behavior), so that AgentsMesh still agrees.
+2. **New command or option.** Add it to the table in [commands.rs](src/cli/commands.rs). Then write the command reference anew: the test [commands_doc.rs](tests/commands_doc.rs) says how.
+3. **New trigger of the exact index.** Define its semantics in the model. Add matching and precedence in the index. Update the codec, the projection and the adapter only when the target has a lossless representation. Test positive, nearby negative and mixed-order cases.
+4. **New agent.** Add it to [agents.rs](src/lessons/init/agents.rs) and teach the hook its events. Without hooks the [MCP server](docs/lessons.md#use-the-mcp-server) is enough.
+5. **New host of the exact index.** Adapt its events to the public query types or the command line. Compare with the same fixtures before adding a second transport.
+6. **New persistence backend.** Add a loader and writer outside the ranking engine. Introduce a shared interface when two implementations need it. Preserve stable IDs, validate migrations against the full source and exercise rollback.
 
 The [compatibility contracts](docs/contracts.md) define what consumers can rely on. The [decision record](docs/decisions.md) explains when to revisit these boundaries. The [roadmap](ROADMAP.md) lists what is open.

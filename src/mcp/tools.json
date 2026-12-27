@@ -1,198 +1,142 @@
 [
  {
   "name": "lessons_query",
-  "description": "Recall primitive — return active lessons whose triggers match the supplied (file, command, keyword) predicates, relevance-ranked (trigger specificity + per-query topic coherence + BM25 over rule text) and capped to `limit` (default: `recallLimit` from `.agentsmesh/lessons/config.json`, else 10). Pass at least one predicate OR `always:true` (a call with neither is rejected); always include `file` for an edit and `command` for a shell command — keyword-only recall misses file/command-scoped lessons. `always:true` additionally prepends the universal always-on lessons. Session dedup is ON by default (correlator: AGENTSMESH_SESSION_ID, else this server process): a lesson already delivered this session is suppressed and counted in `suppressed` — pass `no_dedup:true` to re-show everything (e.g. after context compaction), or `session` to control the scope. Returns compact `{id, rule}` by default; pass `verbose:true` for topics/triggers/evidence/score. Excludes deprecated and superseded lessons. If the lessons graph cannot be read (merge conflict, corrupt JSON, newer schema, failed legacy migration) the result has empty `lessons` plus a `warning` naming the problem and the fix: recall is OFF, not \"no match\" — tell the user.",
+  "description": "Show the lessons (project rules) that fit what you are about to do. Call it before you edit a file (`file`) or run a command that changes something (`command`), and at the start of a task with `keyword` and `always: true`. At least one of these four is needed. A task text alone misses the rules for files and commands. The best match comes first. Lessons shown earlier in this session are left out and counted in `suppressed`. A `warning` in the answer means that the lessons cannot be read, not that none fits: tell the user.",
   "inputSchema": {
    "type": "object",
    "properties": {
     "file": {
-     "description": "Project-relative path of the file about to be edited.",
+     "description": "The file that you are about to edit, relative to the project.",
      "type": "string"
     },
     "command": {
-     "description": "Shell command about to be executed (CLI flag: --cmd).",
-     "type": "string"
-    },
-    "cmd": {
-     "description": "Alias of `command` (matches the CLI `--cmd` flag). Use `command` if unsure.",
+     "description": "The shell command that you are about to run.",
      "type": "string"
     },
     "keyword": {
-     "description": "Free-form description of the active task.",
+     "description": "The key words of the task, or an error line.",
      "type": "string"
     },
+    "always": {
+     "description": "Add the lessons that belong to every task, such as style rules. Use it at the start of a task.",
+     "type": "boolean"
+    },
     "limit": {
-     "description": "Max ranked lessons to return. Default: `recallLimit` from `.agentsmesh/lessons/config.json` (10 when unset). Results are relevance-ranked.",
+     "description": "Show at most this many lessons. Default: `recallLimit` in the settings of the project, else 10.",
      "type": "integer",
      "exclusiveMinimum": 0,
      "maximum": 9007199254740991
     },
     "max_tokens": {
-     "description": "Cap results by cumulative estimated rule-token cost (CLI flag: --max-tokens).",
+     "description": "Show lessons of at most this many tokens. Default: `recallMaxTokens` in the settings, else 1200.",
      "type": "integer",
      "exclusiveMinimum": 0,
      "maximum": 9007199254740991
     },
-    "max-tokens": {
-     "description": "Alias of `max_tokens` (matches the CLI `--max-tokens` flag).",
-     "type": "integer",
-     "exclusiveMinimum": 0,
-     "maximum": 9007199254740991
-    },
-    "verbose": {
-     "description": "Include topics/triggers/evidence/score. Default false (compact: id + rule only).",
-     "type": "boolean"
-    },
-    "always": {
-     "description": "Include the UNIVERSAL always-on lessons (standards that apply to every task, e.g. comment/test conventions) — they are excluded from triggered recall and delivered here. Set true at task start; no predicate is required when `always` is the only field.",
+    "no_dedup": {
+     "description": "Show lessons again that this session has seen, for example after your context was compacted.",
      "type": "boolean"
     },
     "session": {
-     "description": "Session correlator for dedup. Omitted or \"auto\" = AGENTSMESH_SESSION_ID when exported, else this MCP server process — so repeats within one client session are suppressed by default. Pass an explicit id to control the scope.",
+     "description": "The id of the session whose shown lessons are left out. Default: `ONCEBIT_SESSION_ID`, else this server process.",
      "type": "string"
     },
-    "no_dedup": {
-     "description": "Disable session dedup for this call — return the full ranked set including lessons already delivered this session (e.g. after the client compacted its context).",
-     "type": "boolean"
-    },
-    "no-dedup": {
-     "description": "Alias of `no_dedup` (matches the CLI `--no-dedup` flag).",
+    "verbose": {
+     "description": "Add topics, triggers, evidence and score to each lesson.",
      "type": "boolean"
     }
    },
    "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Show the lessons for a file, a command or a task",
+   "readOnlyHint": true,
+   "openWorldHint": false
   }
  },
  {
   "name": "lessons_add",
-  "description": "Capture primitive — atomically add a new lesson. At least one EFFECTIVE trigger is REQUIRED — the add is rejected (VALIDATION_FAILED, `details.code` UNRECALLABLE_LESSON) when every trigger is dead on the mandatory file/command recall path (a stopword-only keyword whose needle loses all tokens to stopword filtering, or an invalid/ReDoS command regex). A lesson with a mix of live and dead triggers is NOT rejected: a dead command regex is dropped with a [DEAD_COMMAND_PATTERN] warning. Prefer a precise `trigger_files` glob, the most reliable trigger. Other guardrail rejections (empty or oversized rule, no trigger, over-broad command regex, unsafe or out-of-project file glob, a catch-all file glob such as `**/*` (CATCH_ALL_GLOB; use `scope: \"always\"` for a rule that applies to every task), bad topic id) are also VALIDATION_FAILED, each with its own `details.code`; an unknown topic is NOT_FOUND with `details.code` UNKNOWN_TOPIC (pass `new_topic` + `topic_summary` to create one). Deduplicates triggers against the graph. Idempotent on repeat (same rule + topic → same id, no duplicate triggers). Returns non-blocking `warnings` (trigger-hygiene nudges: oversized trigger set, broad globs, keyword-only, glob whose file git history renamed or deleted [DEAD_GLOB], glob whose file does not exist yet [PENDING_GLOB], or rule closely paraphrasing an existing active lesson [NEAR_DUPLICATE_LESSON]) — heed them by preferring a few specific triggers.",
+  "description": "Save a lesson: one imperative rule that keeps a mistake from coming back. Call it after a failure, a correction or a surprise. It needs a `topic` and something that brings it back: `file` (the best), `command`, `keyword`, or `always: true` for a rule that counts for every task. A trigger that can never fire or that fits everything is refused, and the answer says what to do. If the lesson exists already, it gets the new triggers. Read the `warnings` in the answer: a few precise triggers are better than many broad ones.",
   "inputSchema": {
    "type": "object",
    "properties": {
     "rule": {
      "type": "string",
      "minLength": 1,
-     "description": "Imperative rule that prevents recurrence."
+     "description": "The rule, as an instruction."
     },
     "topic": {
      "type": "string",
      "minLength": 1,
-     "description": "Topic id. Use new_topic + topic_summary to create one."
-    },
-    "trigger_files": {
-     "description": "file_glob triggers (e.g. [\"src/cli/**/*.ts\"] or a single \"src/**\").",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
-    },
-    "trigger_file": {
-     "description": "Alias of `trigger_files` (matches the CLI `--trigger-file` flag).",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
-    },
-    "trigger_commands": {
-     "description": "command_pattern triggers — regexes matched against shell commands.",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
-    },
-    "trigger_cmd": {
-     "description": "Alias of `trigger_commands` (matches the CLI `--trigger-cmd` flag).",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
-    },
-    "trigger_keywords": {
-     "description": "keyword triggers — case-insensitive whole-token runs of task descriptions.",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
-    },
-    "trigger_kw": {
-     "description": "Alias of `trigger_keywords` (matches the CLI `--trigger-kw` flag).",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
-    },
-    "evidence": {
-     "description": "Evidence references (commit:SHA, lesson:id, …). A scalar may be comma-separated.",
-     "anyOf": [
-      {
-       "type": "string"
-      },
-      {
-       "type": "array",
-       "items": {
-        "type": "string"
-       }
-      }
-     ]
-    },
-    "rationale": {
-     "description": "Optional one-line \"why\" behind the rule.",
-     "type": "string"
-    },
-    "new_topic": {
-     "description": "Allow creating a new topic if missing.",
-     "type": "boolean"
+     "description": "The id of a topic from lessons_topics, or a new id together with `topic_summary`."
     },
     "topic_summary": {
-     "description": "Required when new_topic creates a topic. One-line summary.",
+     "description": "One line about a new topic. Leave it out for a topic that exists.",
      "type": "string"
     },
-    "scope": {
-     "description": "Set \"always\" for a UNIVERSAL always-on lesson (a standard that applies to every task, e.g. a comment/test convention) — it needs no trigger and is delivered on every task instead of matched. Omit for a normal triggered lesson.",
-     "type": "string",
-     "const": "always"
+    "file": {
+     "description": "Show the lesson when a file that fits this glob is edited, for example \"src/cli/*.ts\". One glob or a list.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
+    },
+    "command": {
+     "description": "Show it when a command that fits this regular expression runs, for example \"\\\\bgit commit\\\\b\". One or a list.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
+    },
+    "keyword": {
+     "description": "Show it when the task or an error line holds these words. One text or a list.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
+    },
+    "always": {
+     "description": "Show it with every task. It needs no trigger then. Use it rarely.",
+     "type": "boolean"
+    },
+    "why": {
+     "description": "One line about why the rule matters.",
+     "type": "string"
+    },
+    "evidence": {
+     "description": "Where the rule comes from, for example \"commit:abc1234\" or \"lesson:id\". A list, or one text with commas.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
     }
    },
    "required": [
@@ -200,48 +144,65 @@
     "topic"
    ],
    "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Save a lesson",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
   }
  },
  {
   "name": "lessons_topics",
-  "description": "List every topic id and summary — call before lessons_add to pick an existing `topic` instead of guessing (an unknown id is rejected as NOT_FOUND, and `new_topic` would create an unintended one).",
+  "description": "List all topics with their summaries. Call it before lessons_add to pick a topic that exists.",
   "inputSchema": {
    "type": "object",
    "properties": {},
    "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List the topics of the lessons",
+   "readOnlyHint": true,
+   "openWorldHint": false
   }
  },
  {
   "name": "lessons_show",
-  "description": "Inspect a topic or one lesson. A topic id returns its summary and its lessons (id, rule, status, triggers, evidence), including deprecated/superseded ones; rule text is size-capped and `omitted` counts lessons cut from a very large topic. A lesson id (when no topic has that id) returns `{lesson}` — the way to reach a lesson the cap cut. Use to find the id of a stale lesson before lessons_deprecate.",
+  "description": "Show a topic with all its lessons, the retired ones too, or one lesson. Use it to find the id for lessons_deprecate. A very large topic is cut: `omitted` counts the lessons that are missing, and each one can still be shown by its id.",
   "inputSchema": {
    "type": "object",
    "properties": {
     "topic": {
      "type": "string",
      "minLength": 1,
-     "description": "Topic id (see lessons_topics), or a lesson id to inspect one lesson."
+     "description": "The id of a topic, or of one lesson."
     }
    },
    "required": [
     "topic"
    ],
    "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Show a topic or one lesson",
+   "readOnlyHint": true,
+   "openWorldHint": false
   }
  },
  {
   "name": "lessons_deprecate",
-  "description": "Curation primitive — retire a lesson so recall stops returning it. With `superseded_by` the lesson is marked superseded by that replacement; without it the lesson is plainly deprecated. Throws on an unknown lesson or superseder.",
+  "description": "Retire a lesson, so it is not shown any more. Its text stays in the file. With `superseded_by` another lesson takes its place.",
   "inputSchema": {
    "type": "object",
    "properties": {
     "id": {
      "type": "string",
      "minLength": 1,
-     "description": "Lesson id to retire (see lessons_show)."
+     "description": "The id of the lesson, see lessons_show."
     },
     "superseded_by": {
-     "description": "Replacement lesson id; omit for a plain deprecation.",
+     "description": "The id of the lesson that replaces it.",
      "type": "string",
      "minLength": 1
     }
@@ -250,6 +211,13 @@
     "id"
    ],
    "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Retire a lesson",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
   }
  }
 ]

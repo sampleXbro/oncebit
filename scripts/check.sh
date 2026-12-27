@@ -15,7 +15,10 @@ if [ -z "${ONCEBIT_BIN:-}" ]; then
     ONCEBIT_BIN="${CARGO_TARGET_DIR:-target}/release/oncebit"
 fi
 export ONCEBIT_BIN
-node --test tests/adapter.test.mjs
+sh scripts/smoke.sh "$ONCEBIT_BIN"
+node --test tests/adapter.test.mjs tests/adapter-place.test.mjs
+node --test "tests/release/*.test.mjs"
+node --test "website/tests/*.test.mjs"
 if command -v tsc >/dev/null 2>&1; then
     tsc --strict --noEmit --target es2022 --module nodenext adapters/agentsmesh/index.d.mts
 else

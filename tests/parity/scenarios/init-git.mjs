@@ -28,7 +28,7 @@ export default [
       git('init', '-qb', 'main'),
       { ...init(), expect: has(`✓   Enabled the lessons.json merge driver for this clone (git config ${KEY} "oncebit lessons merge-driver %O %A %B").`, "Each teammate's clone gets") },
       settings('oncebit lessons merge-driver %O %A %B'), init(), { ...init('--json'), expect: has('"mergeDriver":{"status":"unchanged","command":"oncebit lessons merge-driver %O %A %B"}') },
-      git('config', '--unset', 'merge.agentsmesh-lessons.name'), { ...init('--json'), expect: has('"status":"unchanged"') }, settings('.name oncebit lessons union'),
+      git('config', '--unset', 'merge.agentsmesh-lessons.name'), { ...init('--json'), expect: has('"status":"unchanged"') }, settings('.name agentsmesh lessons union'),
       // The PATH of a scenario has no npx, so this driver cannot start and both programs replace it.
       git('config', 'merge.agentsmesh-lessons.name', 'my name'), set('npx --no --offline agentsmesh lessons merge-driver %O %A %B'),
       { ...init(), expect: has(`✓   Updated the lessons.json merge driver for this clone (git config ${KEY} "oncebit lessons`) }, settings('.name my name', 'driver oncebit lessons merge-driver'),

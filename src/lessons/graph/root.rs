@@ -1,5 +1,5 @@
 //! Finds the project a folder belongs to.
-use crate::sys::path::{dirname, join, resolve};
+use crate::sys::path::{dirname, join};
 use crate::sys::{env, fs};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,7 +23,7 @@ pub fn locate_project_root(start: &str, has_lessons: impl Fn(&str) -> bool) -> O
     let mut config: Option<String> = None;
     let mut dir = start.to_string();
     loop {
-        if stops.contains(&dir) {
+        if env::is_home(&stops, &dir) {
             break;
         }
         if has_lessons(&dir) {
@@ -49,5 +49,5 @@ pub fn locate_project_root(start: &str, has_lessons: impl Fn(&str) -> bool) -> O
 }
 
 pub fn is_home_directory(dir: &str) -> bool {
-    env::home_dirs().contains(&resolve(&env::cwd(), dir))
+    env::is_home(&env::home_dirs(), &env::absolute(dir))
 }

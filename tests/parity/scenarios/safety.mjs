@@ -6,10 +6,10 @@ import { CONFIG, GRAPH, edit, gives, lessons, silent } from '../steps.mjs';
 const HOME = '.agentsmesh/lessons';
 const graph = version({ both: 'x f-a f-b', left: 'x f-a k-left', old: ['x k-old', { status: 'deprecated' }] }, { topics: { unused: 'No lesson.' } });
 const run = (args, expect, extra) => ({ ...lessons(...args), expect, ...extra });
-const add = (rule, expect, extra) => run(['add', rule, '--topic', 'x', '--trigger-file', 'src/x.ts'], expect, extra);
+const add = (rule, expect, extra) => run(['add', rule, '--topic', 'x', '--file', 'src/x.ts'], expect, extra);
 const shown = (wanted, path = GRAPH) => ({ sh: `cat ${path}`, expect: holds(wanted) });
 const READS = ['query --file a/x', 'topics', 'show both', 'journal', 'stats', 'validate', 'prune'];
-const WRITES = ['add New. --topic x --trigger-kw new', 'deprecate both', 'merge left both', 'untrigger both f-b', 'strip-markers', 'prune --apply', 'import-md --force'];
+const WRITES = ['add New. --topic x --keyword new', 'deprecate both', 'merge left both', 'untrigger both f-b', 'strip-markers', 'prune --apply', 'import-md --force'];
 const legacy = store({ t: ['- Rule.'] });
 const text = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const block = `<<<<<<< a\n${text(graph)}=======\n${text(graph)}>>>>>>> b\n`;
@@ -42,7 +42,7 @@ export default [
       run(['resolve', '--json'], exits(1, 'outside the project')), { files: { '../home/elsewhere/lessons.json': null } },
       run(['topics'], exits(1, 'outside the project')), run(['query', '--file', 'a/x'], exits(0, 'could not be migrated')),
       { files: { '.agentsmesh': null } }, { files: { '.agentsmesh': { link: '{side}/home/none' } } },
-      run(['add', 'New.', '--topic', 'x', '--trigger-kw', 'new'], exits(1, 'a path that does not exist')), run(['query', '--file', 'a/x'], exits(0, 'no matches')),
+      run(['add', 'New.', '--topic', 'x', '--keyword', 'new'], exits(1, 'a path that does not exist')), run(['query', '--file', 'a/x'], exits(0, 'no matches')),
       { files: { '.agentsmesh': null, shared: null } }, { files: { 'shared/lessons.json': graph, [HOME]: { link: '../shared' } } }, add('Inside is fine.', exits(0)),
       shown({ lessons: 'both left old x-inside-is-fine' }, 'shared/lessons.json'),
       { files: { '.agentsmesh': null, 'real.json': graph } }, { files: { [GRAPH]: { link: '../../real.json' } } }, add('Only the link is replaced.', exits(0)),
@@ -51,15 +51,15 @@ export default [
   },
   {
     name: 'read-only files, a read-only folder and file modes',
-    files: { [GRAPH]: graph, 'src/x.ts': '', 'other.ts': '' },
+    files: { 'agentsmesh.yaml': 'version: 1\n', [GRAPH]: graph, 'src/x.ts': '', 'other.ts': '' },
     steps: [
       { ...each(WRITES.slice(0, 6), { codes: '111111', texts: ['is read-only, so nothing was saved. Make it writable (chmod u+w'] }), mode: { [GRAPH]: 0o444 } },
-      run(['add', 'New.', '--topic', 'x', '--trigger-kw', 'new', '--json'], exits(1, 'read-only')), each(READS, { codes: '0000000' }),
+      run(['add', 'New.', '--topic', 'x', '--keyword', 'new', '--json'], exits(1, 'read-only')), each(READS, { codes: '0000000' }),
       { ...add('Private stays private.', exits(0)), mode: { [GRAPH]: 0o600 } }, { ...run(['deprecate', 'left'], exits(0)), mode: { [GRAPH]: 0o664 } },
       each(['query --file a/x', 'topics', 'deprecate both'], { codes: '011', texts: ['EACCES'], before: `chmod 200 ${GRAPH}`, after: `chmod 664 ${GRAPH}` }),
       { ...add('A folder nobody may write.', exits(1, 'EACCES')), mode: { [GRAPH]: 0o644, [HOME]: 0o555 } },
       run(['query', '--file', 'a/x', '--session', 's1'], exits(0, 'Rule of both')), { mode: { [HOME]: 0o755 } }, { files: { '.agentsmesh': null } },
-      { sh: 'umask 077; $PROGRAM lessons add "New here." --topic y --new-topic --topic-summary Y --trigger-file src/x.ts', expect: exits(0) },
+      { sh: 'umask 077; $PROGRAM lessons add "New here." --topic y --new-topic --topic-summary Y --file src/x.ts', expect: exits(0) },
       { files: { '.agentsmesh': null, '.agentsmesh/x': '' } }, { ...add('No folder.', exits(1)), mode: { '.agentsmesh': 0o555 } }, { mode: { '.agentsmesh': 0o755 } },
     ],
   },
@@ -83,10 +83,10 @@ export default [
       ...['p7/a.ts', 'p1/x'].map((file) => run(['query', '--file', file, '--keyword', 'word7 release', '--ids'], exits(0, 'part-'))),
       run(['query', '--file', 'p7/a.ts', '--all', '--json'], exits(0, '"totalMatches":28')), run(['journal'], exits(0, 'part-2499')), run(['validate'], exits(0)),
       run(['prune'], exits(0)),
-      run(['add', 'Fits into the large one.', '--topic', 'x1', '--trigger-file', 'src/x.ts'], exits(0)), run(['show', 'x7'], exits(0, 'part-7')),
+      run(['add', 'Fits into the large one.', '--topic', 'x1', '--file', 'src/x.ts'], exits(0)), run(['show', 'x7'], exits(0, 'part-7')),
       silent(edit('nothing/here')),
       // AgentsMesh ends with the stack trace of Node; what counts is that the lesson is saved.
-      { sh: `{ sleep 0.3; $PROGRAM lessons add "Saved for nobody to read." --topic x1 --trigger-file src/x.ts 2>/dev/null; } | true; grep -c nobody ${GRAPH}`, expect: exits(0, '2') },
+      { sh: `{ sleep 0.3; $PROGRAM lessons add "Saved for nobody to read." --topic x1 --file src/x.ts 2>/dev/null; } | true; grep -c nobody ${GRAPH}`, expect: exits(0, '2') },
       { sh: '$PROGRAM lessons journal 2>/dev/null | head -2', expect: exits(0, 'part-0') },
     ],
   },

@@ -1,9 +1,8 @@
 //! Locks, link checks, leftovers, JSONL logs and session files against answers of AgentsMesh.
 //! Locks between running processes are in `sys_processes.rs`.
-#![cfg(unix)]
 mod common;
 
-use common::{Report, TempDir, field, golden, is_root, list, text};
+use common::{Report, TempDir, dead_pid, field, golden, is_root, list, set_age, set_mode, symlink, text};
 use oncebit::js::{Json, Map, Regex, to_json};
 use oncebit::lessons::graph::dir_guard::assert_lessons_dir_inside_project;
 use oncebit::lessons::graph::leftovers::sweep_leftovers;
@@ -16,15 +15,13 @@ use oncebit::sys::contain::{path_inside_root, resolves_inside_root};
 use oncebit::sys::lock::identity::{Process, from_kill, from_proc, linux_start_identity, look_up, self_identity};
 use oncebit::sys::lock::state::{LockState, inspect, owner_path, owner_tokens};
 use oncebit::sys::lock::{self, LockError, LockOptions, acquire, ops};
-use oncebit::sys::{env, fs, fs::IoResult};
+use oncebit::sys::{env, fs, fs::IoResult, path::resolve};
 use std::cell::Cell;
 use std::collections::HashSet;
-use std::fs::Permissions;
-use std::os::unix::fs::{PermissionsExt, symlink};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{scope, sleep};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 fn number(value: &Json) -> f64 {
     value.as_num().unwrap_or_else(|| panic!("not a number: {value:?}"))
@@ -32,20 +29,6 @@ fn number(value: &Json) -> f64 {
 
 fn items(value: &Json) -> &[Json] {
     value.as_arr().unwrap_or_else(|| panic!("not a list: {value:?}"))
-}
-
-/// The pid of a process that has ended.
-fn dead_pid() -> u32 {
-    let mut child = Command::new("true").spawn().unwrap();
-    child.wait().unwrap();
-    child.id()
-}
-
-/// Sets the time of the last change to `ms` milliseconds ago.
-fn set_age(path: &str, ms: i64) {
-    let (now, distance) = (SystemTime::now(), Duration::from_millis(ms.unsigned_abs()));
-    let changed = if ms < 0 { now + distance } else { now - distance };
-    std::fs::File::open(path).unwrap().set_modified(changed).unwrap();
 }
 
 fn options(stale_ms: i64) -> LockOptions<'static> {
@@ -84,35 +67,41 @@ impl LockPlace {
         self.dir.join(".x.lock")
     }
 
-    fn fill(&self, raw: &str, now: i64) -> String {
+    /// `None` for a holder that Windows never has: it does not tell when a process started.
+    fn fill(&self, raw: &str, now: i64) -> Option<String> {
         let mut text = raw.replace('\'', "\"");
         while let Some(at) = text.find("<now") {
             let end = at + text[at..].find('>').unwrap();
             let time = now + text[at + 4..end].parse::<i64>().unwrap();
             text.replace_range(at..=end, &time.to_string());
         }
-        text.replace("<pid>", &env::pid().to_string())
-            .replace("<dead>", &self.dead.to_string())
-            .replace("<host>", env::host_name())
-            .replace("<start>", self_identity().unwrap())
+        let text = match self_identity() {
+            Some(start) => text.replace("<start>", start),
+            None => text.replace(",\"procStart\":\"<start>\"", ""),
+        };
+        let text = text.replace("<pid>", &env::pid().to_string()).replace("<dead>", &self.dead.to_string());
+        let known = self_identity().is_some() || !text.contains("procStart");
+        known.then(|| text.replace("<host>", env::host_name()))
     }
 
-    fn build(&self, folder: &Json, now: i64) {
+    /// `None` for what cannot be on Windows.
+    fn build(&self, folder: &Json, now: i64) -> Option<()> {
         for name in fs::list_dir(&self.dir.path()).unwrap() {
             fs::remove_all(&self.dir.join(&name)).unwrap();
         }
         match field(folder, "kind") {
-            Some("none") => return,
-            Some("file") => return fs::write_text(&self.lock(), "").unwrap(),
+            Some("none") => return Some(()),
+            Some("file") => return fs::write_text(&self.lock(), "").ok(),
             _ => fs::make_dir(&self.lock()).unwrap(),
         }
         for token in folder.get("tokens").map_or(&[][..], items) {
             fs::make_dir(&format!("{}/owner-{}", self.lock(), text(token))).unwrap();
         }
         if let Some(raw) = field(folder, "raw") {
-            self.dir.write(".x.lock/holder.json", &self.fill(raw, now));
+            self.dir.write(".x.lock/holder.json", &self.fill(raw, now)?);
         }
-        set_age(&self.lock(), folder.get("age").map_or(0, |age| number(age) as i64) + env::now_ms() - now);
+        let age = folder.get("age").map_or(0, |age| number(age) as i64) + env::now_ms() - now;
+        (set_age(&self.lock(), age).unwrap() || folder.get("age").is_none()).then_some(())
     }
 
     /// A message without the values that differ from run to run.
@@ -168,7 +157,10 @@ fn check_lock_folders(golden: &Json, cases: &[Json]) {
         let stale_ms = case.get("staleMs").map_or(60_000, |ms| number(ms) as i64);
         let input = |what: &str| format!("{what} {} stale after {stale_ms}", to_json(folder));
 
-        place.build(folder, env::now_ms());
+        if place.build(folder, env::now_ms()).is_none() {
+            assert!(cfg!(windows), "{}", input("cannot build"));
+            continue;
+        }
         let (kind, holder, stale) = match inspect(&place.lock()) {
             Ok(state) => {
                 let (kind, stale) = match &state {
@@ -186,7 +178,7 @@ fn check_lock_folders(golden: &Json, cases: &[Json]) {
         report.check(input("holder"), holder.as_str(), field(case, "holder").unwrap_or(unreadable));
         report.check(input("stale"), stale, case.get("stale").and_then(Json::as_bool));
 
-        place.build(folder, env::now_ms());
+        place.build(folder, env::now_ms()).unwrap();
         let taken = acquire(&place.lock(), &options(stale_ms));
         let during = place.listing();
         let result = match taken {
@@ -214,9 +206,11 @@ fn a_takeover_leaves_a_lock_that_changed_since_it_was_judged() {
     for case in list(&golden, "evictions") {
         let (judged, found) = (case.get("judged").unwrap(), case.get("found").unwrap());
         let now = env::now_ms();
-        place.build(judged, now);
-        let state = inspect(&place.lock()).unwrap();
-        place.build(found, now);
+        let state = place.build(judged, now).map(|()| inspect(&place.lock()).unwrap());
+        let Some((state, ())) = state.zip(place.build(found, now)) else {
+            assert!(cfg!(windows), "{judged:?} {found:?}");
+            continue;
+        };
         let error = ops::evict(&place.lock(), &state).err().map(|fail| place.clean(&fail.message));
         let input = format!("{} then {}", to_json(judged), to_json(found));
         report.check(format!("error {input}"), error.as_deref(), field(case, "error"));
@@ -262,7 +256,7 @@ fn a_lock_that_cannot_be_removed_yet_is_tried_again() {
     assert_eq!(place.listing(), "");
 
     fs::make_dir(&place.lock()).unwrap();
-    set_age(&place.lock(), 5_000);
+    set_age(&place.lock(), 5_000).unwrap();
     let lock = closed_for_a_moment(&place.dir.path(), || acquire(&place.lock(), &options(60_000)));
     assert!(lock.unwrap().is_held());
 }
@@ -284,9 +278,13 @@ fn a_wait_is_announced_once_and_only_if_there_is_one() {
     }
 }
 
-/// macOS has its own error for a folder that vanishes during a call inside it.
+/// macOS has its own error for a folder that vanishes during a call inside it. Windows refuses for a moment, and
+/// `acquire` tries again.
 #[test]
 fn a_claim_whose_folder_vanishes_is_lost_and_not_a_failure() {
+    if cfg!(windows) {
+        return;
+    }
     let dir = TempDir::new();
     let lock = dir.join(".x.lock");
     let claim = |who: usize| {
@@ -309,9 +307,13 @@ fn a_claim_whose_folder_vanishes_is_lost_and_not_a_failure() {
     assert!(results.contains(&Ok(true)) && results.contains(&Ok(false)));
 }
 
-/// A process that stalled between the folder and its marker can wake up in the folder of the next one.
+/// A process that stalled between the folder and its marker can wake up in the folder of the next one. This race needs a
+/// system that never refuses for a moment.
 #[test]
 fn a_claim_gives_way_to_a_marker_that_was_there_first() {
+    if cfg!(windows) {
+        return;
+    }
     let dir = TempDir::new();
     let lock = dir.join(".x.lock");
     let late = owner_path(&lock, "late");
@@ -357,14 +359,19 @@ fn delays_and_start_identities_equal_the_host() {
 fn processes_are_found_with_their_start_time() {
     let me = f64::from(env::pid());
     assert_eq!(look_up(me), Process::Running(self_identity().map(str::to_string)));
-    assert!(self_identity().is_some_and(|start| !start.is_empty()));
-    assert_ne!(look_up(1.0), Process::Gone);
+    assert_eq!(self_identity().is_some_and(|start| !start.is_empty()), !cfg!(windows));
     for gone in [f64::from(dead_pid()), 0.0, -1.0, 1.5, 4e9, f64::NAN, f64::INFINITY] {
         assert_eq!(look_up(gone), Process::Gone, "{gone}");
     }
+    if cfg!(windows) {
+        return;
+    }
+    assert_ne!(look_up(1.0), Process::Gone);
+    // Small images have no program `kill`. Then every process counts as running.
+    let has_kill = Command::new("kill").args(["-0", &env::pid().to_string()]).output().is_ok();
+    let (alive, ended) = (Process::Running(None), if has_kill { Process::Gone } else { Process::Running(None) });
     // Pid 1 belongs to root, who does not take our signals.
-    let alive = Process::Running(None);
-    assert_eq!([env::pid(), 1, dead_pid()].map(from_kill), [alive.clone(), alive, Process::Gone]);
+    assert_eq!([env::pid(), 1, dead_pid()].map(from_kill), [alive.clone(), alive, ended]);
 }
 
 #[test]
@@ -384,6 +391,13 @@ fn proc_tells_who_runs_unless_it_hides_others() {
 }
 
 #[test]
+fn a_path_is_made_absolute_as_from_the_working_folder() {
+    for path in ["/a/b", "/a/../b/", "//a//b/.", "/", "a/b", "../a", ".", "", "C:/a", "~/a"] {
+        assert_eq!(env::absolute(path), resolve(&env::cwd(), path), "{path}");
+    }
+}
+
+#[test]
 fn random_ids_are_uuids_and_differ() {
     let form = Regex::new("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", "");
     let ids: HashSet<String> = (0..1000).map(|_| env::random_id()).collect();
@@ -395,7 +409,7 @@ fn random_ids_are_uuids_and_differ() {
 
 #[test]
 fn the_lessons_lock_has_the_texts_and_codes_of_the_host() {
-    let (golden, dir) = (golden("sys"), TempDir::new());
+    let (golden, dir) = (golden("sys"), TempDir::of_agentsmesh());
     let root = dir.path();
     let path = dir.join(".agentsmesh/lessons/.lessons.lock");
     assert_eq!(lessons_lock_path(&root), path);
@@ -420,13 +434,18 @@ fn the_lessons_lock_has_the_texts_and_codes_of_the_host() {
 
 #[test]
 fn nothing_is_made_behind_a_link_out_of_the_project() {
-    let dir = TempDir::new();
-    fs::make_dirs(&dir.join("proj")).unwrap();
-    fs::make_dirs(&dir.join("outside")).unwrap();
-    symlink("../outside", dir.join("proj/.agentsmesh")).unwrap();
-    let refused = acquire_lessons_lock(&dir.join("proj"), None).unwrap_err();
-    assert_eq!(refused.code(), Some("LESSONS_DIR_OUTSIDE_PROJECT"));
-    assert_eq!(fs::list_dir(&dir.join("outside")).unwrap(), [""; 0]);
+    if cfg!(windows) {
+        return;
+    }
+    for (mark, folder) in [("agentsmesh.yaml", ".agentsmesh"), ("keep", ".oncebit")] {
+        let dir = TempDir::new();
+        dir.write(&format!("proj/{mark}"), "");
+        fs::make_dirs(&dir.join("outside")).unwrap();
+        symlink("../outside", dir.join(&format!("proj/{folder}")));
+        let refused = acquire_lessons_lock(&dir.join("proj"), None).unwrap_err();
+        assert_eq!(refused.code(), Some("LESSONS_DIR_OUTSIDE_PROJECT"));
+        assert_eq!(fs::list_dir(&dir.join("outside")).unwrap(), [""; 0]);
+    }
 }
 
 // ------------------------------------------------------------------------------------------- links
@@ -437,12 +456,8 @@ fn make_links(pairs: &[Json], dir: &str, base: &str) {
         let [name, to] = items(pair) else { panic!("{pair:?}") };
         let (path, to) = (format!("{dir}/{}", text(name)), text(to));
         fs::make_parent(&path).unwrap();
-        symlink(if to.starts_with('/') { format!("{base}{to}") } else { to.to_string() }, &path).unwrap();
+        symlink(if to.starts_with('/') { format!("{base}{to}") } else { to.to_string() }, &path);
     }
-}
-
-fn set_mode(path: &str, mode: u32) {
-    std::fs::set_permissions(path, Permissions::from_mode(mode)).unwrap();
 }
 
 #[test]
@@ -491,10 +506,14 @@ fn links_are_followed_as_the_host_does() {
 
 #[test]
 fn a_lessons_folder_outside_the_project_is_refused() {
+    if cfg!(windows) {
+        return;
+    }
     let (golden, mut report) = (golden("sys"), Report::default());
     for case in list(&golden, "guards") {
         let dir = TempDir::new();
         dir.write("proj/shared/file", "");
+        dir.write("proj/agentsmesh.yaml", "");
         fs::make_dirs(&dir.join("outside/deep")).unwrap();
         make_links(items(case.get("links").unwrap()), &dir.join("proj"), &dir.path());
         let error = assert_lessons_dir_inside_project(&dir.join("proj")).err();
@@ -508,33 +527,37 @@ fn a_lessons_folder_outside_the_project_is_refused() {
 
 #[test]
 fn old_leftovers_are_swept_and_nothing_else() {
-    let (golden, dir, mut report) = (golden("sys"), TempDir::new(), Report::default());
+    let (golden, dir, mut report) = (golden("sys"), TempDir::of_agentsmesh(), Report::default());
     let folder = dir.join(".agentsmesh/lessons");
     let place = |name: &str| format!("{folder}/{name}");
     let minutes = 60_000;
-    for case in list(&golden, "leftovers") {
-        let name = text(&items(case)[0]);
+    // Windows has no names with a line break.
+    let cases = || list(&golden, "leftovers").iter().map(items).filter(|case| !(cfg!(windows) && text(&case[0]).contains('\n')));
+    for case in cases() {
+        let name = text(&case[0]);
         dir.write(&format!(".agentsmesh/lessons/{name}"), "");
-        set_age(&place(name), 5 * minutes);
+        set_age(&place(name), 5 * minutes).unwrap();
     }
     // A full folder, an entry that is too young, and links: only the link itself may go.
     dir.write(".agentsmesh/lessons/lock.a-1.stale/owner-x/file", "");
-    set_age(&place("lock.a-1.stale"), 5 * minutes);
+    let is_old = set_age(&place("lock.a-1.stale"), 5 * minutes).unwrap();
     dir.write(".agentsmesh/lessons/fresh.7.tmp", "");
-    set_age(&place("fresh.7.tmp"), minutes / 2);
+    set_age(&place("fresh.7.tmp"), minutes / 2).unwrap();
     dir.write("kept/file", "");
-    set_age(&dir.join("kept"), 5 * minutes);
-    symlink(dir.join("kept"), place("link.a.stale")).unwrap();
-    symlink(dir.join("missing"), place("dangling.a.stale")).unwrap();
+    set_age(&dir.join("kept"), 5 * minutes).unwrap();
+    if !cfg!(windows) {
+        symlink(dir.join("kept"), place("link.a.stale"));
+        symlink(dir.join("missing"), place("dangling.a.stale"));
+    }
 
     sweep_leftovers(&dir.path());
 
     let left = fs::list_dir(&folder).unwrap();
-    for case in list(&golden, "leftovers") {
-        let [name, want] = items(case) else { panic!("{case:?}") };
+    for case in cases() {
+        let [name, want] = case else { panic!("{case:?}") };
         report.check(name, left.iter().any(|left| left == text(name)), want.as_bool().unwrap());
     }
-    let others = [("lock.a-1.stale", false), ("fresh.7.tmp", true), ("link.a.stale", false), ("dangling.a.stale", true)];
+    let others = [("lock.a-1.stale", !is_old), ("fresh.7.tmp", true), ("link.a.stale", false), ("dangling.a.stale", !cfg!(windows))];
     for (name, want) in others {
         report.check(name, left.iter().any(|left| left == name), want);
     }
@@ -606,7 +629,7 @@ fn logs_get_the_same_bytes_and_records() {
             let got = match items(step) {
                 [Json::Str(op), record, records, trigger] if op == "append" => {
                     let (max_records, trim_trigger_bytes) = (number(records) as usize, number(trigger) as u64);
-                    jsonl::append(&path, record, Limits { max_records, trim_trigger_bytes });
+                    jsonl::append(&path, std::slice::from_ref(record), Limits { max_records, trim_trigger_bytes });
                     contents(&path).map(Json::from)
                 }
                 [Json::Str(op), records, max] if op == "cap" => {
@@ -632,7 +655,7 @@ fn a_log_that_cannot_be_used_is_no_problem() {
     }
     let dir = TempDir::new();
     let limits = Limits { max_records: 5, trim_trigger_bytes: 100 };
-    let (record, any) = (Json::from("x"), |value: &Json| Some(value.clone()));
+    let (record, any) = ([Json::from("x")], |value: &Json| Some(value.clone()));
     fs::make_dirs(&dir.join("folder.jsonl")).unwrap();
     jsonl::append(&dir.join("folder.jsonl"), &record, limits);
     assert_eq!(jsonl::read(&dir.join("folder.jsonl"), 100, any), []);
@@ -658,6 +681,10 @@ fn session_files_have_the_same_names() {
     }
     for case in list(&golden, "paths") {
         let [id, root, want] = items(case) else { panic!("{case:?}") };
+        // The folder gets a drive there, and with it another hash.
+        if cfg!(windows) && root.as_str().is_some() {
+            continue;
+        }
         let path = seen_store_path(text(id), root.as_str());
         report.check(case, path, format!("{}/{}", env::temp_dir(), text(want)));
     }
@@ -706,6 +733,9 @@ fn session_files_have_the_same_content() {
 /// A graph can be a pipe in tests and odd setups; a check must not wait for a reader.
 #[test]
 fn looking_whether_a_pipe_is_writable_does_not_wait() {
+    if cfg!(windows) {
+        return;
+    }
     let dir = TempDir::new();
     let pipe = dir.join("pipe");
     assert!(Command::new("mkfifo").arg(&pipe).status().unwrap().success());

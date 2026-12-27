@@ -12,8 +12,8 @@ use oncebit::lessons::text::diff::{diff_terms, term_bag};
 use oncebit::lessons::text::patch::{PatchInfo, parse_patch, patch_from_tool_input};
 use oncebit::lessons::text::rule_line::{MAX_RECALL_PAYLOAD_CHARS, RECALL_BLOCK_CLOSE, RECALL_BLOCK_OPEN};
 use oncebit::lessons::text::rule_line::{cap_rule_payload, clamp_text, code_point_length, safe_rule_line};
-use oncebit::lessons::text::terms::{bm25, build_corpus, query_terms, tokenize};
-use oncebit::lessons::text::{error_class::error_class, failure::failure_text, rule_key::loose_rule_key};
+use oncebit::lessons::text::terms::{Corpus, bm25, query_terms, tokenize};
+use oncebit::lessons::text::{error_class::error_names, failure::failure_text, rule_key::loose_rule_key};
 use oncebit::lessons::types::Query;
 
 fn row(case: &Json) -> &[Json] {
@@ -44,6 +44,10 @@ fn limit(value: &Json, default: usize) -> usize {
 fn query(value: &Json) -> Query {
     let part = |key| field(value, key).map(str::to_string);
     Query { file: part("file"), command: part("command"), keyword: part("keyword") }
+}
+
+fn error_class(text: &str, from_command: bool) -> Option<String> {
+    error_names(text, from_command).map(|names| names.class)
 }
 
 #[test]
@@ -88,9 +92,11 @@ fn scores_and_logarithms_are_equal_to_the_last_digit() {
     let (golden, mut report) = (golden("text"), Report::default());
     for case in list(&golden, "scores") {
         let rules = row(case.get("rules").unwrap());
-        let corpus = build_corpus(&graph(rules));
+        let graph = graph(rules);
         for ask in list(case, "asks").iter().map(row) {
-            report.check((rules, ask), number::num(bm25(&texts(&ask[0]), text(&ask[1]), &corpus)).as_str(), text(&ask[2]));
+            let terms = texts(&ask[0]);
+            let corpus = Corpus::new(&graph, terms.clone());
+            report.check((rules, ask), number::num(bm25(&terms, text(&ask[1]), &corpus)).as_str(), text(&ask[2]));
         }
     }
     for case in list(&golden, "logs").iter().map(row) {

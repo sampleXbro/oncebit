@@ -1,9 +1,8 @@
 //! The texts of the two branches and their common ancestor, combined into one graph. The merge driver and
-//! `lessons resolve` share this, so both combine and explain the same way.
+//! `oncebit resolve` share this, so both combine and explain the same way.
 use super::graph::{merge_graphs, rename_id_collisions};
 use crate::js::{Json, number::num, parse_json_checked, text};
-use crate::lessons::graph::paths::LESSONS_GRAPH_PATH;
-use crate::lessons::graph::{CURRENT_GRAPH_VERSION, Graph, parse_graph, serialize_graph};
+use crate::lessons::graph::{CURRENT_GRAPH_VERSION, Graph, serialize_graph, take_graph};
 use crate::lessons::validate::validate_graph;
 use std::collections::HashSet;
 
@@ -58,7 +57,7 @@ pub fn parse_graph_text(source: &str) -> Result<(Graph, bool), Unreadable> {
             return Err(Unreadable { detail: format!("schema version {}", num(version)), newer_version: Some(version) });
         }
     }
-    let graph = parse_graph(&value).map_err(|issues| unreadable(issues.to_string()))?;
+    let graph = take_graph(value).map_err(|issues| unreadable(issues.to_string()))?;
     Ok((graph, lossy))
 }
 
@@ -109,26 +108,26 @@ pub fn misses_merge_result(union: &MergedSides, graph: &Graph) -> bool {
     serialize_graph(graph) == ours && serialize_graph(&union.merged) != ours
 }
 
-/// One sentence for the caller to print; `detail` is `MergedSides::base_unreadable`.
-pub fn describe_unreadable_base(detail: &str) -> String {
+/// One sentence for the caller to print; `graph` is the path of the file and `detail` is `MergedSides::base_unreadable`.
+pub fn describe_unreadable_base(graph: &str, detail: &str) -> String {
     format!(
-        "The common ancestor of {LESSONS_GRAPH_PATH} could not be read ({detail}), so it was treated as empty. Both branches \
+        "The common ancestor of {graph} could not be read ({detail}), so it was treated as empty. Both branches \
          were combined and no lesson was lost, but a trigger or topic that one branch deleted may be back. Check with \
-         `oncebit lessons validate`."
+         `oncebit validate`."
     )
 }
 
 /// One sentence with the file, the side and the reason.
-pub fn describe_unreadable_side(failure: &UnreadableSide) -> String {
+pub fn describe_unreadable_side(graph: &str, failure: &UnreadableSide) -> String {
     let branch = match failure.side {
         Side::Ours => "this branch",
         Side::Theirs => "the incoming branch",
     };
-    let place = format!("{LESSONS_GRAPH_PATH} on {branch}");
+    let place = format!("{graph} on {branch}");
     match failure.newer_version {
         Some(version) => format!(
             "{place} uses lessons schema version {}, newer than this oncebit supports ({CURRENT_GRAPH_VERSION}). Upgrade \
-             oncebit, then run `oncebit lessons resolve`.",
+             oncebit, then run `oncebit resolve`.",
             num(version)
         ),
         None => format!(

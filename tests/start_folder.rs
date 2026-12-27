@@ -1,4 +1,4 @@
-//! The folder a command starts in: one that is gone, and one with a backslash in its name.
+//! The folder a command starts in: one that is gone, and one with a backslash in its name. Windows allows neither.
 #![cfg(unix)]
 mod common;
 
@@ -25,15 +25,15 @@ fn texts(output: &Output) -> (i32, String, String) {
 fn a_folder_that_is_gone_is_a_failure_and_never_the_root_folder() {
     let dir = TempDir::new();
     let gone = "mkdir -p gone && cd gone && rmdir ../gone &&";
-    let add = ["lessons", "add", "Never saved.", "--topic", "t", "--new-topic", "--topic-summary", "T", "--trigger-kw", "x"];
-    for args in [&["lessons", "topics"][..], &["lessons", "hook"], &["lessons", "nope"], &["init", "--lessons"], &["mcp"], &add] {
+    let add = ["add", "Never saved.", "--topic", "t", "--topic-summary", "T", "--keyword", "x"];
+    for args in [&["topics"][..], &["hook"], &["stats"], &["init"], &["mcp"], &add] {
         assert_eq!(texts(&run(&dir.path(), gone, args)), (1, String::new(), format!("✗ {GONE}\n")), "{args:?}");
         let json = [args, &["--json"]].concat();
         let envelope = format!("{{\"success\":false,\"command\":\"{}\",\"error\":\"{GONE}\"}}\n", args[0]);
         assert_eq!(texts(&run(&dir.path(), gone, &json)), (1, envelope, String::new()), "{json:?}");
     }
-    let (code, help, _) = texts(&run(&dir.path(), gone, &["lessons", "topics", "--help"]));
-    assert!(code == 0 && help.starts_with("oncebit lessons topics"), "{help}");
+    let (code, help, _) = texts(&run(&dir.path(), gone, &["topics", "--help"]));
+    assert!(code == 0 && help.contains("Usage: oncebit topics"), "{help}");
     assert!(!Path::new("/.agentsmesh").exists());
 }
 
@@ -43,10 +43,10 @@ fn a_backslash_is_part_of_a_name() {
     dir.write(r"a\b/src/x\y.ts", "");
     dir.write(r"a\b/src/z.ts", "");
     let project = dir.join(r"a\b");
-    let add = ["lessons", "add", "Rule one.", "--topic", "t", "--new-topic", "--topic-summary", "T", "--trigger-file", "src/z.ts"];
+    let add = ["add", "Rule one.", "--topic", "t", "--topic-summary", "T", "--file", "src/z.ts"];
     let (code, out, err) = texts(&run(&project, "", &add));
     assert_eq!(code, 0, "{out}{err}");
-    assert!(Path::new(&project).join(".agentsmesh/lessons/lessons.json").is_file());
+    assert!(Path::new(&project).join(".oncebit/lessons.json").is_file());
     assert!(!Path::new(&dir.join("a")).exists());
-    assert_eq!(texts(&run(&project, "", &["lessons", "query", "--file", "src/z.ts"])).1, "Rule one.\n");
+    assert_eq!(texts(&run(&project, "", &["query", "--file", "src/z.ts"])).1, "Rule one.\n");
 }

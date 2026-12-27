@@ -88,8 +88,8 @@ pub fn assert_recallable(graph: &Graph, trigger_ids: &[String], dropped: &[Ineff
     let lines: Vec<String> = dropped.iter().chain(&dead).map(line).collect();
     Err(LessonsError::capture("UNRECALLABLE_LESSON", format!(
         "This capture would create a lesson with no effective trigger — every trigger is dead on the mandatory --file/--cmd \
-         recall path, so the lesson could never be recalled there:\n{}\nFix: add a precise --trigger-file <glob> (preferred) \
-         or a valid --trigger-cmd <regex>; for a keyword, drop the stopwords (e.g. \"state art\" not \"state of the art\").",
+         recall path, so the lesson could never be recalled there:\n{}\nFix: add a precise --file <glob> (preferred) \
+         or a valid --cmd <regex>; for a keyword, drop the stopwords (e.g. \"state art\" not \"state of the art\").",
         lines.join("\n")
     )))
 }

@@ -1,7 +1,7 @@
 //! Answers of the recall hook to lists of payloads, against AgentsMesh.
 mod common;
 
-use common::{Report, TempDir, golden, list, text};
+use common::{Report, TempDir, golden, list, steps_to_top, text};
 use oncebit::js::{Json, date, parse_json, to_json};
 use oncebit::lessons::hook::{HookResult, build_recall_hook_output, notices::is_older_version};
 use oncebit::sys::env::now_ms;
@@ -33,7 +33,7 @@ fn added_rows(dir: &TempDir, name: &str, before: &str) -> Vec<Json> {
         return Vec::new();
     }
     let known = before.lines().count();
-    let up = "../".repeat(dir.path().split('/').filter(|part| !part.is_empty()).count());
+    let up = steps_to_top(&dir.path());
     dir.read(&path).replace(&dir.path(), "{root}").replace(&format!("{up}etc/"), "{top}/etc/").lines().skip(known).map(without_time).collect()
 }
 
@@ -41,6 +41,13 @@ fn without_time(row: &str) -> Json {
     let Ok(Json::Obj(mut fields)) = parse_json(row) else { panic!("not a row: {row}") };
     fields.remove("ts");
     Json::Obj(fields)
+}
+
+/// An error keeps `…` for each word with a path. With a space in the temp folder one path has several of them.
+fn one_word_for_the_folder(rows: &str, root: &str) -> String {
+    let words: Vec<&str> = root.split(' ').collect();
+    let shown: Vec<&str> = words.iter().map(|word| if word.contains('/') { "…" } else { word }).collect();
+    rows.replace(&shown.join(" "), "…")
 }
 
 const LESSONS: &str = ".agentsmesh/lessons";
@@ -72,7 +79,8 @@ fn payloads_get_the_same_answers_and_leave_the_same_logs() {
         }
         for (key, name) in [("outcomes", "outcome-log.jsonl"), ("recalls", "recall-log.jsonl")] {
             let got = Json::Arr(added_rows(&dir, name, content(&format!("{LESSONS}/{name}"))));
-            report.check((key, to_json(run)), to_json(&got), to_json(run.get(key).unwrap()));
+            let shown = |rows: &Json| one_word_for_the_folder(&to_json(rows), &root);
+            report.check((key, to_json(run)), shown(&got), shown(run.get(key).unwrap()));
         }
     }
 }

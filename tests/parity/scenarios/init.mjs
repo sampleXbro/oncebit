@@ -1,28 +1,9 @@
-// Setting a project up: an empty folder, a Git repository, an existing project, sub-folders, second runs, flags.
+// Setting a project of AgentsMesh up: a new one, a Git repository, an existing project, sub-folders, second runs, flags.
 import { CONFIG, GRAPH, PROJECT, edit, git, graph, has, init, learn, lessons } from '../steps.mjs';
 
 const HOOKS = '.agentsmesh/hooks.yaml';
 const ROOT = '.agentsmesh/rules/_root.md';
 const SKILL = '.agentsmesh/skills/lessons/SKILL.md';
-
-const HOOK_LINE = /✓ {3}(?:Created .agentsmesh\/hooks.yaml and wired the lessons recall hook into it|Wired the lessons recall hook into .agentsmesh\/hooks.yaml) /;
-
-/**
- * Without agentsmesh.yaml the host creates a full project first, ours sets up lessons only (a decision). This view
- * keeps the lessons part: no lines about other files, one text for a new hooks.yaml, no last hint (the host has
- * none here), no team hint (the host has none without a package.json) and no hint that agentsmesh.yaml is missing.
- */
-const lessonsPart = (text, key) => {
-  if (text.startsWith('{')) {
-    const { success, command, data } = JSON.parse(text);
-    return JSON.stringify({ success, command, lessons: { ...data.lessons, recallHook: 0, recallHookTeamHint: 0 } }, null, 1);
-  }
-  if (key === 'stderr') return text.replace(/^.*(?:Lessons recall hooks call|No agentsmesh.yaml here,) .*\n/gm, '');
-  return text
-    .replace(/^[^]*?(?=✓ {3}Created)/, '')
-    .replace(HOOK_LINE, '✓   <new hooks.yaml> ')
-    .replace(/Run 'agentsmesh generate' to project .*\n$/, '');
-};
 
 /** The rule block, the ignore lines and the notes in hooks.yaml, which `ignoreFiles` or the comparison by meaning leave out. */
 const parts = (folder = '.') => ({
@@ -32,16 +13,16 @@ const parts = (folder = '.') => ({
 
 /** Wrong program names in the files a run wrote. The comparison cannot see them, it treats both names as equal. */
 const ownNames = {
-  sh: `case $($PROGRAM --version) in agentsmesh*) me=agentsmesh; other=oncebit;; *) me=oncebit; other=agentsmesh;; esac
-    grep -nE "$other (lessons|init)" ${ROOT} ${SKILL} | sed "s/$other/[&]/g"; grep -cE "$me lessons" ${ROOT} ${SKILL}`,
+  sh: `case $($PROGRAM --version) in agentsmesh*) me='agentsmesh lessons'; other=oncebit;; *) me=oncebit; other=agentsmesh;; esac
+    grep -nE "$other (lessons|init|query|add)" ${ROOT} ${SKILL} | sed "s/$other/[&]/g"; grep -cE "$me (query|add|resolve|deprecate|--help)" ${ROOT} ${SKILL}`,
   expect: has(`${ROOT}:2`, `${SKILL}:5`),
 };
 
 /** What Git knows about the merge driver, and whether it starts the program that set it. */
 const driver = {
   sh: `git config --local --get-regexp '^merge[.]'; git check-attr merge .agentsmesh/lessons/lessons.json
-    case $($PROGRAM --version) in agentsmesh*) me=agentsmesh;; *) me=oncebit;; esac; git config merge.agentsmesh-lessons.driver | sed "s/^$me lessons/own/"`,
-  expect: has('.driver oncebit lessons merge-driver %O %A %B', '.name oncebit lessons union', 'merge: agentsmesh-lessons', 'own merge-driver'),
+    case $($PROGRAM --version) in agentsmesh*) me='agentsmesh lessons';; *) me=oncebit;; esac; git config merge.agentsmesh-lessons.driver | sed "s/$me merge-driver/own merge-driver/; s/ %P//"`,
+  expect: has('.driver oncebit lessons merge-driver %O %A %B', '.name agentsmesh lessons union', 'merge: agentsmesh-lessons', 'own merge-driver'),
 };
 
 /** Managed parts as an older version left them. */
@@ -57,19 +38,17 @@ const commit = (message) => ({ sh: `git add -A && git commit -qm '${message}' &&
 
 export default [
   {
-    name: 'an empty folder, twice, and a sub-folder of it',
+    name: 'a new project, twice, and a project in a sub-folder',
     // The second run of the other program would add its own hook entry (a decision).
     turns: false,
-    // Files of the full project. `parts` checks what `init --lessons` puts into the last two.
-    ignoreFiles: ['agentsmesh.yaml', 'agentsmesh.local.yaml', '_example', 'mcp.json', 'permissions.yaml', '.agentsmesh/ignore', ROOT, '.gitignore'],
-    files: { 'packages/app/src/a.ts': '' },
+    files: { ...PROJECT, 'packages/app/agentsmesh.yaml': 'version: 1\n', 'packages/app/package.json': '{}', 'packages/app/src/a.ts': '' },
     steps: [
-      { ...init(), view: lessonsPart, expect: has('Created .agentsmesh/lessons/lessons.json', 'The graph starts empty', 'Lessons subsystem ready') },
+      { ...init(), expect: has('Created .agentsmesh/lessons/lessons.json', 'The graph starts empty', 'Lessons subsystem ready') },
       parts(), ownNames,
-      { ...init(), view: lessonsPart, expect: has('Kept .agentsmesh/lessons/lessons.json (already current)', 'Recall + capture loop:') },
-      { ...init('--json', { cwd: 'packages/app' }), view: lessonsPart, expect: has('project/packages/app/.agentsmesh/lessons/lessons.json') },
+      { ...init(), expect: has('Kept .agentsmesh/lessons/lessons.json (already current)', 'Recall + capture loop:') },
+      { ...init('--json', { cwd: 'packages/app' }), expect: has('project/packages/app/.agentsmesh/lessons/lessons.json') },
       parts('packages/app'),
-      learn('Format before you commit.', 'style', '--trigger-file', 'src/*.ts'),
+      learn('Format before you commit.', 'style', '--file', 'src/*.ts'),
       lessons('topics', { cwd: 'packages/app' }), { ...edit('{root}/src/x.ts'), expect: has('Format before you commit.') }, lessons('validate'),
     ],
   },
@@ -84,9 +63,9 @@ export default [
       driver, parts(), ownNames,
       { ...init(), expect: has('Lessons recall hook in .agentsmesh/hooks.yaml is already current') },
       { ...init('--json'), expect: has('"status":"unchanged"', '"recallHook":{"status":"current"}', '"lessonsOnly":true') },
-      learn('Base rule.', 'base', '--trigger-kw', 'base'), commit('base'),
-      git('switch', '-qc', 'one'), learn('Rule of branch one.', 'one', '--trigger-file', 'src/one.ts'), commit('one'),
-      git('switch', '-q', 'main'), learn('Rule of the main branch.', 'two', '--trigger-file', 'src/two.ts'), commit('two'),
+      learn('Base rule.', 'base', '--keyword', 'base'), commit('base'),
+      git('switch', '-qc', 'one'), learn('Rule of branch one.', 'one', '--file', 'src/one.ts'), commit('one'),
+      git('switch', '-q', 'main'), learn('Rule of the main branch.', 'two', '--file', 'src/two.ts'), commit('two'),
       { sh: 'git merge -q --no-edit one && git status --porcelain && echo clean', expect: has('clean') },
       { ...lessons('journal'), expect: has('Base rule.', 'Rule of branch one.', 'Rule of the main branch.') },
       git('clone', '-q', '.', '../clone'),
@@ -132,10 +111,9 @@ export default [
     },
     steps: [
       { ...init({ cwd: 'packages/app' }), expect: has('Created .agentsmesh/lessons/lessons.json') },
-      lessons('add', 'Rule of the app.', '--topic', 'app', '--new-topic', '--topic-summary', 'S.', '--trigger-file', 'src/a.ts', { cwd: 'packages/app/src' }),
+      lessons('add', 'Rule of the app.', '--topic', 'app', '--new-topic', '--topic-summary', 'S.', '--file', 'src/a.ts', { cwd: 'packages/app/src' }),
       { ...lessons('query', '--file', 'src/a.ts', { cwd: 'packages/app' }), expect: has('Rule of the app.') },
       { ...lessons('query', '--file', 'src/a.ts'), expect: has('Rule of the root.') },
-      { ...init({ env: { HOME: '{root}' } }), expect: has('Kept .agentsmesh/lessons/lessons.json') },
       lessons('query', '--file', 'src/a.ts', { env: { HOME: '{root}' } }),
     ],
   },
@@ -145,7 +123,7 @@ export default [
     ignoreFiles: ['.agentsmesh/.lock'],
     files: { ...PROJECT, 'agentsmesh.yaml': 'version: 1\ntargets: [claude-code, cursor]\nfeatures: [rules, skills, hooks]\n', 'src/a.ts': '' },
     steps: [
-      learn('Format before you commit.', 'style', '--trigger-file', 'src/*.ts'), init(),
+      learn('Format before you commit.', 'style', '--file', 'src/*.ts'), init(),
       byAgentsMesh('generate', '✓ created .claude/settings.json', '✓ created .cursor/skills/lessons/SKILL.md'),
       byAgentsMesh('check', 'Lock file is in sync'), byAgentsMesh('lint', 'All checks passed'), byAgentsMesh('generate', '(8 unchanged)'),
       // Start the hook as the tool would do it.
@@ -156,12 +134,12 @@ export default [
     name: 'flags, colours, the order of words',
     files: PROJECT,
     steps: [
-      init('--jsn'), init('--jsn', '--json'), init('--lessonss'), init('--nope=1'),
+      // The options of the two `init` commands differ, and so does the text about a wrong one.
+      ...[init('--jsn'), init('--jsn', '--json'), init('--lessonss'), init('--nope=1'), init('--target', 'cursor')].map((step) => ({ ...step, ignore: ['stdout', 'stderr'] })),
       { ...init({ env: { FORCE_COLOR: '1' } }), files: { [HOOKS]: 'PreToolUse: [' } },
-      order('init', '--lessons', '-x', 'more', 'words'), order('--json', 'init', '--lessons'),
-      order('init', '--lessons=true', '--json', 'false'), order('init', '--lessons', '--json=false'),
+      order('--json', 'init', '--lessons'),
+      order('init', '--lessons=true', '--json'), order('init', '--lessons', '--json=false'),
       order('init', '--lessons', '--yes', '--targets', 'cursor'), order('init', '--all-targets', '--lessons'),
-      init('--global'), init('--global', '--json'), init('--global', '--nope'), init('--target', 'cursor'),
     ],
   },
 ];

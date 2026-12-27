@@ -3,7 +3,7 @@ import { CONFIG, GRAPH, bash, edit, gives, git, graph, lacks, says, silent } fro
 
 const one = (id) => graph({ [id]: [`Rule of ${id}.`, 't', { files: ['**/*.ts'] }] });
 const commit = (message) => [git('add', '-A'), git('commit', '-qm', message)];
-const STOP = `oncebit lessons: do not stage or commit yet. git still has ${GRAPH} in a merge conflict`;
+const STOP = `oncebit: do not stage or commit yet. git still has ${GRAPH} in a merge conflict`;
 let calls = 0;
 /** A session of its own, so that nothing is held back. */
 const fresh = (more = {}) => ({ session_id: `u${(calls += 1)}`, ...more });

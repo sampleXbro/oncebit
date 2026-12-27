@@ -1,55 +1,13 @@
 //! The exact targets of a lessons graph: its literal paths and the reviewed links. The rules are
-//! those of projection.mjs. Globs, commands and keywords stay with `oncebit lessons`.
+//! those of projection.mjs. Globs, commands and keywords stay with `oncebit query`.
 use super::Result;
-use oncebit::js::{Json, parse_json, text::strip_bom};
+use oncebit::js::{parse_json, text::strip_bom};
 use oncebit::lessons::graph::{self, Graph, Trigger, TriggerKind};
-use oncebit::{Error, Index, Lesson, Query};
-
-pub(super) struct Link {
-    id: String,
-    file: Option<String>,
-    symbol: Option<String>,
-    check: Option<String>,
-}
+use oncebit::links::Link;
+use oncebit::{Index, Lesson, Query};
 
 pub(super) fn parse_graph(text: &str) -> Result<Graph> {
-    graph::parse_graph(&parse_json(strip_bom(text))?).map_err(|issues| issues.to_string().into())
-}
-
-pub(super) fn parse_links(text: &str) -> Result<Vec<Link>> {
-    let value = parse_json(strip_bom(text))?;
-    value.as_arr().ok_or("expected an array of links")?.iter().map(parse_link).collect()
-}
-
-fn parse_link(value: &Json) -> Result<Link> {
-    const INVALID: &str = "invalid link fields";
-    let fields = value.as_obj().ok_or(INVALID)?;
-    let known = |key: &str| ["id", "file", "symbol", "check"].contains(&key);
-    if !fields.iter().all(|(key, value)| known(key) && value.as_str().is_some()) {
-        return Err(INVALID.into());
-    }
-    let field = |key: &str| fields.get(key).and_then(Json::as_str).map(str::to_string);
-    let link = Link { id: field("id").ok_or(INVALID)?, file: field("file"), symbol: field("symbol"), check: field("check") };
-    if link.file.is_none() && (link.symbol.is_some() || link.check.is_none()) {
-        return Err("a link needs a file or check, and a symbol needs a file".into());
-    }
-    // Its lesson may be gone, so `project` would not see a wrong path.
-    link.attach(Lesson::new("probe", "probe")?)?;
-    Ok(link)
-}
-
-impl Link {
-    fn attach(&self, lesson: Lesson) -> std::result::Result<Lesson, Error> {
-        let lesson = match (&self.file, &self.symbol) {
-            (Some(file), Some(symbol)) => lesson.symbol(file, symbol)?,
-            (Some(file), None) => lesson.linked_file(file)?,
-            _ => lesson,
-        };
-        match &self.check {
-            Some(check) => lesson.check(check),
-            None => Ok(lesson),
-        }
-    }
+    graph::take_graph(parse_json(strip_bom(text))?).map_err(|issues| issues.to_string().into())
 }
 
 /// A link to a lesson that is gone or retired, and a lesson the index cannot hold, are left out.

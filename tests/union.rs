@@ -8,6 +8,8 @@ use oncebit::lessons::union::sides::{
     MergedSides, Side, describe_unreadable_base, describe_unreadable_side, misses_merge_result, parse_graph_text, union_graph_texts,
 };
 
+const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
+
 fn answer(union: &MergedSides) -> Vec<(&'static str, Option<Json>)> {
     let merged = &union.merged;
     let keys = [merged.lessons.keys().collect::<Vec<_>>(), merged.topics.keys().collect(), merged.triggers.keys().collect()];
@@ -18,7 +20,7 @@ fn answer(union: &MergedSides) -> Vec<(&'static str, Option<Json>)> {
         ("lessonIds", Some(Json::object(ids))),
         ("introduced", Some(Json::strings(&union.introduced))),
         ("baseUnreadable", union.base_unreadable.as_deref().map(Json::from)),
-        ("baseText", union.base_unreadable.as_deref().map(|detail| Json::from(describe_unreadable_base(detail).as_str()))),
+        ("baseText", union.base_unreadable.as_deref().map(|detail| Json::from(describe_unreadable_base(GRAPH, detail).as_str()))),
     ]
 }
 
@@ -41,7 +43,7 @@ fn two_branches_become_one_graph_as_in_the_host() {
                 ("side", Some(Json::from(if side.side == Side::Ours { "ours" } else { "theirs" }))),
                 ("detail", Some(Json::from(side.detail.as_str()))),
                 ("newer", side.newer_version.map(Json::Num)),
-                ("text", Some(Json::from(describe_unreadable_side(&side).as_str()))),
+                ("text", Some(Json::from(describe_unreadable_side(GRAPH, &side).as_str()))),
             ],
         };
         for (name, got) in got {
@@ -61,7 +63,7 @@ fn half_a_unicode_pair_is_not_combined() {
     let failure = union_graph_texts(None, Some(&good), Some(&half)).unwrap_err();
     assert_eq!((failure.side, failure.newer_version), (Side::Theirs, None));
     assert_eq!(
-        describe_unreadable_side(&failure),
+        describe_unreadable_side(GRAPH, &failure),
         ".agentsmesh/lessons/lessons.json on the incoming branch is not a valid lessons graph (half of a Unicode pair, such as \
          \\ud83d, which oncebit cannot keep), so the two sides cannot be combined automatically."
     );

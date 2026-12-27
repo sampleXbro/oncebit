@@ -126,6 +126,7 @@ mod recalled {
     use oncebit::lessons::matching::action::{ActionMatcher, query_from_context_key};
     use oncebit::lessons::matching::{collect_always_lessons, command_could_match, matched_triggers};
     use oncebit::lessons::ranking::{RankOptions, lexical::match_lessons, rank_lessons, signals::build_fanout};
+    use oncebit::lessons::text::terms::{Corpus, query_terms};
     use oncebit::lessons::types::{Matched, Query, RankReason, Ranked};
     use std::collections::HashMap;
 
@@ -187,7 +188,7 @@ mod recalled {
                     report.check(("command", ask), command_could_match(&commands, &keywords, command), want("could").as_bool().unwrap());
                 }
 
-                let found = match_lessons(&graph, &query);
+                let found = match_lessons(&graph, &query, &Corpus::new(&graph, query_terms(&query)));
                 let (ids, lexical) = (texts(want("found")), num(want("lexical")) as usize);
                 let by_wording = |at: usize| at >= ids.len() - lexical;
                 let expected: Vec<(&str, bool)> = ids.iter().enumerate().map(|(at, id)| (*id, by_wording(at))).collect();
@@ -274,7 +275,8 @@ mod recalled {
                 always: false,
             };
             let graph = Graph { lessons: [("l", lesson)].into_iter().collect(), ..Graph::default() };
-            let found = match_lessons(&graph, &Query { keyword: Some(rule), ..Query::default() });
+            let query = Query { keyword: Some(rule), ..Query::default() };
+            let found = match_lessons(&graph, &query, &Corpus::new(&graph, query_terms(&query)));
             report.check(&case[0], found.lexical_count == 1, case[1].as_bool().unwrap());
         }
     }

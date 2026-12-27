@@ -1,12 +1,13 @@
 // Optional test against the host library and a real graph, such as the pinned one of
 // VALIDATION.md. Never load code from the graph directory. Use an explicit trusted
 // AgentsMesh entry point.
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { augment, recall, sync } from '../adapters/agentsmesh/index.mjs';
 import { validateGraph } from '../adapters/agentsmesh/graph.mjs';
 
@@ -57,6 +58,13 @@ test('offline schema agrees with AgentsMesh 0.44 parseGraph on v2 fixtures', () 
     Object.assign(g.lessons.a, fields);
     compare(g, JSON.stringify(fields));
   }
+});
+
+const compiler = resolve(entry, '../../node_modules/typescript/bin/tsc');
+test('the declared types fit the functions', { skip: !existsSync(compiler) && 'no TypeScript in the AgentsMesh checkout' }, () => {
+  const flags = ['--noEmit', '--strict', '--exactOptionalPropertyTypes', '--target', 'es2022', '--module', 'nodenext'];
+  const { status, stdout } = spawnSync(process.execPath, [compiler, ...flags, fileURLToPath(new URL('./types.mts', import.meta.url))], { encoding: 'utf8' });
+  assert.equal(status, 0, stdout);
 });
 
 test('both sync paths preserve the snapshot on rejection and rank the real example links', async t => {
@@ -122,4 +130,28 @@ test('both sync paths preserve the snapshot on rejection and rank the real examp
   assert.throws(() => sync(root, parseGraph));
   assert.throws(() => sync(root));
   assert.deepEqual(readFileSync(cache), snapshot);
+});
+
+test('in the module with the most rules a link brings the last of them to its function', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'oncebit-crowded-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, '.agentsmesh/lessons'), { recursive: true });
+  mkdirSync(join(root, '.oncebit'));
+  writeFileSync(join(root, '.agentsmesh/lessons/lessons.json'), readFileSync(source));
+  const graph = parseGraph(JSON.parse(readFileSync(source)));
+  const count = new Map();
+  for (const { status, triggers } of Object.values(graph.lessons)) {
+    for (const id of status === 'active' ? new Set(triggers) : []) count.set(id, (count.get(id) ?? 0) + 1);
+  }
+  const files = [...count].filter(([id]) => /^src\/[\w./-]+\.ts$/.test(graph.triggers[id].pattern));
+  const [trigger, rules] = files.sort((a, b) => b[1] - a[1])[0];
+  assert.ok(rules >= 10, `the module has only ${rules} rules`);
+  const file = graph.triggers[trigger].pattern;
+  const ranked = rankLessons(graph, { file }, queryLessons(graph, { file }), { limit: 1000 }).map(({ id, lesson }) => ({ id, rule: lesson.rule }));
+  const base = ranked.slice(0, 5);
+  const last = ranked.at(-1).id;
+  writeFileSync(join(root, '.oncebit/links.json'), JSON.stringify([{ id: last, file, symbol: 'target' }]));
+  const get = async symbol => (await augment(base, graph, { root, binary, files: [{ file, symbol }], limit: 5 })).lessons.map(row => row.id);
+  assert.deepEqual(await get('target'), [last, ...base.slice(0, 4).map(row => row.id)]);
+  assert.deepEqual(await get('other'), base.map(row => row.id));
 });

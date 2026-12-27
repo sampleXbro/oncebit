@@ -7,7 +7,11 @@ use crate::lessons::glob::get_glob_matcher;
 use crate::lessons::glob::liveness::{MissingGlobState, missing_glob_state};
 use crate::lessons::graph::{Graph, TriggerKind};
 use crate::lessons::matching::command_breadth::is_broad_command_pattern;
+use crate::lessons::text::rule_line::safe_rule_line;
 use std::collections::HashSet;
+
+/// A name from Git can hold line breaks and codes for the terminal.
+const MAX_NAME: usize = 300;
 
 /// File globs that match no file on disk.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -66,12 +70,19 @@ pub fn dead_globs(graph: &Graph, files: &ProjectFiles, findings: &mut Vec<Findin
     for (id, trigger) in graph.triggers.iter().filter(|(id, _)| dead.contains(id)) {
         let message = format!(
             "file_glob trigger \"{id}\" ({}) matches no file, and git history shows its path was renamed or deleted — the \
-             lesson is unreachable via this trigger. Re-point it at the current path, or detach it with `lessons untrigger`, or \
-             run `lessons prune --apply`.",
-            trigger.pattern
+             lesson is unreachable via this trigger. Re-point it at the current path, or detach it with `oncebit untrigger`, or \
+             run `oncebit prune --apply`.{}",
+            trigger.pattern,
+            new_name(&trigger.pattern, files)
         );
         findings.push(Finding::warning("DEAD_FILE_GLOB", message).trigger(id));
     }
+}
+
+/// Says where the file is now, so nobody has to search for it. A glob is no path of the history.
+pub(super) fn new_name(pattern: &str, files: &ProjectFiles) -> String {
+    let now = files.history().and_then(|history| history.successor(pattern));
+    now.map_or_else(String::new, |now| format!(" Git shows that the file is now \"{}\".", safe_rule_line(now, MAX_NAME)))
 }
 
 /// `^pnpm test` misses the same task when an agent types `npx vitest`.
@@ -95,7 +106,7 @@ pub fn broad_commands(graph: &Graph, findings: &mut Vec<Finding>) {
     for (id, pattern) in active_triggers(graph, TriggerKind::CommandPattern).filter(|(_, pattern)| is_broad_command_pattern(pattern)) {
         let message = format!(
             "command_pattern trigger \"{id}\" ({pattern}) matches nearly every command, so the lesson fires on every recall. \
-             Key it on the action (e.g. `\\bgit commit\\b`), or detach it with `lessons untrigger`."
+             Key it on the action (e.g. `\\bgit commit\\b`), or detach it with `oncebit untrigger`."
         );
         findings.push(Finding::warning("BROAD_COMMAND_PATTERN", message).trigger(id));
     }
@@ -106,7 +117,7 @@ pub fn broad_globs(graph: &Graph, findings: &mut Vec<Finding>) {
     for (id, pattern) in active_triggers(graph, TriggerKind::FileGlob).filter(|(_, pattern)| is_broad_file_glob(pattern)) {
         let message = format!(
             "file_glob trigger \"{id}\" ({pattern}) matches most of the repository, so it outranks nothing and crowds the \
-             recall budget. Narrow it to the directory or file class the rule is really about, or detach it with `lessons \
+             recall budget. Narrow it to the directory or file class the rule is really about, or detach it with `oncebit \
              untrigger`."
         );
         findings.push(Finding::warning("BROAD_FILE_GLOB", message).trigger(id));

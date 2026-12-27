@@ -37,7 +37,7 @@ pub fn stats_advice(records: &[RecallRecord], graph: &Graph, stats: &RecallStats
         let count = reachable_triggers(graph, TriggerKind::CommandPattern).count();
         advice.push(format!(
             "advice: {} of no-match recalls are command-only against {count} command_pattern trigger{} — command-shaped \
-             lessons are starving. Author --trigger-cmd on lessons about commands (the capture nudge pre-fills one from the failed command).",
+             lessons are starving. Author --cmd on lessons about commands (the capture nudge pre-fills one from the failed command).",
             percent(share),
             if count == 1 { "" } else { "s" }
         ));

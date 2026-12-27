@@ -1,5 +1,5 @@
 //! Whether a path given to `git add` can reach the graph file.
-use crate::lessons::graph::paths::LESSONS_GRAPH_PATH;
+use crate::lessons::graph::place::Place;
 use crate::sys::path::{is_inside, normalize, relative, resolve, to_slash};
 
 /// Errs towards yes: a wrong yes costs one call of git, a wrong no loses a warning.
@@ -12,16 +12,18 @@ pub(super) fn may_reach_graph(pathspec: &str, start: &str, graph_file: &str) -> 
         return true;
     }
     // The command may have changed folder first, so a part of the path below the project counts too.
+    let place = if to_slash(graph_file).ends_with(Place::AgentsMesh.graph()) { Place::AgentsMesh } else { Place::Own };
+    let graph = place.graph();
     let path = normalize(&word);
     let path = path.trim_end_matches('/');
-    if is_inside(LESSONS_GRAPH_PATH, path) || is_tail(LESSONS_GRAPH_PATH, path) || is_tail(path, LESSONS_GRAPH_PATH) {
+    if is_inside(graph, path) || is_tail(graph, path) || is_tail(path, graph) {
         return true;
     }
     if !path.contains(['*', '?', '[']) {
         return false;
     }
     let from_start = to_slash(&relative(start, graph_file));
-    parse_wildcard(path).is_none_or(|steps| fits(&steps, &from_start) || fits(&steps, LESSONS_GRAPH_PATH))
+    parse_wildcard(path).is_none_or(|steps| fits(&steps, &from_start) || fits(&steps, graph))
 }
 
 /// `:!x`, `:^x` and `:(exclude)x` add nothing.

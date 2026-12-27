@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { move } from '../adapters/agentsmesh/cache.mjs';
 import { augment, lessons, project, recall, sync } from '../adapters/agentsmesh/index.mjs';
+import { onPath } from '../adapters/agentsmesh/program.mjs';
 
 const binary = resolve(process.env.ONCEBIT_BIN ?? 'target/release/oncebit');
 const files = [{ file: 'src/token.ts', symbol: 'classify' }];
@@ -40,13 +42,13 @@ function fixture(t) {
   return { root, graph, source, links };
 }
 
-const validate = root => spawnSync(binary, ['validate', '--agentsmesh'], { cwd: root, encoding: 'utf8' });
+const validate = root => spawnSync(binary, ['index', 'validate', '--project'], { cwd: root, encoding: 'utf8' });
 
 test('sync keeps canonical data intact, native symbol and check beats file', async t => {
   const { root, source, graph } = fixture(t);
   const bytes = readFileSync(source);
   const stats = sync(root);
-  assert.deepEqual(stats, { active: 1, indexed: 1, linked: 1, deferred: 0 });
+  assert.deepEqual(stats, { active: 1, indexed: 1, partial: 0, linked: 1, deferred: 0 });
   const symbol = await recall({ binary, root, files });
   assert.equal(symbol[0].reason, 'symbol');
   assert.equal(symbol[0].rule, graph.lessons.quotes.rule);
@@ -89,16 +91,50 @@ test('sources that cannot be read leave ordinary recall and say why', async t =>
     assert.deepEqual(out.lessons, base);
     assert.match(out.warning, reason);
   };
-  writeFileSync(links, '[{"id":"quotes","file":"../wrong.ts"}]');
-  await failed(/links\.json.*relative/);
   writeFileSync(links, '{');
   await failed(/links\.json/);
-  rmSync(links);
+  writeFileSync(links, '{ "version": 2, "links": [] }');
+  await failed(/links\.json has version 2, newer than this oncebit can read/);
+  writeFileSync(links, JSON.stringify([link]));
   writeFileSync(source, '{');
   await failed(/lessons\.json/);
   const absent = join(root, 'absent');
   const out = await augment(base, graph, { ...opts, binary: absent });
   assert.deepEqual(out, { lessons: base, warning: `Oncebit lookup failed: cannot start ${absent}` });
+});
+
+test('a broken link costs one link in a lookup, and sync names it', async t => {
+  const { root, links, graph } = fixture(t);
+  writeFileSync(links, JSON.stringify([{ id: 'quotes', file: '../wrong.ts' }, link]));
+  assert.throws(() => sync(root), /^Error: Link 1: Expected a repository-relative path$/);
+  const { lessons, warning } = await augment(base, graph, { binary, root, files });
+  assert.deepEqual(idsOf(lessons), ['quotes', 'other']);
+  assert.match(warning, /^Oncebit: \.oncebit\/links\.json: link 1 is left out: .*relative/);
+});
+
+test('without links there is nothing to promote, so no program starts', async t => {
+  const { root, links, graph } = fixture(t);
+  rmSync(links);
+  const opts = { binary: join(root, 'absent'), root, files, failedChecks: ['paths.quoted'] };
+  assert.deepEqual(await augment(base, graph, opts), { lessons: base });
+  await assert.rejects(recall(opts), /ENOENT/);
+});
+
+test('a damaged snapshot is reported, an old or missing one is not', t => {
+  const { root, graph, source, cache } = crowded(t);
+  const recalled = () => spawnSync(binary, ['index', 'query', '--project', '--file', files[0].file, '--symbol', files[0].symbol], { cwd: root, encoding: 'utf8' });
+  const good = readFileSync(cache, 'utf8');
+  assert.equal(recalled().stderr, '');
+  writeFileSync(cache, good.replace('Rule a', 'Rule x'));
+  const { stdout, stderr } = recalled();
+  assert.equal(stderr, 'oncebit: damaged AgentsMesh index, rerun the sync adapter. The graph and the links are read instead.\n');
+  assert.deepEqual(JSON.parse(stdout).map(row => row.rule), ['Rule a', 'Rule b', 'Rule c']);
+  writeFileSync(cache, good);
+  graph.lessons.a.rule = 'New';
+  writeFileSync(source, JSON.stringify(graph));
+  assert.equal(recalled().stderr, '');
+  rmSync(cache);
+  assert.equal(recalled().stderr, '');
 });
 
 test('a link to a retired, missing or always-on lesson is reported and does not stop the others', async t => {
@@ -120,7 +156,7 @@ test('a link to a retired, missing or always-on lesson is reported and does not 
     'Ignored a link: there is no lesson "gone".',
     'Check a link of lesson "quotes": src/moved.ts does not exist.',
   ];
-  assert.deepEqual(sync(root), { active: 2, indexed: 1, linked: 1, deferred: 1, warnings });
+  assert.deepEqual(sync(root), { active: 2, indexed: 1, partial: 0, linked: 1, deferred: 1, warnings });
   const run = spawnSync(process.execPath, [resolve('adapters/agentsmesh/sync.mjs'), root], { encoding: 'utf8' });
   assert.equal(run.status, 0);
   assert.equal(run.stderr, warnings.map(text => `oncebit: ${text}\n`).join(''));
@@ -140,15 +176,25 @@ test('one lesson the index cannot hold does not stop the others', async t => {
   add('absolute', '/src/path.ts');
   add('long', 'src/path.ts', { rule: 'x'.repeat(8193) });
   add('blank', 'src/path.ts', { rule: '\n\t ' });
+  const longId = 'l'.repeat(257);
+  add(longId, 'src/path.ts');
+  add('mixed', 'src/path.ts');
+  graph.lessons.mixed.triggers.push('gone');
+  graph.lessons.quotes.triggers.push('wildcard');
   writeFileSync(source, JSON.stringify(graph));
   assert.deepEqual(sync(root), {
-    active: 5, indexed: 1, linked: 0, deferred: 4,
-    warnings: ['blank', 'long'].map(id => `Left out lesson "${id}": its rule is blank or longer than 8192 bytes.`),
+    active: 7, indexed: 2, partial: 2, linked: 0, deferred: 5,
+    warnings: [
+      'Left out lesson "blank": its rule is blank or longer than 8192 bytes.',
+      `Left out lesson "${longId}": its ID is longer than 256 bytes.`,
+      'Left out lesson "long": its rule is blank or longer than 8192 bytes.',
+      'Lesson "mixed" names a trigger that does not exist: gone.',
+    ],
   });
   const opts = { binary, root, files: [{ file: 'src/path.ts' }] };
-  assert.deepEqual(idsOf(await recall(opts)), ['quotes']);
+  assert.deepEqual(idsOf(await recall(opts)), ['mixed', 'quotes']);
   rmSync(join(root, '.oncebit/cache'), { recursive: true });
-  assert.deepEqual(idsOf(await recall(opts)), ['quotes']);
+  assert.deepEqual(idsOf(await recall(opts)), ['mixed', 'quotes']);
 });
 
 test('files outside the project cost nothing, absolute paths inside it match', async t => {
@@ -195,6 +241,46 @@ test('a relative program path never starts a file of the target project', { skip
   assert.equal((await recall({ binary: ours.includes('/') ? ours : './' + ours, root, files }))[0].id, 'quotes');
 });
 
+test('Windows does not start a program of the target project either', { skip: process.platform !== 'win32' }, async t => {
+  const { root, graph } = fixture(t);
+  sync(root);
+  copyFileSync(binary.endsWith('.exe') ? binary : binary + '.exe', join(root, 'planted.exe'));
+  for (const name of ['planted', 'planted.exe']) {
+    await assert.rejects(recall({ binary: name, root, files }), { code: 'ENOENT' });
+    assert.match((await augment(base, graph, { binary: name, root, files })).warning, new RegExp('cannot start ' + name));
+  }
+});
+
+test('a bare program name is looked up in the full folders of PATH alone', () => {
+  const there = files => file => files.includes(file);
+  const find = (name, path, ...files) => onPath(name, path, there(files));
+  assert.equal(find('oncebit', 'C:\\a;"D:\\b c"', 'D:\\b c\\oncebit.exe'), 'D:\\b c\\oncebit.exe');
+  assert.equal(find('oncebit.exe', 'C:\\a', 'C:\\a\\oncebit.exe'), 'C:\\a\\oncebit.exe');
+  assert.equal(find('tool.v2', 'C:\\a', 'C:\\a\\tool.v2.exe'), 'C:\\a\\tool.v2.exe');
+  // The first folder counts, and a script needs a shell.
+  assert.equal(find('oncebit', 'C:\\a;C:\\b', 'C:\\b\\oncebit.com', 'C:\\a\\oncebit.exe'), 'C:\\a\\oncebit.exe');
+  for (const [path, file] of [
+    ['', 'oncebit.exe'], ['.;;bin', 'oncebit.exe'], ['bin', 'bin\\oncebit.exe'], ['C:\\a', 'C:\\a\\oncebit.cmd'], [undefined, 'oncebit.exe'],
+  ]) assert.throws(() => find('oncebit', path, file), { code: 'ENOENT' });
+});
+
+test('a snapshot that another program holds open for a moment is still replaced', () => {
+  const busy = (times, code) => {
+    let calls = 0;
+    const rename = () => { if (calls++ < times) throw Object.assign(new Error(code), { code }); };
+    return { rename, calls: () => calls };
+  };
+  for (const [times, code, windows, calls, fails] of [
+    [0, '', true, 1, false], [2, 'EPERM', true, 3, false], [9, 'EBUSY', true, 5, true],
+    [1, 'ENOENT', true, 1, true], [1, 'EPERM', false, 1, true],
+  ]) {
+    const fake = busy(times, code);
+    const run = () => move('a', 'b', { rename: fake.rename, windows });
+    if (fails) assert.throws(run, { code }); else run();
+    assert.equal(fake.calls(), calls, `${times} ${code} ${windows}`);
+  }
+});
+
 test('augment honors host dedup, suppresses repeats and ignores file-only reranking', async t => {
   const { root, graph } = fixture(t);
   sync(root);
@@ -221,7 +307,7 @@ test('strict import subset and validation errors', t => {
   assert.equal(project(graph).stats.indexed, 0);
   delete graph.lessons.quotes.scope;
   graph.lessons.quotes.triggers = ['dangling'];
-  assert.throws(() => project(graph), /Dangling/);
+  assert.deepEqual(project(graph).stats.warnings, ['Lesson "quotes" names a trigger that does not exist: dangling.']);
 });
 
 test('missing optional links work and a later addition counts at once', async t => {
@@ -374,12 +460,12 @@ test('all sync paths reject invalid graphs before publishing and preserve the la
 test('lessons commands answer Node.js callers with data, and refusals keep code and data', async t => {
   const { root, graph } = fixture(t);
   const run = (...args) => lessons(args, { binary, root });
-  assert.deepEqual(await run('topics'), JSON.parse(spawnSync(binary, ['lessons', 'topics', '--json'], { cwd: root }).stdout).data);
+  assert.deepEqual(await run('topics'), JSON.parse(spawnSync(binary, ['topics', '--json'], { cwd: root }).stdout).data);
   const shown = await run('show', 'paths');
   assert.equal(shown.subject, 'paths');
   assert.ok(shown.markdown.includes(graph.lessons.quotes.rule));
   const refused = await run('show', 'nope').catch(error => error);
-  const raw = JSON.parse(spawnSync(binary, ['lessons', 'show', 'nope', '--json'], { cwd: root }).stdout);
+  const raw = JSON.parse(spawnSync(binary, ['show', 'nope', '--json'], { cwd: root }).stdout);
   assert.equal(raw.success, false);
   assert.deepEqual([refused.message, refused.code, refused.data], [raw.error, raw.code, raw.data]);
   await assert.rejects(lessons(['topics'], { binary: join(root, 'absent'), root }), /cannot start .*absent/);

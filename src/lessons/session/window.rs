@@ -1,7 +1,7 @@
 //! When a session without a signal from its host begins and ends. Showing a rule again costs a
 //! few hundred tokens; hiding one from a new chat loses the point of recall.
 use crate::js::{number::base36, text::trim};
-use crate::lessons::logs::recall_log::session_id;
+use crate::lessons::logs::recall_log::{first_set, session_id};
 use crate::sys::{env::{now_ms, today_iso, var}, fs};
 
 /// A rule counts as seen for at most this long when nobody reports a context reset.
@@ -13,15 +13,19 @@ pub const AUTO_SESSION_IDLE_MS: i64 = 30 * 60 * 1000;
 const FUTURE_TOLERANCE_MS: i64 = 60_000;
 
 /// Our hook sets it for the shell: a new value for each new context, see `mark_shell_context`.
-const SHELL_CONTEXT_ENV: &str = "AGENTSMESH_LESSONS_CONTEXT";
+const SHELL_CONTEXT_ENV: &str = "ONCEBIT_CONTEXT";
+/// The one that the hook of AgentsMesh sets.
+const OLD_CONTEXT_ENV: &str = "AGENTSMESH_LESSONS_CONTEXT";
 
 /// What tells the shell commands of two contexts apart: the session ids that Claude Code and Codex export to them, and
 /// our own mark.
-const HOST_SESSION_ENVS: [&str; 3] = ["CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", SHELL_CONTEXT_ENV];
+fn host_session_ids() -> [Option<String>; 3] {
+    [var("CLAUDE_CODE_SESSION_ID"), var("CODEX_THREAD_ID"), first_set([SHELL_CONTEXT_ENV, OLD_CONTEXT_ENV])]
+}
 
 /// The session of `--session auto`: the exported id, else the one of the agent that runs us, else one per day.
 pub fn auto_session_id() -> String {
-    session_id().or_else(|| host_session_key(HOST_SESSION_ENVS.map(var))).unwrap_or_else(day_bucket_id)
+    session_id().or_else(|| host_session_key(host_session_ids())).unwrap_or_else(day_bucket_id)
 }
 
 /// All parts count: an agent that was started inside another one also has the outer id, and a new context of one
@@ -47,12 +51,13 @@ pub fn mark_shell_context(source: Option<&str>, session: Option<&str>) {
     if session.is_none() || var("CLAUDE_CODE_SESSION_ID").as_deref() != session {
         return;
     }
-    let mark = format!("export {SHELL_CONTEXT_ENV}=");
+    let mark = |name: &str| format!("export {name}=");
     // A resumed context keeps its mark. If it is gone, an older list would come back.
-    if source == Some("resume") && fs::read_text(&file).is_ok_and(|text| text.contains(&mark)) {
+    let is_marked = |text: String| [SHELL_CONTEXT_ENV, OLD_CONTEXT_ENV].iter().any(|name| text.contains(&mark(name)));
+    if source == Some("resume") && fs::read_text(&file).is_ok_and(is_marked) {
         return;
     }
-    let _ = fs::append_text(&file, &format!("\n{mark}{}\n", base36(now_ms() as u64)));
+    let _ = fs::append_text(&file, &format!("\n{}{}\n", mark(SHELL_CONTEXT_ENV), base36(now_ms() as u64)));
 }
 
 pub fn day_bucket_id() -> String {

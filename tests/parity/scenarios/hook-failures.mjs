@@ -7,7 +7,7 @@ const seed = {
 const LOG = { sh: 'cat .agentsmesh/lessons/outcome-log.jsonl' };
 const NOTE =
   'A tool call just failed. If this surfaced a reusable rule (a wrong assumption, a non-obvious fix, a regression, or repeated friction), ' +
-  'capture it now — otherwise continue:\\n  oncebit lessons add';
+  'capture it now — otherwise continue:\\n  oncebit add';
 const SURFACE =
   "Trigger where it will RECUR: for general/library behavior use the file-CLASS (a '**/.../*Name*.ts'-style glob), not just this one file";
 const file = { file_path: 'src/a.ts' };
@@ -25,19 +25,19 @@ export default [
     name: 'one note per session with a ready trigger',
     files: seed,
     steps: [
-      says(failed(file, 'Boom'), '"hookEventName":"PostToolUseFailure"', NOTE, `"<imperative rule>\\" --topic <id> --trigger-file 'src/a.ts'\\n  New topic: --topic <new-id> --new-topic --topic-summary \\"<text>\\"\\n`,
+      says(failed(file, 'Boom'), '"hookEventName":"PostToolUseFailure"', NOTE, `"<imperative rule>\\" --topic <id> --file 'src/a.ts'\\n  New topic: --topic <new-id> --topic-summary \\"<text>\\"\\n`,
         SURFACE, 'Rule shape: cite the symptom, and say why the obvious fix is wrong.'),
       silent(failed({ file_path: 'src/b.ts' }, 'Boom')), silent(start('compact')),
-      says(failed({ file_path: '{root}/src/b.ts' }, 'Boom'), "--trigger-file 'src/b.ts'"), says(failed(file, 'Boom', { agent_id: 'a1' }), NOTE),
+      says(failed({ file_path: '{root}/src/b.ts' }, 'Boom'), "--file 'src/b.ts'"), says(failed(file, 'Boom', { agent_id: 'a1' }), NOTE),
       ...[
         ['npm test -- x', '\\\\bnpm test\\\\b'], ['git -C app commit -m x', '\\\\bgit\\\\b.*\\\\bcommit\\\\b'],
         ['cd app && A=1 sudo -u me ./run.sh', '\\\\brun\\\\.sh\\\\b'], ['cd app', '<regex matching the command>'], ["it's", '<regex matching the command>'],
-      ].map(([command, pattern]) => lacks(says(ran(command), NOTE, `--trigger-cmd '${pattern}'`), SURFACE, '--trigger-file')),
+      ].map(([command, pattern]) => lacks(says(ran(command), NOTE, `--cmd '${pattern}'`), SURFACE, '--file')),
       // No ready trigger for a file outside the project or a name the shell or the terminal could read in another way.
       ...['/etc/hosts', "src/it's.ts", 'src/x\n$(touch y).ts', 'src/a\u200Bb.ts'].map((file_path) =>
-        says(broke('Edit', { file_path }), "--trigger-file '<glob>'")),
-      says(broke('Task', { description: 'x' }), "--trigger-file '<glob>'"), says(broke(undefined, undefined), NOTE),
-      says(broke('apply_patch', { patch: '*** Update File: src/p.ts\n*** Update File: src/q.ts' }), "--trigger-file 'src/p.ts'"),
+        says(broke('Edit', { file_path }), "--file '<glob>'")),
+      says(broke('Task', { description: 'x' }), "--file '<glob>'"), says(broke(undefined, undefined), NOTE),
+      says(broke('apply_patch', { patch: '*** Update File: src/p.ts\n*** Update File: src/q.ts' }), "--file 'src/p.ts'"),
       lacks(says(LOG, '"contextKey":"file:src/p.ts","errorClass":"boom"', '"contextKey":"cmd:"', '"contextKey":"cmd:git commit"', '"cmd:it\'s"', '/etc/hosts"'),
         'src/q.ts', '"none"'),
     ],
@@ -47,11 +47,11 @@ export default [
     files: seed,
     steps: [
       says(failed(file, 'Boom', { session_id: undefined }), NOTE), says(failed(file, 'Boom', { session_id: undefined }), NOTE),
-      says(failed({ file_path: 'src/stop.ts' }, 'Stopped', { is_interrupt: true, ...fresh() }), "--trigger-file 'src/stop.ts'"),
+      says(failed({ file_path: 'src/stop.ts' }, 'Stopped', { is_interrupt: true, ...fresh() }), "--file 'src/stop.ts'"),
       says(failed({ file_path: 'src/go.ts' }, 'Stopped', { is_interrupt: 'true', ...fresh() }), NOTE),
       ...['Read', 'GREP', 'google_web_search'].map((name) =>
-        says(broke(name, { file_path: 'src/read.ts', command: 'cat x' }), "--trigger-file '<glob>'", SURFACE)),
-      says(broke('ReadAll', { file_path: 'src/all.ts' }), "--trigger-file 'src/all.ts'"),
+        says(broke(name, { file_path: 'src/read.ts', command: 'cat x' }), "--file '<glob>'", SURFACE)),
+      says(broke('ReadAll', { file_path: 'src/all.ts' }), "--file 'src/all.ts'"),
       lacks(says(LOG, 'src/go.ts', 'src/all.ts'), 'src/stop.ts', 'src/read.ts', 'cmd:cat'),
     ],
   },

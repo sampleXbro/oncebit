@@ -1,13 +1,14 @@
-//! `lessons validate`: every problem of the graph, and what the logs say about its lessons.
+//! `oncebit validate`: every problem of the graph, and what the logs say about its lessons.
 use super::{Call, counted};
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::Json;
 use crate::lessons::error::Result;
 use crate::lessons::finding::{Finding, distinct_codes};
 use crate::lessons::git::project_files::list_project_files;
+use crate::lessons::graph::place::two_places_warning;
 use crate::lessons::graph::problem::problem_from_load_and_git;
 use crate::lessons::graph::store::{GraphLoad, load_resilient};
-use crate::lessons::validate::{health::health_findings, validate_graph};
+use crate::lessons::validate::{health::health_findings, links::link_findings, validate_graph};
 
 pub fn run(call: &Call) -> Result<Outcome> {
     let load = load_resilient(call.root);
@@ -17,8 +18,11 @@ pub fn run(call: &Call) -> Result<Outcome> {
     }
     let graph = if let GraphLoad::Ok(graph) = load { graph } else { Default::default() };
     // Without a list of files the check for dead globs is left out, it never says "all dead".
-    let mut checked = validate_graph(&graph, list_project_files(call.root).as_ref());
+    let files = list_project_files(call.root);
+    let mut checked = validate_graph(&graph, files.as_ref());
     checked.findings.extend(health_findings(call.root, &graph));
+    checked.findings.extend(link_findings(call.root, &graph, files.as_ref()));
+    checked.findings.extend(two_places_warning(call.root).map(|text| Finding::warning("TWO_PLACES", text)));
     Ok(report(checked.ok, checked.findings))
 }
 

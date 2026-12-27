@@ -23,7 +23,7 @@ pub fn record_capture(root: &str, trigger_kinds: KindCounts, result: Option<&Add
         session: session_id(),
         lesson_id: result.map(|added| added.id.clone()),
     };
-    LOG.append(root, &record.to_json());
+    LOG.append(root, &[record.to_json()]);
 }
 
 pub fn exists(root: &str) -> bool {

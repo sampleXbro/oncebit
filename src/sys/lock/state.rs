@@ -91,11 +91,20 @@ impl Holder {
         if self.hostname.as_deref().is_some_and(|name| !name.is_empty() && name != host_name()) {
             return false;
         }
+        if self.is_from_other_side(cfg!(windows), env::is_wsl()) {
+            return false;
+        }
         match (identity::look_up(self.pid), &self.proc_start) {
             (Process::Gone, _) => true,
             (Process::Running(Some(now)), Some(recorded)) => age >= PID_REUSE_PROBE_AFTER_MS && now != *recorded,
             (Process::Running(_), _) => false,
         }
+    }
+
+    /// Windows and the Linux inside it (WSL) share the host name, but not their process numbers. Only Linux writes down when
+    /// a process started.
+    pub fn is_from_other_side(&self, windows: bool, wsl: bool) -> bool {
+        if windows { self.proc_start.is_some() } else { wsl && self.proc_start.is_none() }
     }
 }
 

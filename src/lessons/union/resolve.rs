@@ -7,7 +7,7 @@ use crate::lessons::finding::distinct_codes;
 use crate::lessons::git::operation::{GitOperation, git_operation};
 use crate::lessons::graph::Graph;
 use crate::lessons::graph::lock::{acquire_lessons_lock, assert_lock_held};
-use crate::lessons::graph::paths::{LESSONS_GRAPH_PATH, graph_file_path};
+use crate::lessons::graph::{paths::graph_file_path, place::graph_path};
 use crate::lessons::graph::store::save_graph;
 use crate::lessons::validate::validate_graph;
 use crate::sys::fs;
@@ -79,6 +79,7 @@ pub fn resolve_conflict(root: &str) -> Result<Resolution> {
 /// From the index of Git. A side that cannot be read there is corrected in the file by the user, so then
 /// the conflict markers count.
 fn combine_sides(root: &str) -> Result<Combined> {
+    let graph = graph_path(root);
     let mut unreadable = None;
     if let Some(texts) = read_index_stages(root)? {
         match texts.union() {
@@ -95,7 +96,7 @@ fn combine_sides(root: &str) -> Result<Combined> {
     if let Some(texts) = &markers {
         match texts.union() {
             Ok(union) => {
-                refuse_errors(&union)?;
+                refuse_errors(graph, &union)?;
                 let base_known = texts.base.is_some() && union.base_unreadable.is_none();
                 return Ok(Combined { source: Source::Markers, union, base_known });
             }
@@ -104,22 +105,22 @@ fn combine_sides(root: &str) -> Result<Combined> {
     }
     Err(LessonsError::other(match unreadable {
         None => format!(
-            "Nothing to resolve: {LESSONS_GRAPH_PATH} is not in a merge conflict (no unmerged git entry and no conflict \
+            "Nothing to resolve: {graph} is not in a merge conflict (no unmerged git entry and no conflict \
              markers)."
         ),
         Some(side) => {
-            format!("Cannot resolve: {}{}", describe_unreadable_side(&side), next_step(&side, markers.is_some()))
+            format!("Cannot resolve: {}{}", describe_unreadable_side(graph, &side), next_step(graph, &side, markers.is_some()))
         }
     }))
 }
 
 /// What to do about a side that cannot be read. For a newer schema its description says it.
-fn next_step(side: &UnreadableSide, has_markers: bool) -> String {
+fn next_step(graph: &str, side: &UnreadableSide, has_markers: bool) -> String {
     if side.newer_version.is_some() {
         String::new()
     } else if has_markers {
         format!(
-            " Fix it in {LESSONS_GRAPH_PATH} (its conflict markers hold both sides), then run `oncebit lessons resolve` \
+            " Fix it in {graph} (its conflict markers hold both sides), then run `oncebit resolve` \
              again."
         )
     } else {
@@ -129,7 +130,7 @@ fn next_step(side: &UnreadableSide, has_markers: bool) -> String {
 
 /// Sides rebuilt from markers mix both branches, since Git has merged what did not clash. Their own errors
 /// cannot tell what the combination broke, and saving removes the markers, the only record of both.
-fn refuse_errors(union: &MergedSides) -> Result<()> {
+fn refuse_errors(graph: &str, union: &MergedSides) -> Result<()> {
     let report = validate_graph(&union.merged, None);
     let codes = distinct_codes(report.findings.iter().filter(|finding| finding.is_error()));
     if codes.is_empty() {
@@ -137,8 +138,8 @@ fn refuse_errors(union: &MergedSides) -> Result<()> {
     }
     Err(LessonsError::other(format!(
         "Cannot resolve from the conflict markers: combining the two sides rebuilt from them gives errors ({}), and \
-         the markers mix both branches, so the result cannot be trusted. Fix {LESSONS_GRAPH_PATH} by hand, keeping the \
-         lessons from both branches, then run `oncebit lessons validate`.",
+         the markers mix both branches, so the result cannot be trusted. Fix {graph} by hand, keeping the \
+         lessons from both branches, then run `oncebit validate`.",
         codes.join(", ")
     )))
 }

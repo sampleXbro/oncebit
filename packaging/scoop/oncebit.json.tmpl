@@ -1,0 +1,19 @@
+{
+    "version": "{{VERSION}}",
+    "description": "Lessons for coding agents, shown before the same mistake happens again",
+    "homepage": "{{REPOSITORY}}",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "{{RELEASE}}/oncebit-{{VERSION}}-x86_64-pc-windows-msvc.zip",
+            "hash": "{{SHA256 -x86_64-pc-windows-msvc.zip}}",
+            "extract_dir": "oncebit-{{VERSION}}-x86_64-pc-windows-msvc"
+        },
+        "arm64": {
+            "url": "{{RELEASE}}/oncebit-{{VERSION}}-aarch64-pc-windows-msvc.zip",
+            "hash": "{{SHA256 -aarch64-pc-windows-msvc.zip}}",
+            "extract_dir": "oncebit-{{VERSION}}-aarch64-pc-windows-msvc"
+        }
+    },
+    "bin": "oncebit.exe"
+}

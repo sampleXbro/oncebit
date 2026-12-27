@@ -84,7 +84,7 @@ impl Parser<'_> {
             fields.push((key, self.value(depth + 1)?));
             more = self.has_next(b'}')?;
         }
-        Ok(Json::Obj(fields.into_iter().collect()))
+        Ok(Json::Obj(fields.into()))
     }
 
     /// Checks an array or object without recursion. The value is not kept.

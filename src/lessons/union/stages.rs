@@ -3,7 +3,7 @@
 use super::sides::{MergedSides, UnreadableSide, union_graph_texts};
 use crate::js::text::trim;
 use crate::lessons::error::{LessonsError, Result};
-use crate::lessons::graph::paths::{LESSONS_GRAPH_PATH, graph_file_path};
+use crate::lessons::graph::{paths::graph_file_path, place::graph_path};
 use crate::lessons::text::conflict::{has_conflict_markers, split_conflict_sides};
 use crate::sys::{fs, git};
 
@@ -23,7 +23,7 @@ impl ConflictTexts {
 
 /// The versions that Git holds while the graph is unmerged; `None` when it is not, or without Git.
 pub fn read_index_stages(root: &str) -> Result<Option<ConflictTexts>> {
-    let listed = git::run(root, &["ls-files", "-u", "--", LESSONS_GRAPH_PATH], None);
+    let listed = git::run(root, &["ls-files", "-u", "--", graph_path(root)], None);
     let mut objects: [Option<&str>; 3] = [None; 3];
     if listed.ok() {
         for (object, stage) in listed.stdout.lines().filter_map(unmerged_entry) {
@@ -63,8 +63,9 @@ pub fn read_marker_sides(root: &str) -> Result<Option<ConflictTexts>> {
         return Ok(None);
     }
     let sides = split_conflict_sides(&text).ok_or_else(|| LessonsError::other(format!(
-        "{LESSONS_GRAPH_PATH} has conflict markers, but they are incomplete, so the two sides cannot be rebuilt. \
-         Resolve it by hand, keeping the lessons from both branches."
+        "{} has conflict markers, but they are incomplete, so the two sides cannot be rebuilt. \
+         Resolve it by hand, keeping the lessons from both branches.",
+        graph_path(root)
     )))?;
     Ok(Some(ConflictTexts { base: sides.base, ours: Some(sides.ours), theirs: Some(sides.theirs) }))
 }

@@ -1,4 +1,4 @@
-//! Which line of a failed command names the error. Tools print a banner or a bare path first, the same one for
+//! Which lines of a failed command name the error. Tools print a banner or a bare path first, the same one for
 //! every failure. The patterns are the ones of AgentsMesh.
 use crate::js::{Regex, text::{lower, slice}};
 use std::sync::LazyLock;
@@ -93,27 +93,31 @@ struct Line<'t> {
     skipped: bool,
 }
 
-/// `class_of` gives the class of one line; the answer is the class of the telling line. The order: a failed test, an
-/// error label, a fixed phrase, a loose word, a line about another program that failed, the first line with words.
-pub(super) fn telling_class(output: &[String], class_of: fn(&str) -> String) -> Option<String> {
+/// `class_of` gives the class of one line. The order: a failed test, an error label, a fixed phrase, a loose word, a
+/// line about another program that failed, the first line with words. The name of a test does not say what went wrong,
+/// so the line with its error follows when there is one.
+pub(super) fn telling_lines<'t>(output: &'t [String], class_of: fn(&str) -> String) -> Vec<&'t str> {
     let lines: Vec<Line> = output.iter().filter(|line| !is_banner(line)).map(|line| read(line)).collect();
-    let with_words = |line: &Line| Some(class_of(line.text)).filter(|class| has_words(class));
+    let with_words = |line: &Line<'t>| has_words(&class_of(line.text)).then_some(line.text);
     let search = |names: &dyn Fn(&Line) -> bool| {
         let named = lines.iter().enumerate().filter(|(_, line)| !line.skipped && names(line));
         // A label can stand alone, with the error on the next line.
-        let mut classes = named.filter_map(|(i, line)| {
+        let mut telling = named.filter_map(|(i, line)| {
             with_words(line).or_else(|| lines.get(i + 1).filter(|next| !next.skipped).and_then(with_words))
         });
-        classes.next()
+        telling.next()
     };
     // A quoted value can hold the words too, and the class leaves it out.
     let says = |line: &Line, options: &[&str]| holds(&lower(&line.head), options) && holds(&class_of(line.text), options);
-    search(&|line| FAILED_TEST.is_match(&line.head))
-        .or_else(|| search(&|line| ERROR_LABEL.is_match(&line.head) && !RELAY.is_match(&line.head)))
+    let failed_test = search(&|line| FAILED_TEST.is_match(&line.head));
+    let error = search(&|line| ERROR_LABEL.is_match(&line.head) && !RELAY.is_match(&line.head))
         .or_else(|| search(&|line| PLACED.is_match(&line.head) || says(line, &PHRASES)))
-        .or_else(|| search(&|line| !COMMENT.is_match(&line.head) && says(line, &WORDS)))
-        .or_else(|| search(&|line| ERROR_LABEL.is_match(&line.head)))
-        .or_else(|| lines.iter().find_map(with_words))
+        .or_else(|| search(&|line| !COMMENT.is_match(&line.head) && says(line, &WORDS)));
+    if failed_test.is_some() {
+        return failed_test.into_iter().chain(error).collect();
+    }
+    let other = || search(&|line| ERROR_LABEL.is_match(&line.head)).or_else(|| lines.iter().find_map(with_words));
+    error.or_else(other).into_iter().collect()
 }
 
 fn read(text: &str) -> Line<'_> {

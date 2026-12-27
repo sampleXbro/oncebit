@@ -30,7 +30,7 @@ export default [
       sh(`cat ${GRAPH}`, holds({ lessons: 'both left right right-2', topics: 'x', 'both.evidence': 't1' })),
       ...both('resolve').map((step) => ({ ...step, expect: exits(0) })),
       again(), { ...lessons('resolve', '--json'), expect: exits(0, '"source":"index"', '"nextStep":"merge"') },
-      lessons('add', 'Written while merging.', '--topic', 'x', '--trigger-file', 'a/**'), resolve('it holds all 5 lessons'),
+      lessons('add', 'Written while merging.', '--topic', 'x', '--file', 'a/**'), resolve('it holds all 5 lessons'),
       { edit: 'project/.agentsmesh/lessons', change: (graph) => graph.replace('Written while', 'Written \\ud83d while'), ...resolve('it holds all 5 lessons') },
       { files: { [GRAPH]: ours } }, resolve('from the git merge stages'), { files: { [GRAPH]: null } }, resolve('from the git merge stages'),
       show(`git add ${GRAPH} && git commit -qm merged`, 'both left right right-2'),

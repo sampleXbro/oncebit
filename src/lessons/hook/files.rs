@@ -3,7 +3,7 @@ use super::project::Project;
 use crate::js::text::{cmp, slice};
 use crate::lessons::graph::paths::find_lessons_root;
 use crate::lessons::matching::normalize::{normalize_recall_file, real_prefix};
-use crate::sys::path::{dirname, relative, resolve, to_slash};
+use crate::sys::path::{dirname, from_system, relative, resolve, to_slash};
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
@@ -36,7 +36,7 @@ pub fn project_of_files<'p>(paths: impl Iterator<Item = &'p str>, start: &str) -
 }
 
 fn full_path(path: &str, start: &str) -> String {
-    resolve(start, &to_slash(path))
+    resolve(start, &to_slash(&from_system(path)))
 }
 
 /// The path of a file relative to the project.

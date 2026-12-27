@@ -1,7 +1,8 @@
 // Random projects and command sequences. They reach combinations nobody wrote a scenario for.
 import { createHash } from 'node:crypto';
 import { random } from '../golden/export/host.mjs';
-import { CONFIG, GRAPH, bash, call, edit, failed, git, graph, lessons, mcp, prompt, start } from './steps.mjs';
+import { spelled } from './spelling.mjs';
+import { CONFIG, GRAPH, bash, call, edit, failed, git, graph, lessons, mcp, prompt, start, withoutNewName } from './steps.mjs';
 
 const TOPICS = ['build', 'cli', 'paths', 'release'];
 const FILES = [
@@ -180,6 +181,8 @@ const project = (maker) => {
   const files = Object.fromEntries(FILES.map((file) => [file, `${file}\n`]));
   return maker.chance(85) ? { ...files, [GRAPH]: maker.graph(4 + maker.int(28)) } : files;
 };
+const known = (steps, maker) =>
+  steps.map((step) => spelled(step.run?.includes('validate') ? { ...step, view: withoutNewName } : step, (names) => maker.pick(names)));
 const begin = [git('init', '-q', '-b', 'main'), git('add', '-A'), git('commit', '-qm', 'one')];
 
 /** One long session in one project. */
@@ -187,7 +190,7 @@ export function session(seed, length = 40) {
   const maker = new Maker(seed);
   const files = project(maker);
   const setup = maker.chance(50) ? [{ files: { [CONFIG]: { telemetry: true } } }] : [];
-  return { name: `session ${seed}`, files, steps: [...begin, ...setup, ...maker.steps(length), lessons('validate', '--json')] };
+  return { name: `session ${seed}`, files, steps: known([...begin, ...setup, ...maker.steps(length), lessons('validate', '--json')], maker) };
 }
 
 /** Two branches change the lessons, then Git merges them; what is left over is resolved by hand. */
@@ -201,11 +204,11 @@ export function branches(seed, length = 8) {
   return {
     name: `branches ${seed}`,
     files,
-    steps: [
+    steps: known([
       ...begin, ...(maker.chance(60) ? [attributes, ...driver] : []), ...changes(), ...save('base'),
       git('checkout', '-q', '-b', 'topic'), ...changes(), ...save('theirs'), git('checkout', '-q', 'main'), ...changes(), ...save('ours'),
       git('merge', '-q', '--no-edit', 'topic'), lessons('validate'), lessons('resolve', ...maker.json()), lessons('resolve'),
       ...save('merged'), lessons('validate', '--json'), maker.query(),
-    ],
+    ], maker),
   };
 }

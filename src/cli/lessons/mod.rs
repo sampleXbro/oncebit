@@ -1,4 +1,4 @@
-//! `oncebit lessons`: input checks, the project it works on, and dispatch.
+//! The commands that work on the rules of a project.
 pub mod add;
 pub mod curate;
 pub mod hook;
@@ -15,18 +15,19 @@ pub mod topics;
 pub mod validate;
 
 use super::flags::Flags;
-use super::outcome::{Line, Outcome};
-use super::{help, usage};
+use super::outcome::Outcome;
+use super::parse::Parsed;
+use super::spec::Command;
 use crate::js::Json;
 use crate::lessons::error::Result;
 use crate::lessons::graph::paths::{lessons_activated, lessons_setup_hint, resolve_lessons_root};
 use crate::lessons::graph::{problem, root::is_home_directory, store};
 use crate::lessons::legacy::auto_migrate::maybe_auto_migrate;
 
-/// What a subcommand gets.
+/// What a command gets.
 pub struct Call<'a> {
+    pub command: &'static Command,
     pub flags: &'a Flags,
-    /// The arguments after the subcommand.
     pub args: &'a [String],
     pub root: &'a str,
     pub cwd: &'a str,
@@ -42,8 +43,8 @@ impl<'a> Call<'a> {
     }
 }
 
-const HOME_REFUSAL: &str = "This is your home folder: its .agentsmesh holds the global agentsmesh config, not a lessons \
-    project. Run this inside your project (set it up once with `oncebit init --lessons`).";
+const HOME_REFUSAL: &str = "This is your home folder, not a project. Run this inside your project (set it up once with \
+    `oncebit init`).";
 
 /// The advice for a project where agents were never told to recall.
 fn setup_hint(root: &str) -> Option<&'static str> {
@@ -60,39 +61,18 @@ fn refused(message: impl Into<String>) -> Outcome {
     Outcome::failed(2, message, Json::Null)
 }
 
-fn overview() -> Outcome {
-    Outcome::ok(Json::Null, help::lessons_overview().into_iter().map(Line::Info).collect())
-}
-
-fn help_for(topic: Option<&str>) -> Outcome {
-    match topic {
-        None => overview(),
-        Some(name) if usage::find(name).is_some() => {
-            Outcome::ok(Json::Null, vec![Line::Info(help::command_help("lessons", topic))])
-        }
-        Some(name) => refused(format!("Unknown lessons subcommand: {name}")),
-    }
-}
-
-pub fn run(flags: &Flags, args: &[String], cwd: &str) -> Result<Outcome> {
-    let Some((name, rest)) = args.split_first().filter(|(name, _)| !name.is_empty()) else {
-        return Ok(overview());
-    };
-    if name == "help" {
-        return Ok(help_for(rest.first().map(String::as_str)));
-    }
-    if let Some(problem) = usage::find(name).and_then(|sub| usage::check(sub, flags, rest)) {
-        return Ok(refused(problem));
-    }
+/// Runs a command whose line is checked already.
+pub fn run(command: &'static Command, parsed: &Parsed, cwd: &str) -> Result<Outcome> {
+    let name = command.name;
     // The hook finds its project from the payload, the merge driver gets its files from Git.
-    let own_place = matches!(name.as_str(), "hook" | "merge-driver");
+    let own_place = matches!(name, "hook" | "merge-driver");
     let root = if own_place { cwd.to_string() } else { resolve_lessons_root(cwd) };
-    if matches!(name.as_str(), "add" | "import-md") && is_home_directory(&root) {
+    if matches!(name, "add" | "import") && is_home_directory(&root) {
         return Ok(refused(HOME_REFUSAL));
     }
-    let call = Call { flags, args: rest, root: &root, cwd, migrated: false, migration_error: None };
+    let call = Call { command, flags: &parsed.flags, args: &parsed.args, root: &root, cwd, migrated: false, migration_error: None };
     let result = dispatch(name, call);
-    if own_place || matches!(name.as_str(), "query" | "validate" | "resolve") {
+    if own_place || matches!(name, "query" | "validate" | "resolve") {
         return result;
     }
     // A failure caused by an unreadable graph gets the shared diagnosis, not parser text.
@@ -108,7 +88,7 @@ pub fn run(flags: &Flags, args: &[String], cwd: &str) -> Result<Outcome> {
 fn dispatch(name: &str, mut call: Call) -> Result<Outcome> {
     // Import an old YAML store first, so a new graph never leaves it behind. These skip it: the
     // hook must not delete files unseen, and the merge commands work on a conflicted graph.
-    if !matches!(name, "import-md" | "resolve" | "merge-driver" | "hook") {
+    if !matches!(name, "import" | "resolve" | "merge-driver" | "hook") {
         match maybe_auto_migrate(call.root) {
             Ok(migrated) => call.migrated = migrated,
             Err(e) if name == "query" => call.migration_error = Some(e.message),
@@ -124,14 +104,14 @@ fn dispatch(name: &str, mut call: Call) -> Result<Outcome> {
         "merge" => curate::merge(&call),
         "untrigger" => curate::untrigger(&call),
         "strip-markers" => curate::strip_markers(&call),
-        "journal" => journal::run(&call),
+        "list" => journal::run(&call),
         "validate" => validate::run(&call),
         "resolve" => resolve::run(&call),
         "stats" => stats::run(&call),
         "prune" => prune::run(&call),
-        "import-md" => import_md::run(&call),
+        "import" => import_md::run(&call),
         "hook" => hook::run(&call),
         "merge-driver" => merge_driver::run(&call),
-        _ => Ok(refused(format!("Unknown lessons subcommand: {name}"))),
+        _ => Ok(refused(super::check::unknown_command(name))),
     }
 }

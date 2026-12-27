@@ -7,6 +7,7 @@ pub mod exact;
 pub mod failure;
 pub mod files;
 pub mod hosts;
+pub mod known;
 pub mod merge_guard;
 pub mod notices;
 pub mod nudge;
@@ -30,6 +31,7 @@ use payload::{Action, text_field};
 use project::Project;
 use prompt::task_recall;
 use recurrence::recurrence_warning;
+use std::cell::OnceCell;
 
 /// What to print, and the exit code. Nothing to say is an empty output.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -95,24 +97,26 @@ fn tool_recall(project: &Project, action: &Action, event: &str) -> Option<Inject
     let queries = action.queries();
     let mut parts = Vec::new();
     let mut warned = Vec::new();
+    let mut log = OnceCell::new();
     if event == "PreToolUse" {
         parts.extend(merge_staging_notice(project, command));
-        if let Some(warning) = recurrence_warning(project, &queries) {
+        if let Some(warning) = recurrence_warning(project, &queries, &log) {
             parts.push(warning.text);
             warned = warning.rule_ids;
+            log = OnceCell::new();
         }
     }
     if warned.is_empty() && matches_nothing(project, action) {
         parts.extend(session_notices(project, None));
         return inject(event, &parts);
     }
-    let recalled = collect_recall(project, &queries[..queries.len().min(MAX_PATCH_RECALLS)], &warned);
+    let recalled = collect_recall(project, &queries[..queries.len().min(MAX_PATCH_RECALLS)], &warned, &log);
     parts.extend(session_notices(project, Some(project.graph())));
     if !recalled.is_empty() {
         let files = &action.files[..action.files.len().min(MAX_PATCH_RECALLS)];
         let target = if files.is_empty() { command.unwrap_or_default().into() } else { files.join(", ") };
         let lead = format!("Recalled oncebit lessons for {}", safe_rule_line(&target, MAX_TARGET_CHARS));
-        parts.push(recall_text(&lead, &recalled));
+        parts.push(recall_text(&project.root, &lead, &recalled));
     }
     inject(event, &parts)
 }

@@ -1,10 +1,9 @@
 //! Locks and session files between running processes. The regular tests start this program several
 //! times; the ignored ones mix it with AgentsMesh:
 //! `ONCEBIT_AGENTSMESH_CLI=AGENTSMESH/dist/cli.js cargo test --test sys_processes -- --include-ignored`
-#![cfg(unix)]
 mod common;
 
-use common::TempDir;
+use common::{TempDir, set_age};
 use oncebit::js::{Json, parse_json, to_json};
 use oncebit::lessons::graph::lock::acquire_lessons_lock;
 use oncebit::lessons::session::store::{SeenWrite, read_seen_store, update_seen_store};
@@ -17,7 +16,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread::{scope, sleep, spawn};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 const LOCK: &str = ".x.lock";
 /// Holds the folder of the test in a process that this program started.
@@ -187,11 +186,6 @@ impl Drop for Peer {
 
 // ------------------------------------------------------------------------------------- two processes
 
-/// Lets a folder look unchanged for so many seconds.
-fn set_age(path: &str, seconds: u64) -> std::io::Result<()> {
-    File::open(path)?.set_modified(SystemTime::now() - Duration::from_secs(seconds))
-}
-
 /// What there is of the lock, with folders that were set aside.
 fn names(dir: &TempDir) -> Vec<String> {
     fs::list_dir(&dir.path()).unwrap().into_iter().filter(|name| name.contains(LOCK)).collect()
@@ -202,11 +196,11 @@ fn busy(holder: &Peer) -> String {
 }
 
 fn a_held_lock_keeps_others_out(holder: Start, waiter: Start) {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let (mut holder, mut waiter) = (holder(&dir), waiter(&dir));
     assert_eq!(holder.ask("take 0 60000"), "taken");
     let refused = waiter.ask("take 0 60000");
-    assert!(refused.starts_with("Could not acquire test lock at /") && refused.contains(&busy(&holder)), "{refused}");
+    assert!(refused.starts_with(&format!("Could not acquire test lock at {}/{LOCK}", dir.path())) && refused.contains(&busy(&holder)), "{refused}");
     waiter.tell("take 1000000 60000");
     assert!(waiter.answers.recv_timeout(Duration::from_millis(40)).is_err());
     assert_eq!(holder.ask("held"), "true");
@@ -217,7 +211,7 @@ fn a_held_lock_keeps_others_out(holder: Start, waiter: Start) {
 }
 
 fn the_lock_of_a_dead_process_is_free(holder: Start, waiter: Start) {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let (mut holder, mut waiter) = (holder(&dir), waiter(&dir));
     assert_eq!(holder.ask("take 0 60000"), "taken");
     holder.kill();
@@ -229,7 +223,7 @@ fn the_lock_of_a_dead_process_is_free(holder: Start, waiter: Start) {
 }
 
 fn an_old_lock_passes_on_and_its_holder_sees_it(holder: Start, waiter: Start) {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let (mut holder, mut waiter) = (holder(&dir), waiter(&dir));
     assert_eq!(holder.ask("take 0 60000"), "taken");
     sleep(Duration::from_millis(30));
@@ -242,7 +236,11 @@ fn an_old_lock_passes_on_and_its_holder_sees_it(holder: Start, waiter: Start) {
 
 /// Both programs must read the same start time for a process, or each would take the locks of the other.
 fn a_holder_is_known_by_its_start_time(holder: Start, waiter: Start) {
-    let dir = TempDir::new();
+    if cfg!(windows) {
+        // It does not tell the start time.
+        return;
+    }
+    let dir = TempDir::of_agentsmesh();
     let (mut holder, mut waiter) = (holder(&dir), waiter(&dir));
     assert_eq!(holder.ask("take 0 60000"), "taken");
     let record = parse_json(&dir.read(".x.lock/holder.json")).unwrap();
@@ -288,7 +286,7 @@ fn a_lock_is_shared_with_agentsmesh() {
 
 /// After two seconds a waiting process says so, once.
 fn a_long_wait_is_announced(holder: Start, waiter: Start) {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let (mut holder, mut waiter) = (holder(&dir), waiter(&dir));
     assert_eq!(holder.ask("lessons"), "taken");
     assert!(fs::is_dir(&dir.join(".agentsmesh/lessons/.lessons.lock")));
@@ -342,8 +340,9 @@ fn count_together(dir: &TempDir, counting: &[Start], rounds: usize, crashes: usi
 
 #[test]
 fn many_processes_and_crashes_lose_no_count() {
-    let dir = TempDir::new();
-    count_together(&dir, &FOUR, 40, 6);
+    let dir = TempDir::of_agentsmesh();
+    // Windows starts a program for each look at the holder of a lock.
+    count_together(&dir, &FOUR, if cfg!(windows) { 5 } else { 40 }, 6);
 }
 
 /// What a process leaves when it dies while it takes or returns the lock.
@@ -357,13 +356,14 @@ fn leave_broken_lock(lock: &str, kind: usize) -> std::io::Result<()> {
         // From a version without markers: free as soon as it is complete.
         _ => return std::fs::write(holder, "{\"pid\":4000000000,\"started\":1}"),
     }
-    set_age(lock, 5)
+    // On Windows it becomes old while the others wait.
+    set_age(lock, 5_000).map(|_| ())
 }
 
 #[test]
 fn a_broken_lock_goes_to_one_of_many() {
     for kind in 0..4 {
-        let dir = TempDir::new();
+        let dir = TempDir::of_agentsmesh();
         leave_broken_lock(&dir.join(LOCK), kind).unwrap();
         count_together(&dir, &FOUR, 5, 0);
     }
@@ -381,7 +381,7 @@ fn arrive_late(lock: &str) {
 #[test]
 #[ignore = "needs AgentsMesh and takes a minute"]
 fn a_crowd_with_agentsmesh_loses_no_count() {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let (lock, started) = (dir.join(LOCK), Instant::now());
     scope(|threads| {
         let (_running, stopped) = channel::<()>();
@@ -406,7 +406,7 @@ fn a_crowd_with_agentsmesh_loses_no_count() {
 // ------------------------------------------------------------------------------------- session files
 
 fn see_together(starting: &[Start], ids: usize, file: Option<&str>) {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     if let Some(text) = file {
         dir.write("seen/s.json", text);
     }
@@ -432,8 +432,10 @@ const TIMED: Option<&str> = Some("{\"v\":2,\"seen\":{}}");
 
 #[test]
 fn overlapping_recalls_keep_the_ids_of_each_other() {
-    see_together(&FOUR, 25, None);
-    see_together(&FOUR, 25, TIMED);
+    // Nobody waits longer than two seconds, and files are slower on Windows.
+    let ids = if cfg!(windows) { 5 } else { 25 };
+    see_together(&FOUR, ids, None);
+    see_together(&FOUR, ids, TIMED);
 }
 
 #[test]
@@ -446,7 +448,7 @@ fn overlapping_recalls_of_both_programs_keep_all_ids() {
 
 #[test]
 fn a_session_file_that_stays_locked_is_written_anyway() {
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let (path, lock) = (dir.join("seen/s.json"), dir.join("seen/s.json.lock"));
     let add = |id: &str| update_seen_store(&path, |latest| {
         Some(SeenWrite::Ids(latest.ids.iter().cloned().chain([id.to_string()]).collect()))
@@ -459,7 +461,9 @@ fn a_session_file_that_stays_locked_is_written_anyway() {
     assert!(fs::is_dir(&lock), "the lock belongs to another process");
 
     // After ten seconds it was left by a crash.
-    set_age(&lock, 11).unwrap();
+    if !set_age(&lock, 11_000).unwrap() {
+        return;
+    }
     add("b");
     assert!(!fs::exists(&lock));
     update_seen_store(&path, |_| None);

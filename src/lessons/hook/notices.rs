@@ -3,7 +3,7 @@
 use super::project::Project;
 use crate::js::{Regex, number::num, text::{strip_bom, trim}};
 use crate::lessons::graph::problem::{ProblemKind, problem_from_load};
-use crate::lessons::graph::{paths::LESSONS_GRAPH_PATH, store::GraphLoad};
+use crate::lessons::graph::{place::graph_path, store::GraphLoad};
 use crate::lessons::session::cache::{commit_seen, open_session_dedup};
 use crate::lessons::session::window::auto_session_id;
 use crate::lessons::text::conflict::has_conflict_markers;
@@ -51,11 +51,11 @@ fn graph_notice(root: &str, graph: &GraphLoad) -> Option<String> {
             (format!("is schema version {}, newer than this oncebit can read", num(*version)), "Upgrade oncebit.")
         }
         (ProblemKind::Conflict, _) => {
-            ("has an unresolved merge conflict".to_string(), "Resolve it, then run `oncebit lessons validate`.")
+            ("has an unresolved merge conflict".to_string(), "Resolve it, then run `oncebit validate`.")
         }
-        _ => ("is unreadable (corrupt)".to_string(), "Run `oncebit lessons validate`."),
+        _ => ("is unreadable (corrupt)".to_string(), "Run `oncebit validate`."),
     };
-    Some(format!("oncebit lessons: {LESSONS_GRAPH_PATH} {what}, so lesson recall is off. {next}"))
+    Some(format!("oncebit: {} {what}, so lesson recall is off. {next}", graph_path(root)))
 }
 
 /// Compares with the version that generated the project. A lock file that cannot be read, or that is in a
@@ -71,8 +71,8 @@ fn version_notice(root: &str) -> Option<String> {
     let version = version.as_str()?;
     is_older_version(SUPPORTED_AGENTSMESH, version).then(|| {
         format!(
-            "oncebit lessons: the installed oncebit ({SUPPORTED_AGENTSMESH}) is older than the one this project was \
-             generated with ({version}), so lesson recall may be incomplete. Upgrade oncebit."
+            "oncebit: this project was generated with AgentsMesh {version}, newer than the {SUPPORTED_AGENTSMESH} \
+             that this oncebit follows, so lesson recall may be incomplete. Look for a newer oncebit."
         )
     })
 }

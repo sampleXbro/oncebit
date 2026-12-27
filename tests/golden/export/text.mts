@@ -212,7 +212,7 @@ const errorPieces = [
   '\x1b[31m', '\x1b[0;1m', '\x1b[', '\x1b[3', 'm', '> pkg@1.0 test\n', '>', '> ', "'", '"', '`', "'a b'",
   '/a/b.ts', 'C:\\x', 'http://x/y?z', '\\', '/', '0x1f', '0x', '0xZ', 'deadbeef', 'abcdef1', 'abcdefa', 'abc12', '1234567', '42',
   '\u2026', ' ', ' ', ' ', '\t', '\u00a0', '\u0085', '\u2028', 'Error', 'TypeError:', '\u00c9t\u00e9', '\u0130', '\u03a3', 'word_',
-  '\u{1f600}', '----', ':', '(', '.', 'GHP_', 'sk-', 'xoxb-', 'AKIA', 'eyJ', 'aB-c_d.eFgH1jKl', 'DB_TOKEN', '_KEY=', ' => ', ':=', 'v2', 'base64', 'Upload', 'Test', 'S3', '_pass', 'pwd', 'api key', 'access key', 'dckr_pat_', "n't", "b'", 'unexpected ', 'required', 'yes)', ' --secret ', 'a1B2c3', 'Password=', ' --key=', 'token: ', 'api_key:', 'Bearer ',
+  '\u{1f600}', '----', ':', '(', '.', 'GHP_', 'sk-', 'xoxb-', 'AKIA', 'eyJ', 'aB-c_d.eFgH1jKl', 'DB_TOKEN', '_KEY=', ' => ', ':=', 'v2', 'base64', 'Upload', 'Test', 'S3', '_pass', 'pwd', 'api key', 'access key', 'dckr_pat_', 'ann@', 'example.com', '@', "n't", "b'", 'unexpected ', 'required', 'yes)', ' --secret ', 'a1B2c3', 'Password=', ' --key=', 'token: ', 'api_key:', 'Bearer ',
 ];
 const errorInputs: Recipe[] = [
   '', '  \n  \t ', '\nTypeError: boom\n  at foo (x.ts)', 'Error at 42:7', "Cannot find module '/abs/a.ts'", 'segfault at 0x7ffee1a2',
@@ -243,6 +243,8 @@ const errorInputs: Recipe[] = [
   'mysql --password hunter --user bob', '--password hunter', 'x -token\u2003hunter y', '--password --token hunter', '--password-stdin hunter', 'x --auth-token  hunter', 'x--token hunter', '---token hunter',
   'Authorization: Basic hunter x', 'basic auth failed', 'authorization: Bearer', 'x --password=hunter y', '--password=hunter', 'x\t-p=hunter', 'x ---=y', 'password: hunter2x', 'PASSWD=hunter', 'my_secret=hunter', 'the secret:hunter',
   'api_key=x', 'api-key: x', 'apikey:  x', 'token:\u00a0x', "Unexpected token '}'", 'unexpected token: }', 'Authorization: Bearer hunter', 'bearer', 'bearer  x', 'forbearer x',
+  'mail to ann@example.com failed', 'ann.b+c@mail.example.co.uk: 550', 'ann@example', 'ann@1.2.3', 'vitest@4.1.4 run', '@scope/pkg@1.0.0-beta.x', 'git@example.com:a/b.git', '<ann@example.com>', 'ann@@example.com', 'ann@-x.com.', '\u00e9ann@example.org', 'ann@example.com2',
+  [['a', 65], ['@example.com', 1]], [['a', 64], ['@example.com', 1]],
   // The class ends at 120 units, also inside a wide character.
   [['e', 500]], [['\u{1f600}', 100]], [['a', 1], ['\u{1f600}', 100]], [['a ', 200]], [['g', 119], ['\u{1f600}', 2]],
   ...some(cases / 2, () => text(errorPieces, 9)),

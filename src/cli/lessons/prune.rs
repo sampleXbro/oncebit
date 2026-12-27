@@ -1,4 +1,4 @@
-//! `lessons prune`: drops what no active lesson needs, and the triggers of a lesson that are too many.
+//! `oncebit prune`: drops what no active lesson needs, and the triggers of a lesson that are too many.
 //! Without `--apply` it only tells what it would do.
 use super::{Call, counted};
 use crate::cli::flags::{is_on, positive};

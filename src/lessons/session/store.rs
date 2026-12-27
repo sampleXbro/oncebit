@@ -5,7 +5,7 @@
 //! entries expire.
 use crate::js::{Json, Map, number::base36, parse_json, to_json};
 use crate::sys::fs::{self, IoResult};
-use crate::sys::path::{join, resolve};
+use crate::sys::path::join;
 use crate::sys::{env, retry::is_transient};
 use std::collections::HashSet;
 use std::thread::sleep;
@@ -25,7 +25,7 @@ pub fn short_hash(value: &str) -> String {
 
 /// Tells projects apart in the names of files in the temp folder.
 pub fn root_hash(root: &str) -> String {
-    let root = resolve(&env::cwd(), root);
+    let root = env::absolute(root);
     short_hash(&if cfg!(windows) { root.replace('/', "\\") } else { root })
 }
 
@@ -110,12 +110,14 @@ pub fn update_seen_store(path: &str, update: impl FnOnce(&StoredSeen) -> Option<
     if let Some(next) = update(&read_seen_store(path)) {
         write_seen_store(path, &next);
     }
-    if locked {
+    // It is empty, and a plain `rmdir` is the quick way for that.
+    if locked && fs::remove_dir(&lock).is_err() {
         let _ = fs::remove_all(&lock);
     }
 }
 
-/// False when the lock stays busy; the caller goes on without it.
+/// False when the lock stays busy; the caller goes on without it. A refusal of the system passes only on Windows, where it
+/// means that another process is removing the folder. On Linux it is the folder of another user in `/tmp`.
 fn take_lock(lock: &str) -> bool {
     let take = || -> IoResult<()> {
         fs::make_parent(lock)?;
@@ -125,7 +127,7 @@ fn take_lock(lock: &str) -> bool {
     loop {
         match take() {
             Ok(()) => return true,
-            Err(fail) if fail.code != "EEXIST" && !is_transient(&fail) => return false,
+            Err(fail) if fail.code != "EEXIST" && !(cfg!(windows) && is_transient(&fail)) => return false,
             Err(_) if started.elapsed() >= LOCK_WAIT => return false,
             Err(_) if fs::age_ms(lock).is_some_and(|age| age > LOCK_STALE_MS) => {
                 let _ = fs::remove_all(lock);

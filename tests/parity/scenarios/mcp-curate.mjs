@@ -77,7 +77,7 @@ export default [
     steps: [
       mcp([
         ...EVERY.slice(0, 3), put(graph({ c: ['Rule C.', 'two', SRC] })), ...EVERY,
-        { step: lessons('add', 'Rule D.', '--topic', 'two', '--trigger-file', 'src/a.ts') }, show('two'), EVERY[0],
+        { step: lessons('add', 'Rule D.', '--topic', 'two', '--file', 'src/a.ts') }, show('two'), EVERY[0],
         { step: lessons('deprecate', 'c') }, EVERY[0],
         ...on('{\n<<<<<<< HEAD\n  "a": 1\n=======\n  "a": 2\n>>>>>>> other\n}\n'), ...on('{ "version": 2, '), ...on(''),
         ...on({ ...SMALL, lessons: { a: { rule: '' } }, topics: [] }), ...on('null'), ...on({ ...SMALL, version: 99 }),

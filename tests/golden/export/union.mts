@@ -5,6 +5,7 @@ import { casesOr, load, random, rename, save } from './host.mjs';
 const { stableStringify } = await load('lessons/graph-store');
 const { describeUnreadableBase, describeUnreadableSide, missesMergeResult, unionGraphTexts } = await load('lessons/merge-sides');
 
+const GRAPH = '.agentsmesh/lessons/lessons.json';
 type Obj = Record<string, any>;
 type Text = string | null;
 const { int, pick } = random(Number(process.env.SEED ?? 3));
@@ -124,10 +125,10 @@ function files(union: Obj, ours: Text, theirs: Text): [string, boolean][] {
 save(texts.map(([base, ours, theirs], i) => {
   const union = unionGraphTexts(base, ours, theirs);
   const input = { base, ours, theirs };
-  if (!union.ok) return { ...input, side: union.side, detail: union.detail, newer: union.newerVersion, text: rename(describeUnreadableSide(union)) };
+  if (!union.ok) return { ...input, side: union.side, detail: union.detail, newer: union.newerVersion, text: rename(describeUnreadableSide(union, GRAPH)) };
   const { merged, lessonIds, introduced, baseUnreadable } = union;
   return {
     ...input, merged: stableStringify(merged), keys: ['lessons', 'topics', 'triggers'].map((part) => Object.keys(merged[part])), lessonIds, introduced,
-    ...(baseUnreadable === undefined ? {} : { baseUnreadable, baseText: rename(describeUnreadableBase(baseUnreadable)) }), ...(i % 4 === 0 ? { files: files(union, ours, theirs) } : {}),
+    ...(baseUnreadable === undefined ? {} : { baseUnreadable, baseText: rename(describeUnreadableBase(baseUnreadable, GRAPH)) }), ...(i % 4 === 0 ? { files: files(union, ours, theirs) } : {}),
   };
 }));

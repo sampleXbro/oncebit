@@ -7,9 +7,9 @@ use oncebit::lessons::graph::{Graph, Lesson, Status, Topic, Trigger, TriggerKind
 use std::fs;
 
 mod common;
-use common::{TempDir, is_root};
+use common::{TempDir, is_root, mode, set_mode};
 
-const GRAPH: &str = ".agentsmesh/lessons/lessons.json";
+const GRAPH: &str = ".oncebit/lessons.json";
 
 fn topic(graph: &mut Graph, id: &str) {
     graph.topics.insert(id, Topic { summary: format!("{id}.") });
@@ -59,7 +59,7 @@ fn saves_the_sorted_text_and_leaves_no_other_file() {
     let graph = load_graph(&dir.path()).unwrap();
     assert_eq!(dir.read(GRAPH), serialize_graph(&graph));
     save_graph(&dir.path(), &graph).unwrap();
-    assert_eq!(names(&dir.join(".agentsmesh/lessons")), ["lessons.json"]);
+    assert_eq!(names(&dir.join(".oncebit")), ["lessons.json"]);
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn a_change_is_stored_in_the_current_version() {
     assert_eq!(got, Ok("done"));
     let graph = load_graph(&dir.path()).unwrap();
     assert_eq!((graph.version, graph.topics.len()), (2, 2));
-    assert_eq!(names(&dir.join(".agentsmesh/lessons")), ["lessons.json"], "the lock is given back");
+    assert_eq!(names(&dir.join(".oncebit")), ["lessons.json"], "the lock is given back");
 }
 
 #[test]
@@ -159,30 +159,26 @@ fn a_graph_with_broken_unicode_is_not_changed() {
     assert!(load_graph(&dir.path()).is_ok(), "reading still works");
     let error = add_topic(&dir.path(), "t2").unwrap_err();
     assert_eq!(error.message,
-        ".agentsmesh/lessons/lessons.json holds half of a Unicode pair (such as \\ud83d), which oncebit cannot keep, \
+        ".oncebit/lessons.json holds half of a Unicode pair (such as \\ud83d), which oncebit cannot keep, \
          so nothing was saved. Correct that text first.");
     assert_eq!(dir.read(GRAPH), text);
 }
 
-#[cfg(unix)]
 #[test]
 fn the_file_mode_is_kept_and_a_read_only_graph_is_refused() {
-    use std::os::unix::fs::PermissionsExt;
     if is_root() {
         return;
     }
     let dir = project("npm test");
     let path = dir.join(GRAPH);
-    let set = |mode| fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
-    let mode = || fs::metadata(&path).unwrap().permissions().mode() & 0o777;
-    set(0o600);
+    set_mode(&path, 0o600);
     add_topic(&dir.path(), "t2").unwrap();
-    assert_eq!(mode(), 0o600);
-    set(0o444);
+    assert_eq!(mode(&path), 0o600);
+    set_mode(&path, 0o444);
     let before = dir.read(GRAPH);
     assert_eq!(add_topic(&dir.path(), "t3").unwrap_err().message,
-        ".agentsmesh/lessons/lessons.json is read-only, so nothing was saved. Make it writable \
-         (chmod u+w .agentsmesh/lessons/lessons.json) to change lessons.");
-    assert_eq!((mode(), dir.read(GRAPH)), (0o444, before));
-    assert_eq!(names(&dir.join(".agentsmesh/lessons")), ["lessons.json"]);
+        ".oncebit/lessons.json is read-only, so nothing was saved. Make it writable \
+         (chmod u+w .oncebit/lessons.json) to change lessons.");
+    assert_eq!((mode(&path), dir.read(GRAPH)), (0o444, before));
+    assert_eq!(names(&dir.join(".oncebit")), ["lessons.json"]);
 }

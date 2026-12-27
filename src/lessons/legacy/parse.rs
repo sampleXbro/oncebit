@@ -2,6 +2,7 @@
 use crate::js::{Json, to_json_pretty};
 use crate::lessons::capture::add::AddTriggers;
 use crate::lessons::error::{LessonsError, Result};
+use crate::lessons::graph::shape::is_id;
 
 /// A topic with its rule file and the triggers that all its rules share.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -69,7 +70,6 @@ impl Check {
 
     fn cluster(&mut self, value: &Json) -> Cluster {
         let Some(cluster) = self.object(Some(value)) else { return Cluster::default() };
-        let is_id = |text: &str| !text.is_empty() && text.bytes().all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-'));
         Cluster {
             topic: self.at("topic", |c| c.shaped(cluster.get("topic"), "/^[a-z0-9-]+$/", is_id)),
             file: self.at("file", |c| c.shaped(cluster.get("file"), r"/\.md$/", |text| text.ends_with(".md"))),

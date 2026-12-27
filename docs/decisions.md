@@ -1,6 +1,6 @@
 # Oncebit architecture decisions
 
-Decisions 1 to 5 come from 0.1.2. The others are of 24 to 26 December 2026 and belong to 0.5.0. Revisit them when the evidence below changes. Add a dated decision for a changed boundary and link to the tests that demonstrate the replacement.
+Decisions 1 to 5 come from 0.1.2. The others are of 24 to 27 December 2026 and belong to 0.5.0. The texts of 24 to 26 December name the commands of that time, such as `oncebit lessons query`. [Decision 27](#27-oncebit-is-its-own-product-27-december-2026) explains the new names, and the [command reference](commands.md#older-forms) maps the old ones. Revisit them when the evidence below changes. Add a dated decision for a changed boundary and link to the tests that demonstrate the replacement.
 
 ## 1. One package with separate library and binary targets
 
@@ -38,11 +38,15 @@ A reviewed link identifies a relevant check. It cannot grant permission to execu
 
 ## 6. Two programs, one graph (24 December 2026)
 
+> Still true for a project with AgentsMesh. A project without it has its rules in `.oncebit/`, see [decision 28](#28-a-folder-of-its-own-and-nothing-moves-27-december-2026).
+
 Oncebit writes `.agentsmesh/lessons/lessons.json`. Decision 2 asked for a lossless round trip and for lifecycle, migration and rollback tests before that. The [golden tests](../tests/golden) compare every step with AgentsMesh. The [side-by-side runs](../tests/parity) let the two programs take turns in one project and compare all files. Both take the same lock and write the same bytes, so a team can use either program, and going back needs no conversion.
 
-**Revisit when** AgentsMesh changes the graph version or the lock. Follow the steps in the [port guide](agentsmesh-port.md#follow-a-newer-agentsmesh) before anyone runs the new version next to this one.
+**Revisit when** AgentsMesh changes the graph version or the lock. Follow the steps in the [port guide](agentsmesh-port.md#change-a-behavior) before anyone runs the new version next to this one.
 
 ## 7. A port, not a redesign (24 December 2026)
+
+> Replaced by [decision 27](#27-oncebit-is-its-own-product-27-december-2026). Its condition below is met: Oncebit is the home of the feature now.
 
 The lessons feature copies the results of the host, including odd ones, and proves it with the host's own answers. A better ranking or matcher would make two programs disagree about one graph. The cost is code that imitates JavaScript, such as key order, number format and text units, kept apart in `src/js`.
 
@@ -62,7 +66,7 @@ Every captured lesson changes the graph, so the snapshot of the exact index was 
 
 ## 10. One bad record costs one record (24 December 2026)
 
-A retired lesson in the links, a rule the format cannot hold or a file outside the project used to stop the whole lookup. Now that record is left out and reported. Lessons retire every week, and advice that is optional must not depend on perfect data. Malformed links still fail, because they are mistakes of the author. The [adapter tests](../tests/adapter.test.mjs) cover each case.
+A retired lesson in the links, a rule the format cannot hold or a file outside the project used to stop the whole lookup. Now that record is left out and reported. Lessons retire every week, and advice that is optional must not depend on perfect data. Malformed links still fail, because they are mistakes of the author. (Since [decision 19](#19-validate-helps-to-repair-and-never-repairs-26-december-2026) this holds only for `sync`.) The [adapter tests](../tests/adapter.test.mjs) cover each case.
 
 **Revisit when** reports are ignored in practice. A check in CI could then ask for clean links.
 
@@ -74,9 +78,11 @@ JSON, YAML, SHA-1, patterns, the file lock and the MCP protocol are written here
 
 ## 12. The hook entry keeps the words of AgentsMesh (24 December 2026)
 
+> This holds only for `.agentsmesh/hooks.yaml`. The files of the agents themselves get `oncebit hook`, see [decision 29](#29-init-connects-the-agents-27-december-2026).
+
 `oncebit init --lessons` writes `oncebit agentsmesh lessons hook` into `.agentsmesh/hooks.yaml`. The program ignores the second word. AgentsMesh 0.44 takes a command for its recall hook only when it holds `agentsmesh lessons hook`. It then leaves the hook out of events whose answer the agent never reads. With the short form, a test project got nine such useless entries for Cursor, Copilot, Gemini CLI and Windsurf, and nine lint warnings. Worse, a lesson printed there counts as shown, so the agent would not get it later. The [setup scenarios](../tests/parity/scenarios) hold the entry.
 
-**Revisit when** AgentsMesh recognizes `oncebit lessons hook`. Then write the short form.
+**Revisit when** the oldest AgentsMesh that people use recognizes `oncebit hook`. The next version of AgentsMesh does. Then write the short form.
 
 ## 13. Limits where the host has none (25 December 2026)
 
@@ -110,7 +116,7 @@ We replayed 407 commits of AgentsMesh with two to eight files on its own graph o
 | AgentsMesh, eight files | 14 ms | 27 ms |
 | AgentsMesh, eight files, full outcome log, four that keep failing | 48 ms | 44 ms |
 
-The times are for one call in a running process. Eight files cost more now, because all of them are looked at. The outcome log is read once for the warning, not once for each file. As a new process, with a full log and a patch of 200 files of which 20 keep failing, the hook takes 50 ms here and 337 ms in AgentsMesh.
+The times are for one call in a running process. Eight files cost more now, because all of them are looked at. The outcome log is read once for the warning, not once for each file. As a new process, with a full log and a patch of 200 files of which 20 keep failing, the hook took 50 ms here and 337 ms in AgentsMesh. These are the numbers of that day. [Decision 22](#22-the-hook-does-only-the-work-that-its-answer-needs-26-december-2026) made ours faster.
 
 **A failure is logged for the right file, without secrets.** A failed patch counts for the file that its error names first, else for its own first file. The lines that an error quotes can name other files, so the place counts, not the length of the path. A patch belongs to the project of its first file by path that is in one. Tokens and the values of named secrets (`DB_PASSWORD=…`, `--auth-token …`) are masked before an error goes into the outcome log, and a token is never taken as a program or subcommand. The apostrophe of `can't` is not read as an opening quote, because it hid the words after it and left a quoted password in the text. This is a net for known shapes: a password that looks like a normal word can stay in the log, which is local and ignored by Git.
 
@@ -182,8 +188,172 @@ A second test with real sessions found five small problems in both programs.
 
 **`--topic` stands in each text about a new topic.** `New topic: --new-topic --topic-summary "…"` was read as a replacement for `--topic`. The block is now 1,062 characters long.
 
-**The way back names the merge driver.** AgentsMesh never replaces a driver that it did not set, so after going back Git still called Oncebit. AgentsMesh now prints the command that sets its own driver, or the reason why Git could not start it, and our [guide](lessons.md#use-it-beside-agentsmesh-and-go-back) has the step. We did not teach AgentsMesh the command of Oncebit: a value that a user set must stay.
+**The way back names the merge driver.** AgentsMesh never replaces a driver that it did not set, so after going back Git still called Oncebit. AgentsMesh now prints the command that sets its own driver, or the reason why Git could not start it, and our [guide](lessons.md#use-it-with-agentsmesh) has the step. We did not teach AgentsMesh the command of Oncebit: a value that a user set must stay.
 
 The same changes were made in AgentsMesh on the same day ([decision 7](#7-a-port-not-a-redesign-24-december-2026)). The tests are in [environment.rs](../tests/environment.rs), [recall.rs](../tests/recall.rs) and the [side-by-side scenarios](../tests/parity/scenarios).
 
 **Revisit when** Claude Code no longer loads `CLAUDE_ENV_FILE`, or another host offers such a file. Also when logs show queries with many files where some get no rule.
+
+## 18. After a failure the known rule comes first (26 December 2026)
+
+A second check against the design document of the lessons asked for this: after a failure, show the repair that is known. The hook asked for a new rule instead, although one could be in the graph.
+
+**What the hook does now.** After a failed command or edit it shows up to two rules that this session has not seen, above the request for a new one. First come the rules with a keyword in the lines that name the error. After a failed test these are the name of the test and the line with its error. Then, only when the session has seen no rule for this action yet, the best ones for the file or the command. Before the search, paths are taken out of the line, because a word in a path says nothing about the error. A rule for the error also counts as known when the failure comes back, so the hook does not ask for a second one. Nothing is shown after a tool that a person stopped or that only reads.
+
+**What it brings.** It depends on the triggers. In a real session the hook showed the fix right after `npm test` had failed with `ZoneTableError`, because the lesson had this name as a keyword. We also replayed 60 failures of a real project with 817 lessons. Only three brought a rule, and none of the three was a clear help: hardly any lesson there has the name of an error as a trigger. So the manual for agents now says that a lesson about an error needs this name. When no rule fits, nothing is shown and nothing is lost.
+
+**What we tried and left out.** The hook looks for keywords in the new text of an edit. We also tried the old text, and the lines around a change in a Codex patch, on 1,200 real edits for each. The answer changed for 109 edits and 582 patches. Almost as many rules were lost as won (76 won and 67 lost, 475 won and 441 lost), because they take the same five places. We saw no gain, so the hook reads only what is new.
+
+**Codex does not say that a command failed.** Its event after a command holds only the printed text, without an exit code, and it has no event for a failure ([openai/codex#24907](https://github.com/openai/codex/issues/24907)). Words such as "error" are in many good outputs, so we do not guess. In Codex the rules come before the action, and the root rule asks the agent to save a lesson.
+
+**E-mail addresses stay out of the logs.** The outcome log and the hints mask them now, like tokens.
+
+The same changes were made in AgentsMesh on the same day ([decision 7](#7-a-port-not-a-redesign-24-december-2026)). The tests are in [known_rules.rs](../tests/known_rules.rs) and the [side-by-side scenarios](../tests/parity/scenarios/hook-known.mjs).
+
+**Revisit when** Codex sends the exit code, or when the outcome log shows that these rules do not stop the next failure.
+
+## 19. `validate` helps to repair, and never repairs (26 December 2026)
+
+A file moves, and its rule is lost without a sound. Two checks were possible only with Node.js, or only by hand.
+
+- **A renamed file.** `lessons validate` already said that a path is gone. Now it also names the new path, when Git shows one that is still there. It follows several renames in the order of time. It says nothing for a glob or after a deletion, because no name is better than a wrong one.
+- **The links.** `lessons validate` reads `.oncebit/links.json`, when the project has one. It names links to lessons that are gone or retired, to files that moved, and to functions whose name is no longer in the file. These are warnings: links are advice and must not stop a merge. Without the file the output is the one of AgentsMesh.
+- **One bad link costs one link.** This changes a part of [decision 10](#10-one-bad-record-costs-one-record-24-december-2026). A lookup leaves a malformed link out and says so on standard error. `sync` still refuses the whole file, because there the author is present. A file that is no list still stops the lookup.
+
+We do not change the graph by ourselves. A path of the same name can mean another thing after a move, and only a person or an agent who reads the rule can tell.
+
+**What we did not build.** The design document also describes a fingerprint of each function, trusted test selectors and a check that runs against the broken and the repaired version. No agent sends function names or check ids to its hooks today, so nothing could use them. The simple check of the name finds the common case.
+
+Three smaller ideas of that document are left out as well:
+
+- **Evidence as a record** with revision, assertion, input and result. Evidence is a short free text, as in AgentsMesh. Of 695 lessons in a real graph 150 had none at all, so more fields would only be more empty fields.
+- **A mark for a temporary exception.** `lessons deprecate` ends an exception, and `--rationale` can say why it was made. A mark that nothing reads would change no answer.
+- **50 to 150 tokens for each recall.** One rule takes about 90 tokens in a real graph, so one rule meets the target and five do not. The hook shows up to five, because an edit often has more than one rule that fits. On unrelated work it prints nothing. A team that wants less sets `recallMaxTokens`.
+
+**Revisit when** a host sends the name of the function or of the failed test.
+
+## 20. No automatic learning (25 December 2026)
+
+The roadmap planned drafts of lessons from verified repairs for 0.6.0. The owner of the project decided against it. An agent or a person writes each lesson, after the hook has reminded them, and the review of the graph file is the approval. So there is no queue of candidates, no mark for unverified lessons and no text that a program wrote.
+
+**Revisit when** a trial on real tasks shows that many lessons are never written.
+
+## 21. One program for every system, written for people who have only one (26 December 2026)
+
+Oncebit was built and tested on one Mac. The code had branches for Windows and Linux that nobody had read again. A review found faults that a user would meet on the first day, so these rules hold now:
+
+- **One form for each path.** `C:\a`, `\\?\C:\a` and `/C:/a` name one file and are written the same way. Without this a lesson for `src/a.ts` would not match on Windows.
+- **A file that another program holds open** gets a second try for less than half a second on Windows. Elsewhere a refusal is final, so nobody waits.
+- **The merge driver never loses a branch.** Its command calls Oncebit when the shell of Git finds it, and else `git merge-file`. Git has no fallback for a driver that does not start: it leaves our side without conflict marks, and the next `git add` drops the other branch. Setup also replaces the older command.
+- **The project is found even when the host names a wrong folder.** The hook then looks in `CLAUDE_PROJECT_DIR` and in the working folder.
+- **Windows and WSL on one project.** Both have the same computer name and different process numbers. So a lock from the other side counts only by its age. Only Linux writes the start time of a process into the lock, so the lock itself shows its side, and its format did not change.
+
+The rules for Windows are plain functions with the system as an argument, so their tests run on every computer. [check-cfg.sh](../scripts/check-cfg.sh) compiles the program and all tests as on a system that is not Unix. This finds code that does not compile, not code that is wrong. Only the [runs on real systems](../.github/workflows/ci.yml) can show that. The tests are in [systems.rs](../tests/systems.rs), [windows.rs](../tests/windows.rs), [hook_folder.rs](../tests/hook_folder.rs) and [merge_driver.rs](../tests/merge_driver.rs).
+
+**Revisit when** the first runs on Windows and Linux show something else.
+
+## 22. The hook does only the work that its answer needs (26 December 2026)
+
+A project that is in use for months has a large graph and thousands of log rows, and the hook runs before every action. So the outcome log is read once per call, and a row is parsed only when a look at the raw line cannot rule it out. A line with a backslash always goes to the parser. The words of the rules are counted only for the words of the query. A glob is parsed only when its first folder and its end fit the path.
+
+Answers, files and the limits for hostile input stay the same: more than 10,000 random calls gave no difference between the program before and after. An edit in a project with 817 lessons and a log of 1.6 MB fell from 42 to 11 ms, see [validation](../VALIDATION.md#how-long-an-agent-waits). A [test](../tests/work.rs) counts the parsed rows, globs and rules in place of the time, so it does not depend on the computer.
+
+The release build still unwinds on a panic, because the hook and the MCP server catch it: a bug here must never stop the agent. The program does not compile with `panic = "abort"`.
+
+**Revisit when** the reading of the graph itself, now the largest part of an edit, becomes too slow.
+
+## 23. A release builds the programs, and Git holds none (26 December 2026)
+
+The repository held a built program for one kind of Mac and a list of checksums. Nobody could check how it was made, and it was old after each change. Now a tag starts a build for six targets, and the result goes into the release with checksums and a proof of its origin. The [guide for releases](releasing.md) has the steps.
+
+- **A release is built like the change that was tested.** `ci.yml` and `release.yml` call the same `build.yml`. The version of the compiler stands there and is raised by hand.
+- **Homebrew gets bottles** made from the ready archives. With an archive alone, Homebrew asks for current Command Line Tools even when nothing is compiled, and refuses to install on many Macs. One bottle serves macOS 11 and newer.
+- **The Linux programs need no other library** (musl), so they run on Alpine and on old systems too.
+- **The install scripts change no settings.** They write one file and print the command that adds its folder to the PATH. Only `-AddToPath` on Windows changes the PATH of the user.
+
+**Revisit when** Oncebit has enough users for Homebrew's own collection.
+
+## 24. Oncebit is free software under the MIT License (26 December 2026)
+
+The owner of the project chose MIT, the license of AgentsMesh. [LICENSE](../LICENSE) names "Oncebit Contributors". It also keeps the copyright line of AgentsMesh, because the lessons feature is a port and MIT asks for that line in every copy. [NOTICE](../NOTICE) names the Unicode data in the program too. Every archive of a release holds both files.
+
+## 25. Only the newest release gets security fixes (26 December 2026)
+
+The owner of the project chose this rule, and [SECURITY.md](../SECURITY.md) says it to users. A fix goes into the next release together with an advisory, and older versions get none. One person can keep this promise, and an update needs no change in a project.
+
+**Revisit when** a new version asks users to change something in their projects.
+
+## 26. The website is built by our own small program (26 December 2026)
+
+A static site needs Markdown, a frame and a list of pages. `website/build.mjs` does that with Node.js alone, so there is no package to update and no supply chain to trust, as in the program itself. The pages load nothing from another host, set no cookies and have no analytics.
+
+- **The manual, the command reference and the changelog are not copied.** The site renders `docs/lessons.md`, `docs/commands.md` and `CHANGELOG.md`.
+- **The 3D scene is our own WebGL code.** A 3D library alone is many times larger than the whole page. One small scene with a fixed set of shapes needs about 12 kB, and there is nothing to download or to update.
+- **A phone draws nothing by itself.** The scene and the moving parts of the page start paused on a device with a touch screen as its main pointer, and when the system asks for less motion. A button starts them. A still picture costs no battery.
+- **The address is an option.** GitHub Pages and an own domain use the same files.
+- **The tests know the rules for search engines**: one title, one description and one canonical address per page, no dead link, a true sitemap.
+
+**Revisit when** the site needs a search field, a second language or manuals for several versions.
+
+## 27. Oncebit is its own product (27 December 2026)
+
+The owner of the project decided this: Oncebit is a library and program of its own, and AgentsMesh can use it. So the word `lessons` in `oncebit lessons query` said nothing. The lessons are the whole product.
+
+- **Each command stands right behind `oncebit`,** and each option has a short form: `oncebit query -f src/app.ts`.
+- **One word means one thing.** `query` and `add` share `--file`, `--cmd`, `--keyword` and `--always`. The MCP tools use the same words, and each field is listed once.
+- **A new topic needs one option.** `--topic-summary` makes it. In real sessions agents failed on the pair `--new-topic --topic-summary` again and again.
+- **The commands of the exact index are behind `oncebit index`.** They are for programs, and `validate` had two meanings.
+- **Every old form still works,** without a message. It stands in rule files, hooks and Git settings of existing projects. The help shows only the form of today. The [command reference](commands.md#older-forms) lists the old ones.
+- **One table holds all commands and options** ([commands.rs](../src/cli/commands.rs)). The parser, the checks, the help and the command reference are made from it, so they cannot disagree.
+
+**Oncebit is the specification of the lessons feature now,** not AgentsMesh. A change starts here. Until AgentsMesh uses this program, it has its own copy with the same commands. The [recorded answers](../tests/golden) and the [side-by-side runs](../tests/parity) prove that both still read and write the same rules, because two programs that agree are a stronger test than one.
+
+This replaces decision 7 and changes decisions 6 and 12. The tests are in [args.rs](../tests/args.rs), [cli.rs](../tests/cli.rs) and [commands_doc.rs](../tests/commands_doc.rs).
+
+**Revisit when** AgentsMesh takes `oncebit` as a dependency. Then its copy goes away, and the recorded answers belong to this repository alone.
+
+## 28. A folder of its own, and nothing moves (27 December 2026)
+
+A new user would ask what `.agentsmesh/lessons/` is. So a project without AgentsMesh gets `.oncebit/`. Its rules, settings, ignore lines and the name of the merge driver are all in this folder, and the `.gitignore` of the project stays as it was.
+
+Oncebit takes the first place that fits:
+
+1. `.oncebit/`, when it holds rules or settings.
+2. `.agentsmesh/lessons/`, when it is there, or when the project has an `agentsmesh.yaml`.
+3. `.oncebit/`.
+
+So an existing project changes nothing. When both places hold rules, `init` and `validate` name the one that counts.
+
+**What we did not choose.** Always `.agentsmesh/lessons/`: a product of its own needs no folder of another one. And moving old projects: an AgentsMesh of today would find no rules there. The tests are in [place.rs](../tests/place.rs).
+
+**Revisit when** nobody uses an AgentsMesh before the version that reads `.oncebit/`.
+
+## 29. `init` connects the agents (27 December 2026)
+
+`init` wrote only files for AgentsMesh, which no agent reads. A person without AgentsMesh had to copy three things by hand for each agent. Now `init` finds the agents that the project uses, or takes `--agent <name>`, and writes the hook, the skill and a short marked block into the instructions.
+
+- **The text of the user stays.** Oncebit changes only its own block and its own hook entries. A settings file with comments, a file that is not UTF-8, or one whose `hooks` hold a key twice, is left alone, and the output says what to add by hand. A full disk leaves the old text: the new one takes its place in one step.
+- **Entries of the user count.** Two hook entries for different tools are two halves, so both stay. One of ours goes only when another one runs for the same calls and its line does nothing else. The full path of the program stays, too.
+- **The block goes where the agent reads it.** Imports with `@` count from the folder of their file, and not in a code block. The names in the settings of Gemini CLI count.
+- **A second run changes nothing.**
+- **It never writes the settings of a person,** only those of the project. In the home folder it refuses.
+- **In a project with `agentsmesh.yaml`** it writes the neutral files in `.agentsmesh/`, and `agentsmesh generate` brings them to the agents. Two programs must not write the same settings.
+
+The tests are in [init_agents.rs](../tests/init_agents.rs) and [init_hooks.rs](../tests/init_hooks.rs). The entries were compared with the manuals of the five agents on 27 December 2026.
+
+**Revisit when** an agent changes the place or the form of its hooks.
+
+## 30. npm brings the program, and downloads nothing by itself (27 December 2026)
+
+Many people who use coding agents have Node.js and no package manager for programs. So there is an npm package `oncebit` for npm, yarn and pnpm.
+
+- **One small package, and one with the program for each system.** The small one, `oncebit`, names the others (`@oncebit/darwin-arm64` and five more) as optional dependencies, and the package manager installs only the one that fits. There is no install script: pnpm blocks them, and many teams switch them off.
+- **A call goes through Node.js.** The command is a short script that starts the program. On an Apple laptop this took 36 ms in place of 3 ms. Hooks run before every action, so the texts name Homebrew, Scoop and the install scripts first.
+- **On Windows npm makes `oncebit.cmd` and no `.exe`.** Claude Code starts only an `.exe` without a shell, and so do some MCP clients. `init` then writes the hook for a shell. The texts send Windows users to Scoop or `install.ps1`.
+- **No token is stored.** The release workflow publishes with a short login that npm gives to this workflow only, and npm shows a signed proof of origin. This works from the second version on, because npm wants a package that exists.
+- **Install it for the whole computer.** Hooks and Git start `oncebit` by its plain name. A package that is only in one project is not on the PATH, and `init` says so.
+- **Homebrew does not run on Windows.** Its [documentation](https://docs.brew.sh/Homebrew-on-Linux) names macOS, Linux and WSL 2. On Windows npm, Scoop and `install.ps1` are the native ways.
+
+The [test](../tests/release/npm.test.mjs) installs the packages with npm, pnpm, Yarn 1 and Yarn 4 from a registry on the same computer. It first asks each tool which registry it would use, so that no test can reach the public one.
+
+**Revisit when** npm can put a program on the PATH without a script around it.

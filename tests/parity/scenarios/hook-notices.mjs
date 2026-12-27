@@ -8,13 +8,13 @@ const seed = {
   }),
 };
 const OFF = 'so lesson recall is off.';
-const CORRUPT = `oncebit lessons: ${GRAPH} is unreadable (corrupt), ${OFF} Run \`oncebit lessons validate\`.`;
-const CONFLICT = `${GRAPH} has an unresolved merge conflict, ${OFF} Resolve it, then run \`oncebit lessons validate\`.`;
+const CORRUPT = `oncebit: ${GRAPH} is unreadable (corrupt), ${OFF} Run \`oncebit validate\`.`;
+const CONFLICT = `${GRAPH} has an unresolved merge conflict, ${OFF} Resolve it, then run \`oncebit validate\`.`;
 const newer = (version) =>
   `${GRAPH} is schema version ${version}, newer than this oncebit can read, ${OFF} Upgrade oncebit.`;
 const older = (version) =>
-  `oncebit lessons: the installed oncebit (0.44.0) is older than the one this project was generated with (${version}), ` +
-  'so lesson recall may be incomplete. Upgrade oncebit.';
+  `oncebit: this project was generated with AgentsMesh ${version}, newer than the 0.44.0 that this oncebit follows, ` +
+  'so lesson recall may be incomplete. Look for a newer oncebit.';
 
 const LOCK = '.agentsmesh/.lock';
 /** A lock as AgentsMesh writes it; `version` is YAML text. */
@@ -103,8 +103,7 @@ export default [
     files: { ...seed, [GRAPH]: '{' },
     steps: ['devDependencies', 'peerDependencies'].map((field) => ({
       ...says(after('package.json', { [field]: { agentsmesh: '^0.44.0' } }, field), OFF),
-      // Our program is always started from PATH, the other one through npx.
-      view: (text) => text.replace('`npx --no --offline oncebit lessons', '`oncebit lessons'),
+      // Our program is always started from PATH, the other one through npx (see normalize.mjs).
     })),
   },
 ];

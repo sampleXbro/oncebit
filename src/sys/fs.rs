@@ -1,42 +1,12 @@
 //! File access. Its failures have the texts of Node.js.
 use super::env::{now_ms, pid};
 pub use super::fail::{IoFail, IoResult, describe, fail};
+pub use super::read::{MAX_TEXT_BYTES, read_any, read_text, read_utf8};
+use super::links;
 use super::path::{dirname, from_system};
 use super::retry::retry_transient;
 use std::fs;
-use std::io::{self, ErrorKind, Read, Write};
-
-/// Node.js has no longer text, so AgentsMesh cannot use a larger file either.
-pub const MAX_TEXT_BYTES: u64 = 0x1fff_ffe7;
-
-/// Reads the text of a file, but not through a link to a device: in a cloned project it may lead to one that never ends,
-/// or to the terminal of the user.
-pub fn read_text(path: &str) -> IoResult<String> {
-    if is_link(path) && fs::metadata(path).is_ok_and(|meta| !meta.is_file() && !meta.is_dir()) {
-        return Err(IoFail { code: "EINVAL", message: format!("EINVAL: not a regular file, open '{path}'") });
-    }
-    read_any(path)
-}
-
-/// Reads text, also from a pipe. Bytes that are not UTF-8 become U+FFFD, as in Node.js.
-pub fn read_any(path: &str) -> IoResult<String> {
-    let explain = |e: io::Error| match e.kind() {
-        ErrorKind::IsADirectory => fail(&e, "read", "", None),
-        _ => fail(&e, "open", path, None),
-    };
-    let file = fs::File::open(path).map_err(explain)?;
-    let size = file.metadata().map_or(0, |meta| meta.len());
-    let mut bytes = Vec::new();
-    if size <= MAX_TEXT_BYTES {
-        // A pipe has no size.
-        file.take(MAX_TEXT_BYTES + 1).read_to_end(&mut bytes).map_err(explain)?;
-    }
-    if size.max(bytes.len() as u64) > MAX_TEXT_BYTES {
-        let message = "Cannot create a string longer than 0x1fffffe8 characters".into();
-        return Err(IoFail { code: "ERR_STRING_TOO_LONG", message });
-    }
-    Ok(String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
-}
+use std::io::{ErrorKind, Write};
 
 pub fn write_text(path: &str, text: &str) -> IoResult<()> {
     fs::write(path, text).map_err(|e| fail(&e, "open", path, None))
@@ -81,8 +51,8 @@ pub fn set_mode(path: &str, mode: fs::Permissions) -> IoResult<()> {
 
 pub fn is_writable(path: &str) -> bool {
     match fs::metadata(path) {
-        // Opening a pipe waits for a reader, maybe forever.
-        Ok(meta) if !meta.is_file() => !meta.permissions().readonly(),
+        // Opening a pipe waits for a reader, maybe forever. On Windows another program can have the file open.
+        Ok(meta) if cfg!(windows) || !meta.is_file() => !meta.permissions().readonly(),
         _ => fs::OpenOptions::new().append(true).open(path).is_ok(),
     }
 }
@@ -136,13 +106,10 @@ pub fn replace_text(path: &str, text: &str) -> IoResult<()> {
 
 /// `realpathSync`
 pub fn real_path(path: &str) -> IoResult<String> {
-    let real = fs::canonicalize(path).map_err(|e| fail(&e, "lstat", path, None))?;
-    let text = from_system(real);
-    Ok(match text.strip_prefix("//?/") {
-        // A shared folder of the network.
-        Some(real) if real.starts_with("UNC/") => format!("/{}", &real[3..]),
-        Some(real) => real.to_string(),
-        None => text,
+    fs::canonicalize(path).map(from_system).or_else(|e| {
+        // Windows does not know the real names on some RAM disks (1). Node.js follows the links itself.
+        let walked = if cfg!(windows) && e.raw_os_error() == Some(1) { links::real_path(path) } else { None };
+        walked.ok_or_else(|| fail(&e, "lstat", path, None))
     })
 }
 

@@ -4,7 +4,7 @@
 use crate::js::text::{cmp, lower};
 use crate::lessons::graph::Graph;
 use crate::lessons::matching::{active_lessons, query_lessons};
-use crate::lessons::text::terms::{bm25, build_corpus, terms, tokenize};
+use crate::lessons::text::terms::{Corpus, bm25, terms, tokenize};
 use crate::lessons::types::{Matched, Query};
 use std::collections::HashSet;
 
@@ -29,11 +29,11 @@ pub struct MatchResult<'g> {
     pub lexical_count: usize,
 }
 
-/// The lessons for a query. Every recall starts here.
-pub fn match_lessons<'g>(graph: &'g Graph, query: &Query) -> MatchResult<'g> {
+/// The lessons for a query, whose terms the corpus holds. Every recall starts here.
+pub fn match_lessons<'g>(graph: &'g Graph, query: &Query, corpus: &Corpus) -> MatchResult<'g> {
     let mut matches = query_lessons(graph, query);
     let by_words = match query {
-        Query { keyword: Some(task), file: None, command: None } => lexical_candidates(graph, task, &matches),
+        Query { keyword: Some(task), file: None, command: None } => lexical_candidates(graph, task, &matches, corpus),
         _ => Vec::new(),
     };
     let lexical_count = by_words.len();
@@ -41,7 +41,7 @@ pub fn match_lessons<'g>(graph: &'g Graph, query: &Query) -> MatchResult<'g> {
     MatchResult { matches, lexical_count }
 }
 
-fn lexical_candidates<'g>(graph: &'g Graph, task: &str, triggered: &[Matched]) -> Vec<Matched<'g>> {
+fn lexical_candidates<'g>(graph: &'g Graph, task: &str, triggered: &[Matched], corpus: &Corpus) -> Vec<Matched<'g>> {
     let task = tokenize(task);
     let telling: HashSet<&str> = task.iter().map(String::as_str).filter(|term| !is_generic(term)).collect();
     if telling.len() < LEXICAL_MIN_TERMS {
@@ -49,8 +49,7 @@ fn lexical_candidates<'g>(graph: &'g Graph, task: &str, triggered: &[Matched]) -
     }
     let known: HashSet<&str> = triggered.iter().map(|matched| matched.id).collect();
     let is_candidate = |matched: &Matched| !known.contains(matched.id) && shares_enough(&matched.lesson.rule, &telling);
-    let corpus = build_corpus(graph);
-    let score = |matched: Matched<'g>| (bm25(&task, &matched.lesson.rule, &corpus), Matched { lexical: true, ..matched });
+    let score = |matched: Matched<'g>| (bm25(&task, &matched.lesson.rule, corpus), Matched { lexical: true, ..matched });
     let mut scored: Vec<(f64, Matched)> = active_lessons(graph, false).filter(is_candidate).map(score).collect();
     scored.sort_by(|(a_score, a), (b_score, b)| b_score.total_cmp(a_score).then_with(|| cmp(a.id, b.id)));
     scored.truncate(LEXICAL_LIMIT);
@@ -63,6 +62,14 @@ fn is_generic(term: &str) -> bool {
 
 fn shares_enough(rule: &str, telling: &HashSet<&str>) -> bool {
     let rule = lower(rule);
-    let shared: HashSet<&str> = terms(&rule).filter(|term| telling.contains(term)).collect();
-    shared.len() >= LEXICAL_MIN_TERMS
+    let mut shared: Vec<&str> = Vec::new();
+    for term in terms(&rule).filter(|term| telling.contains(term)) {
+        if !shared.contains(&term) {
+            shared.push(term);
+        }
+        if shared.len() >= LEXICAL_MIN_TERMS {
+            return true;
+        }
+    }
+    false
 }

@@ -1,0 +1,29 @@
+.code, .term { position: relative; overflow: hidden; border-radius: .9rem; background: var(--ink); color: #f1ebf7; --copy: #f1ebf7 }
+.code.one { padding-right: 4.4rem }
+pre { margin: 0; padding: 1.1rem 1.3rem; overflow-x: auto; font: 400 .95rem/1.65 var(--mono); font-variant-ligatures: none; tab-size: 2 }
+.code:not(.one) pre { padding-right: 5rem }
+.code.diff pre { padding-right: 1.3rem; white-space: pre-wrap }
+pre code { font: inherit }
+pre:focus-visible { outline: 3px solid var(--glow); outline-offset: -4px }
+.term figcaption { padding: .8rem 1.3rem 0; font-weight: 600; font-size: .9rem; color: #b9aac7 }
+.term pre { white-space: pre-wrap; overflow-wrap: anywhere }
+.line { display: block; padding-left: 2ch; text-indent: -2ch }
+.sign { color: #b9aac7; user-select: none }
+.rule::before { content: "› " }
+.cmd { color: var(--white); font-weight: 600 }
+.dim { color: #b9aac7 }
+.good, .str { color: #9fe8c0 }
+.bad { color: var(--glow) }
+.rule, .key { color: var(--yellow) }
+.copy { position: absolute; top: .55rem; right: .55rem; padding: .3rem .7rem; border: 1px solid #ffffff40; border-radius: .5rem; background: #2c1d39; box-shadow: 0 0 .5rem .6rem var(--ink); color: var(--copy); font: 600 .82rem var(--text); cursor: pointer }
+.copy:hover { background: var(--yellow); color: var(--ink) }
+.copy:focus-visible { outline-color: var(--yellow) }
+/* On phones the button stands below. A bright edge shows that a long line goes on. */
+@media (max-width: 40rem) {
+  .code, .code.one { padding: 0 }
+  .code:has(.copy) { padding-bottom: 1rem }
+  .code pre, .code:not(.one) pre { padding-right: 1.3rem; padding-bottom: .7rem; font-size: .88rem }
+  .code:not(.one, .diff) pre { background: linear-gradient(90deg, var(--ink) 1rem, #1b102400) 0 0 / 3rem 100%, linear-gradient(-90deg, var(--ink) 1rem, #1b102400) 100% 0 / 3rem 100%, linear-gradient(90deg, #ffffff38, #fff0) 0 0 / .8rem 100%, linear-gradient(-90deg, #ffffff38, #fff0) 100% 0 / .8rem 100%; background-repeat: no-repeat; background-attachment: local, local, scroll, scroll }
+  .code.one pre { white-space: pre-wrap; overflow-wrap: anywhere }
+  .code .copy { position: static; margin-left: 1.3rem }
+}

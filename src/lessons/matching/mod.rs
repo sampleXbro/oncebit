@@ -6,7 +6,7 @@ pub mod keyword;
 pub mod normalize;
 pub mod signal;
 
-use super::glob::get_glob_matcher;
+use super::glob::{cannot_match, get_glob_matcher};
 use super::graph::{Graph, Lesson, Trigger, TriggerKind};
 use super::types::{Matched, Query, WorkBudget};
 use crate::js::text;
@@ -46,7 +46,8 @@ impl<'q> QueryMatcher<'q> {
     fn matches(&mut self, kind: TriggerKind, pattern: &str) -> bool {
         match kind {
             TriggerKind::FileGlob => self.query.file.as_ref().is_some_and(|file| {
-                get_glob_matcher(pattern).is_some_and(|glob| glob.test(file, self.globs.as_mut()))
+                !cannot_match(pattern, file)
+                    && get_glob_matcher(pattern).is_some_and(|glob| glob.test(file, self.globs.as_mut()))
             }),
             TriggerKind::CommandPattern => self.query.command.as_ref().is_some_and(|command| {
                 get_command_matcher(pattern).is_some_and(|regex| regex.test(command, &mut self.commands))

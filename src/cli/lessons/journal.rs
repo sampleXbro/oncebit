@@ -1,4 +1,4 @@
-//! `lessons journal`: every lesson in the order of its date.
+//! `oncebit list`: every lesson in the order of its date.
 use super::{Call, setup_hint};
 use crate::cli::outcome::{Line, Outcome};
 use crate::js::{Json, text};

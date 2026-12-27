@@ -121,10 +121,10 @@ fn an_id_that_could_not_be_read_again_is_not_saved() {
         Ok(())
     });
     save(300).unwrap();
-    let before = dir.read(".agentsmesh/lessons/lessons.json");
+    let before = dir.read(".oncebit/lessons.json");
     let refused = save(301).unwrap_err();
     assert!(refused.message.contains("has more than 300 characters"), "{refused}");
-    assert_eq!(dir.read(".agentsmesh/lessons/lessons.json"), before);
+    assert_eq!(dir.read(".oncebit/lessons.json"), before);
 }
 
 const REPLACE: ImportOptions = ImportOptions { existing: Existing::Replace, migrated_at: "2026-01-01", keep_old_store: false };

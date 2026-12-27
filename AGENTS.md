@@ -1,24 +1,28 @@
 # Working on Oncebit
 
-Oncebit 0.5.0 holds two parts in one Rust crate: a complete port of AgentsMesh Lessons 0.44 and a small exact index with an optional Node adapter. No external crates, no unsafe code.
+Oncebit 0.5.0 gives coding agents the rules that a team has learned. One Rust crate holds two parts: the lessons, which are the product, and a small exact index for programs, with an optional Node adapter. No external crates, no unsafe code.
 
 ## Find the right module
 
-- **Lessons** — `src/lessons/` holds the feature, `src/cli/` its commands, `src/mcp/` the server. The [port guide](docs/agentsmesh-port.md) maps each host module to ours. `src/js`, `src/sys` and `src/yaml` are the shared base: look there before you write a helper.
-- **Exact index** — `src/lib.rs` exports the public API. Change values and paths in `model.rs`, retrieval in `index.rs` and text records in `format.rs`. Keep this core independent of I/O, host schemas and session state. `src/main.rs` dispatches, `storage.rs` writes standalone stores, `agentsmesh.rs` and `projection.rs` read the shared graph.
+- **Commands** — one table in `src/cli/commands.rs` holds every command, option, short form and older form. The parser, the checks and the help read it, and `tests/commands_doc.rs` compares it with [docs/commands.md](docs/commands.md).
+- **Lessons** — `src/lessons/` holds the feature, `src/cli/lessons/` its commands, `src/mcp/` the server. `graph/place.rs` alone decides between `.oncebit/` and `.agentsmesh/lessons/`. `init/agents.rs` lists the agents that `init` connects. The [port guide](docs/agentsmesh-port.md) maps each module of AgentsMesh to ours. `src/js`, `src/sys` and `src/yaml` are the shared base: look there before you write a helper.
+- **Exact index** — `src/lib.rs` exports the public API. Change values and paths in `model.rs`, retrieval in `index.rs` and text records in `format.rs`. Keep this core independent of I/O, host schemas and session state. `src/exact.rs` runs the `index` commands, `storage.rs` writes standalone stores, `agentsmesh.rs` and `projection.rs` read the shared graph.
 - **Adapter** — `adapters/agentsmesh/index.mjs` is the public entry. Keep graph conversion pure, cache writes in `cache.mjs` and TypeScript declarations aligned.
+- **Install and release** — `install.sh` and `install.ps1` for people, `packaging/` for npm, Homebrew and Scoop, `scripts/` for packing and publishing, `.github/workflows/` for the runs on every system. `tests/release_files.rs` keeps their names in line. [docs/releasing.md](docs/releasing.md) explains the steps.
+- **Website** — `website/`. Read its [README](website/README.md) before you change a text: it names three sentences that are wrong and must not come back. A new command, agent or limit changes the pages too. `tests/pages.rs` checks each command on a page.
 
 ## Preserve behavior
 
-- **Lessons: AgentsMesh is the specification.** Same ids, order, texts, exit codes and file bytes. An intended difference needs a row in the port guide.
+- **Oncebit is the specification** ([decision 27](docs/decisions.md#27-oncebit-is-its-own-product-27-december-2026)). AgentsMesh has the same feature and works in the same projects at the same time. So ids, order, texts, exit codes and file bytes stay equal: change both, or add a row to the intended differences of the port guide.
+- **An older form never breaks.** Old commands, options, MCP fields, variables and files stand in projects of other people. The help shows only the form of today.
 - Never give a pattern from a graph to `js::Regex`. Use `lessons::linear`, which has a step budget.
 - Recall and hooks never fail loudly and never write into the project, except for the documented logs. Record only delivered lessons as shown. Remove shown lessons before ranking and limits.
 - Every change of the graph goes through `graph::mutate`. Two exceptions: `union::resolve` saves under the same lock, and the merge driver writes the file that Git names. Never run or evaluate text from a lesson.
 - A cloned project is not trusted. Never write through a link that leads out of it (`sys::contain`, `graph::dir_guard`), and never let a small file fill the memory ([decision 13](docs/decisions.md)).
 - Exact index: rank checks, then qualified symbols, then files. Break ties by fewer lessons per target, then ID. Keep ordinary recall on optional lookup failure. Cache files are disposable.
-- Maintain [architecture](ARCHITECTURE.md), [contracts](docs/contracts.md), [decisions](docs/decisions.md) and the [lessons guide](docs/lessons.md) with every change they describe.
+- Maintain [architecture](ARCHITECTURE.md), [contracts](docs/contracts.md), [decisions](docs/decisions.md) and the [manual](docs/lessons.md) with every change they describe.
 - Source files stay at or below 200 lines. Comments are short and give a reason.
 
 ## Verify changes
 
-Run `./scripts/check.sh` from the root of the repository. Write the expected result first: a golden case from the host, or a side-by-side scenario. See [validation](VALIDATION.md) for the inputs of the host comparison. Report skipped checks. For releases, refresh [README](README.md), validation results, the packaged binary and `SHA256SUMS`. Test a fresh clone, and once with another `TMPDIR`: no recorded answer may depend on the place of the temporary folder.
+Run `./scripts/check.sh` from the root of the repository. Write the expected result first: a test, a golden case or a side-by-side scenario. Without a Windows computer run `./scripts/check-cfg.sh` too: it finds a test that would not compile there. See [validation](VALIDATION.md) for the inputs of the comparison with AgentsMesh. Report skipped checks. A change that a user can see needs a line in [CHANGELOG.md](CHANGELOG.md). Git holds no built program: a release builds them. Test a fresh clone, and once with another `TMPDIR`: no recorded answer may depend on the place of the temporary folder.

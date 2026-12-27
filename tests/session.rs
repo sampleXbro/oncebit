@@ -1,7 +1,7 @@
 //! What a session remembers, step by step, against answers of AgentsMesh.
 mod common;
 
-use common::{Report, TempDir, golden, list, text};
+use common::{Report, TempDir, golden, is_root, list, set_mode, text};
 use oncebit::js::number::{num, round};
 use oncebit::js::{Json, to_json};
 use oncebit::lessons::session::cache::{clear_seen_for_session_start, commit_seen, open_session_dedup};
@@ -112,4 +112,26 @@ fn a_new_host_session_also_forgets_the_agents_own_recalls() {
 fn nothing_is_remembered_when_that_is_switched_off() {
     let options = SessionOptions { id: Some("s1"), no_dedup: true, ttl_ms: None };
     assert!(open_session_dedup("/project", options).is_none());
+}
+
+/// In `/tmp` of Linux the folder can belong to another user. Waiting for it would delay every single recall.
+#[test]
+fn a_folder_that_cannot_be_written_costs_no_time() {
+    use oncebit::lessons::session::store::update_seen_store;
+    if is_root() {
+        return;
+    }
+    let dir = TempDir::new();
+    let stored = dir.write("seen/s1.json", "[\"a\"]");
+    set_mode(dir.join("seen"), 0o555);
+    let started = std::time::Instant::now();
+    let mut known = Vec::new();
+    update_seen_store(&stored, |seen| {
+        known.clone_from(&seen.ids);
+        None
+    });
+    let waited = started.elapsed();
+    set_mode(dir.join("seen"), 0o755);
+    assert_eq!(known, ["a"]);
+    assert!(waited.as_millis() < 1000, "{waited:?}");
 }

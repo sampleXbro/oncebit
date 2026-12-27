@@ -12,5 +12,5 @@ pub fn merge_staging_notice(project: &Project, command: Option<&str>) -> Option<
     command.filter(|command| may_stage_graph(command, &project.start, &graph_file_path(root)))?;
     let problem = problem_from_load_and_git(root, project.graph())?;
     let is_conflict = problem.kind == ProblemKind::Conflict;
-    is_conflict.then(|| format!("oncebit lessons: do not stage or commit yet. {}", problem.message))
+    is_conflict.then(|| format!("oncebit: do not stage or commit yet. {}", problem.message))
 }

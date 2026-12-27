@@ -72,7 +72,7 @@ fn save(root: &str, kinds: KindCounts, input: &AddInput, options: &AddOptions) -
     let added = mutate_graph(root, options.retries, |graph| add_into(graph, input, options))?;
     record_capture(root, kinds, Some(&added));
     if is_first {
-        // `init --lessons` may never have run here. The lesson is saved, whatever becomes of `.gitignore`.
+        // `init` may never have run here. The lesson is saved, whatever becomes of `.gitignore`.
         let _ = ignore_runtime_files(root);
     }
     Ok(CaptureResult { added, auto_pruned: maybe_auto_prune(root, options.files)? })

@@ -84,7 +84,7 @@ const wording = await inFolder({}, (root) => {
   wireRecallHook(root, TEMPLATE_HOOKS);
   const created = readFileSync(join(root, HOOKS), 'utf8').replaceAll('agentsmesh lessons hook', COMMAND);
   writeFileSync(join(root, HOOKS), 'Stop:\n  - command: npx agentsmesh lessons hook\n');
-  const stale = rename(recallHookTeamHint(root).replace(STALE, 'Lessons recall hooks run `{}`')).replace('`oncebit lessons hook`', `\`${COMMAND}\``);
+  const stale = rename(recallHookTeamHint(root).replace(STALE, 'Lessons recall hooks run `{}`')).replace('`oncebit hook`', `\`${COMMAND}\``);
   return { template: TEMPLATE_HOOKS, created, stale };
 });
 

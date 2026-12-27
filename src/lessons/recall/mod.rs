@@ -28,12 +28,12 @@ pub fn recall_lessons(root: &str, query: &Query, options: &RecallOptions) -> Rec
 pub fn import_warning(error: &str) -> String {
     format!(
         "recall returned no lessons: the legacy lessons store (.agentsmesh/lessons/index.yaml) could not be migrated: {} \
-         Fix it, then run `oncebit lessons import-md`.",
+         Fix it, then run `oncebit import`.",
         trim_end(error)
     )
 }
 
-/// Why the import of an old store failed. Its files stay, so `lessons import-md` can show the error.
+/// Why the import of an old store failed. Its files stay, so `oncebit import` can show the error.
 fn migrate_first(root: &str, skip: bool) -> Option<String> {
     if skip { None } else { maybe_auto_migrate(root).err().map(|error| error.message) }
 }

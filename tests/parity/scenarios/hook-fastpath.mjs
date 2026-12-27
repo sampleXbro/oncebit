@@ -45,7 +45,7 @@ export default [
       silent(bash('make all')), cache(none), silent(bash('git commit')), quick(),
       // Another time of the graph file, or another size, and the cache is made again.
       { age: { [GRAPH]: 10 } }, gives(bash('git commit'), ['commit']), cache(none),
-      says(lessons('add', 'Build in a clean folder.', '--topic', 'git', '--trigger-cmd', '\\bmake\\b'), 'git-build-in-a-clean-folder'),
+      says(lessons('add', 'Build in a clean folder.', '--topic', 'git', '--cmd', '\\bmake\\b'), 'git-build-in-a-clean-folder'),
       gives(bash('make all'), ['git-build-in-a-clean-folder']), says(index, '"\\\\bmake\\\\b"'),
       // The settings do not count.
       cache(none), { files: { [CONFIG]: { telemetry: true, recallMaxTokens: 5 } } }, silent(bash('make all', { session_id: 's2' })),

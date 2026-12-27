@@ -1,8 +1,8 @@
 //! Oncebit remembers corrections and explains why each one applies. The crate has two parts:
 //!
 //! - [`Index`], a small exact index in memory. The caller stores it and decides whether evidence deserves trust.
-//! - [`lessons`], the lessons of AgentsMesh. Its functions work on the graph of a project on disk, and those that
-//!   change something write there. `examples/lessons.rs` shows a capture and a recall.
+//! - [`lessons`], the rules that coding agents get back. Its functions work on the graph of a project on disk, and those
+//!   that change something write there. `examples/lessons.rs` shows a capture and a recall.
 //!
 //! ```
 //! use oncebit::{Index, Lesson, Query, Reason};
@@ -19,6 +19,8 @@
 
 mod format;
 mod index;
+#[doc(hidden)]
+pub mod links;
 mod model;
 
 #[doc(hidden)]

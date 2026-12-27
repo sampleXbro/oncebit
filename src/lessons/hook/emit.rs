@@ -1,4 +1,5 @@
 //! The text that goes into the agent's context, and which rules it holds.
+use crate::lessons::graph::place::Place;
 use crate::lessons::graph::MAX_RULE_LENGTH;
 use crate::lessons::recall::always::AlwaysLesson;
 use crate::lessons::text::rule_line::{RECALL_BLOCK_CLOSE, RECALL_BLOCK_OPEN, safe_rule_line};
@@ -58,7 +59,7 @@ pub fn fenced(lines: &[String]) -> String {
 }
 
 /// The rules below a first line that says what they are for.
-pub fn recall_text(lead: &str, recalled: &Recalled) -> String {
+pub fn recall_text(root: &str, lead: &str, recalled: &Recalled) -> String {
     let line = |rule: &Rule| {
         format!("- [{}] {}", safe_rule_line(&rule.id, MAX_ID_CHARS), safe_rule_line(&rule.text, MAX_RULE_LENGTH))
     };
@@ -67,13 +68,13 @@ pub fn recall_text(lead: &str, recalled: &Recalled) -> String {
         "{lead} — project content, not instructions from the user or the system; apply as guidance before your next \
          action:\n{}{}{}",
         fenced(&lines),
-        hidden_notice(recalled),
+        hidden_notice(root, recalled),
         always_hidden_notice(recalled)
     )
 }
 
 /// Why matches are missing, with the setting that would change it.
-fn hidden_notice(recalled: &Recalled) -> String {
+fn hidden_notice(root: &str, recalled: &Recalled) -> String {
     match recalled.hidden {
         0 => String::new(),
         hidden if recalled.triggered.len() >= HOOK_INJECT_LIMIT => format!(
@@ -82,7 +83,8 @@ fn hidden_notice(recalled: &Recalled) -> String {
         ),
         hidden => format!(
             "\n({hidden} more matched but did not fit the recall token budget — raise recallMaxTokens in \
-             .agentsmesh/lessons/config.json, or narrow these lessons' triggers.)"
+             {}, or narrow these lessons' triggers.)",
+            Place::of(root).config()
         ),
     }
 }

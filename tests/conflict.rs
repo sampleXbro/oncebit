@@ -1,10 +1,8 @@
-//! The merge driver and `lessons resolve` on many conflicts, compared with AgentsMesh.
+//! The merge driver and `oncebit resolve` on many conflicts, compared with AgentsMesh.
 mod common;
 mod repo;
 
 use common::{Report, TempDir, field, golden, list, text};
-use oncebit::cli::flags::Flags;
-use oncebit::cli::lessons;
 use oncebit::cli::outcome::{Line, Outcome};
 use oncebit::js::{Json, to_json};
 use repo::{GRAPH, Repo};
@@ -13,8 +11,7 @@ use std::collections::HashMap;
 const SIDES: [&str; 3] = ["base", "ours", "theirs"];
 
 fn run(args: &[&str], root: &str) -> Outcome {
-    let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
-    lessons::run(&Flags::default(), &args, root).unwrap()
+    common::run(args, root).unwrap()
 }
 
 /// The lines as AgentsMesh names them, without the error at the end.
@@ -57,7 +54,7 @@ fn found(dir: &TempDir, name: &str) -> Option<String> {
 fn the_merge_driver_answers_and_writes_the_same() {
     let golden = golden("conflict");
     let texts = Texts(list(&golden, "texts"));
-    let dir = TempDir::new();
+    let dir = TempDir::of_agentsmesh();
     let mut report = Report::default();
     for case in list(&golden, "drives") {
         let name = field(case, "name").unwrap();
@@ -110,6 +107,7 @@ fn unmerge(repo: &Repo, objects: &mut HashMap<String, String>, stages: &[Option<
 /// The runs of a case: got and wanted.
 fn check_states<'j>(texts: &Texts, cases: impl Iterator<Item = &'j Json>) -> Vec<(String, Run, Run)> {
     let (repo, outside, mut objects) = (Repo::new(), TempDir::new(), HashMap::new());
+    repo.dir.write("agentsmesh.yaml", "version: 1\n");
     let mut results = Vec::new();
     for case in cases {
         let marks: Vec<&str> = case.get("marks").unwrap().as_arr().unwrap().iter().map(text).collect();

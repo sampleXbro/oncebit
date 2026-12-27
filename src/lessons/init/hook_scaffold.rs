@@ -4,7 +4,7 @@ use crate::js::text::{is_word, trim};
 use crate::js::Json;
 use crate::lessons::error::{LessonsError, Result};
 use crate::sys::contain::write_inside;
-use crate::sys::fs::{exists, read_text};
+use crate::sys::fs::{exists, read_utf8};
 use crate::sys::path::join;
 use crate::yaml::edit::{Editor, Fields};
 use crate::yaml::node::{Content, Node};
@@ -74,7 +74,7 @@ pub fn wire_recall_hook(root: &str, template: Option<&str>) -> Result<HookOutcom
     let path = join(root, HOOKS_FILE);
     let is_new = !exists(&path);
     let text = match template {
-        _ if !is_new => read_text(&path)?,
+        _ if !is_new => read_utf8(&path)?,
         Some(template) => template.to_string(),
         None => return Ok(HookOutcome::Skipped { reason: format!("there is no {HOOKS_FILE} to wire it into") }),
     };

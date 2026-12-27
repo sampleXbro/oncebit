@@ -40,7 +40,7 @@ pub fn never_recalled(records: &[RecallRecord], graph: &Graph) -> Option<Finding
     let more = if more > 0 { format!(" (+{more} more)") } else { String::new() };
     let message = format!(
         "{} active lesson(s) matched actions touched in the last {} recalls (since {}) but were never delivered: {named}{more}. \
-         Other lessons outrank them under the recall caps — review each with `oncebit lessons show <id>`: sharpen the rule or \
+         Other lessons outrank them under the recall caps — review each with `oncebit show <id>`: sharpen the rule or \
          narrow the trigger.",
         ids.len(),
         records.len(),

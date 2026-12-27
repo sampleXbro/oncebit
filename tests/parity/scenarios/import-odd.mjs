@@ -70,7 +70,7 @@ export default [
       refused(sections('# Rules\n1. Below a title.\n## Rules\n- Rule.'), 'line 2 is'), refused(sections('\ufeff## Rules\n- After a mark.'), 'line 2 is'),
       refused(sections('## Rulesets\n\n   7) Not a rules section.'), 'line 3 is'),
       { ...lessons('import-md', '--json'), expect: exits(1, 'list item outside') },
-      { ...lessons('query', '--file', 'x'), expect: exits(0, 'could not be migrated', 'import-md') },
+      { ...lessons('query', '--file', 'x'), expect: exits(0, 'could not be migrated', 'oncebit import') },
       { ...lessons('import-md', '--merge'), expect: exits(1, 'list item outside') },
       // A sign with only blanks after it is a rule of one blank; the usual capture path refuses it.
       ok(sections('- Rule.\n-   '), 2), of(sections('- Rule.\n-   '), exits(1), '--merge'),

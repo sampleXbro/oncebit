@@ -52,7 +52,7 @@ const lines = (): (number | null)[] => printed.splice(0).map(id);
 const drive = (name: string, sides: Sides): unknown => {
   const paths = ['base', 'ours', 'theirs'].map((side) => join(folder, side));
   paths.forEach((path, i) => write(path, sides[i]!));
-  const result = doMergeDriver(paths);
+  const result = doMergeDriver(paths, repo);
   return { name, sides: sides.map(id), exit: result.exitCode, data: id(JSON.stringify(result.data)), warnings: lines(), error: message(result.error), file: id(read(paths[1]!)) };
 };
 

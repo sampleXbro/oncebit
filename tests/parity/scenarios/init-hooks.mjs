@@ -12,7 +12,7 @@ const wire = (yaml) => ({ ...init(), files: { [HOOKS]: yaml }, expect: has('Wire
 const notes = (...texts) => ({ sh: `grep -o '# .*' ${HOOKS} | tr -d '\\r'`, expect: has(...texts) });
 const skipped = (yaml, reason) => ({
   ...init(), files: { [HOOKS]: yaml },
-  expect: has(`⚠   Skipped the lessons recall hook: .agentsmesh/hooks.yaml ${reason}. Fix this, then re-run 'oncebit init --lessons'.`),
+  expect: has(`⚠   Skipped the lessons recall hook: .agentsmesh/hooks.yaml ${reason}. Fix this, then re-run 'oncebit init'.`),
 });
 const [INVALID, NO_MAP] = ['is not valid YAML', 'does not hold a map of events'];
 
@@ -58,8 +58,8 @@ export default [
       wire(`PreToolUse:\n  - command: ${OLD} --debug\n  - command: pnpm exec ${OLD}\n  - command: npx agentsmesh@latest lessons hook\nPostToolUse:\n  - command: ${OLD}\n`),
       names(4, 'command: [agentsmesh] lessons hook --debug', 'command: pnpm exec [agentsmesh] lessons hook', 'command: npx [agentsmesh]@latest lessons hook'),
       // The hint quotes the entry, so the name of AgentsMesh is right here.
-      { ...wire(`Stop:\n  - command: " npx ${OLD} "\n`), ignore: ['name'], expect: has('⚠   Lessons recall hooks run `npx oncebit lessons hook`, but this project now calls `oncebit lessons hook`; re-run') },
-      { ...init('--json'), ignore: ['name'], expect: has('"recallHook":{"status":"current"}', '"recallHookTeamHint":"Lessons recall hooks run `npx oncebit lessons hook`, but') },
+      { ...wire(`Stop:\n  - command: " npx ${OLD} "\n`), ignore: ['name'], expect: has('⚠   Lessons recall hooks run `npx oncebit hook`, but this project now calls `oncebit hook`; re-run') },
+      { ...init('--json'), ignore: ['name'], expect: has('"recallHook":{"status":"current"}', '"recallHookTeamHint":"Lessons recall hooks run `npx oncebit hook`, but') },
       { sh: `sed 's/agentsmesh/[&]/' ${HOOKS} | grep -c 'npx \\[agentsmesh\\] lessons hook'`, expect: has('1') },
       // The older form of each program's own entry (a decision for ours) becomes the current one.
       { sh: `case $($PROGRAM --version) in agentsmesh*) old='${NPX}';; *) old='oncebit lessons hook';; esac

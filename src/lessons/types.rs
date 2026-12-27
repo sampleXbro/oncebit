@@ -59,7 +59,7 @@ pub type Trim<'a> = &'a dyn Fn(Vec<Ranked>) -> Vec<Ranked>;
 /// Whose already shown lessons a recall leaves out.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SessionOptions<'a> {
-    /// The id a caller names; it wins over the exported `AGENTSMESH_SESSION_ID`.
+    /// The id a caller names; it wins over the exported `ONCEBIT_SESSION_ID`.
     pub id: Option<&'a str>,
     /// Leave nothing out and remember nothing.
     pub no_dedup: bool,

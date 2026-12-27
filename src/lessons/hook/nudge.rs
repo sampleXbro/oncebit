@@ -16,8 +16,8 @@ const RECURRENCE_SENTINEL: &str = "__capture-nudge-recurrence__";
 const SURFACE_HINT: &str = "  Trigger where it will RECUR: for general/library behavior use the file-CLASS (a \
     '**/.../*Name*.ts'-style glob), not just this one file — and not a broad 'src/**'.\n";
 
-/// All three flags: agents read a list without `--topic` as its replacement, and `add` refuses that.
-const NEW_TOPIC_HINT: &str = "  New topic: --topic <new-id> --new-topic --topic-summary \"<text>\"\n";
+/// With `--topic`: agents read a line without it as its replacement, and `add` refuses that.
+const NEW_TOPIC_HINT: &str = "  New topic: --topic <new-id> --topic-summary \"<text>\"\n";
 
 /// A failed tool call and its history.
 #[derive(Default)]
@@ -68,7 +68,7 @@ fn add_command(project: &Project, failed: &FailedCall) -> String {
     // The hint is about globs, and a failed command gets a command trigger.
     let surface = if failed.file.is_none() && failed.command.is_some() { "" } else { SURFACE_HINT };
     format!(
-        "  oncebit lessons add \"<imperative rule>\" --topic <id> {}\n{NEW_TOPIC_HINT}{surface}  Rule shape: cite the symptom, and say why \
+        "  oncebit add \"<imperative rule>\" --topic <id> {}\n{NEW_TOPIC_HINT}{surface}  Rule shape: cite the symptom, and say why \
          the obvious fix is wrong.",
         trigger_hint(failed.file, failed.command, &project.root)
     )

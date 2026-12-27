@@ -86,9 +86,9 @@ export default [
     name: 'each context of a session has its own set for the shell',
     files: { ...seed, '../env.sh': 'export OTHER=1\n', '../box/keep': '' },
     steps: [
-      silent(begin('startup')), says(marks, 'export OTHER=1\n\nexport AGENTSMESH_LESSONS_CONTEXT=<mark>\n'), says(inShell, '[tree]'), says(inShell, 'no new matches'),
+      silent(begin('startup')), says(marks, 'export OTHER=1\n\nexport ONCEBIT_CONTEXT=<mark>\n'), says(inShell, '[tree]'), says(inShell, 'no new matches'),
       silent(begin('resume')), says(inShell, 'no new matches'), silent(begin('compact')), says(inShell, '[tree]'), says(inShell, 'no new matches'),
-      silent(begin('clear')), says(marks, `OTHER=1\n${'\nexport AGENTSMESH_LESSONS_CONTEXT=<mark>\n'.repeat(3)}`), says(inShell, '[tree]'),
+      silent(begin('clear')), says(marks, `OTHER=1\n${'\nexport ONCEBIT_CONTEXT=<mark>\n'.repeat(3)}`), says(inShell, '[tree]'),
       // No mark without the file, for another event, or outside a lessons project.
       silent(begin('startup', '{side}/missing/env.sh')), silent(begin('startup', '')), silent(edit('none.md', { session_id: 'c1' }, { env: { CLAUDE_ENV_FILE: '{side}/env.sh' } })),
       { ...begin('startup'), cwd: '../home' }, says({ sh: 'grep -c CONTEXT ../env.sh' }, '3'),
@@ -96,8 +96,8 @@ export default [
       ...[{}, { CLAUDE_CODE_SESSION_ID: 'outer' }, { CLAUDE_CODE_SESSION_ID: '' }].map((env) => silent(start('compact', { session_id: 'c1' }, { env: { ...env, CLAUDE_ENV_FILE: '{side}/env.sh' } }))),
       silent(start('compact', {}, { env: { CLAUDE_CODE_SESSION_ID: 'c1', CLAUDE_ENV_FILE: '{side}/env.sh' } })), says({ sh: 'grep -c CONTEXT ../env.sh' }, '3'),
       // A resumed context whose mark is gone, a last line without its end, and no file yet.
-      { sh: "printf 'export OTHER=1' > ../env.sh" }, silent(begin('resume')), says(marks, 'OTHER=1\nexport AGENTSMESH_LESSONS_CONTEXT=<mark>\n'), says(inShell, '[tree]'),
-      { sh: 'rm ../env.sh' }, silent(begin('resume')), says(marks, '\nexport AGENTSMESH_LESSONS_CONTEXT=<mark>\n'), silent(begin('compact', '{side}/box')),
+      { sh: "printf 'export OTHER=1' > ../env.sh" }, silent(begin('resume')), says(marks, 'OTHER=1\nexport ONCEBIT_CONTEXT=<mark>\n'), says(inShell, '[tree]'),
+      { sh: 'rm ../env.sh' }, silent(begin('resume')), says(marks, '\nexport ONCEBIT_CONTEXT=<mark>\n'), silent(begin('compact', '{side}/box')),
     ],
   },
   {

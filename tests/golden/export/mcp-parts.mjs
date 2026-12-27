@@ -19,8 +19,8 @@ export const { toJSONSchema } = await use('zod/v4/core');
 export async function toolList() {
   const { LESSONS_TOOL_DESCRIPTORS } = await load('mcp/tool-tables/lessons-tools');
   const { zodToMcpSchema } = await load('mcp/register');
-  return LESSONS_TOOL_DESCRIPTORS.map(({ name, description, inputSchema }) => ({
-    name, description, inputSchema: zodToMcpSchema(inputSchema),
+  return LESSONS_TOOL_DESCRIPTORS.map(({ name, description, inputSchema, annotations }) => ({
+    name, description, inputSchema: zodToMcpSchema(inputSchema), annotations,
   }));
 }
 

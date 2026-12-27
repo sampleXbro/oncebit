@@ -1,4 +1,4 @@
-//! `lessons query`: the rules for what is about to happen. The rules go to stdout, ready to paste; every
+//! `oncebit query`: the rules for what is about to happen. The rules go to stdout, ready to paste; every
 //! remark goes to stderr. A graph that cannot be read gives no rules and a warning, never a failure.
 use super::Call;
 use super::query_render::{Answer, Format, Row};
@@ -29,7 +29,7 @@ fn refused(message: impl Into<String>) -> Outcome {
 /// The caps and the format, or why they are refused.
 fn options(call: &Call) -> std::result::Result<(Option<usize>, Option<usize>, Format), String> {
     let number = |name: &str| Ok::<_, String>(positive(call.flags, name)?.map(|number| number as usize));
-    let (top, max_tokens) = (number("top")?, number("max-tokens")?);
+    let (top, max_tokens) = (number("limit")?, number("max-tokens")?);
     let format = match call.flags.get("format") {
         None => Format::Plain,
         Some(Flag::Text(name)) if name == "plain" => Format::Plain,
@@ -62,7 +62,7 @@ pub fn run(call: &Call) -> Result<Outcome> {
         Err(message) => return Ok(refused(message)),
     };
     let value = |name: &str| string(call.flags, name).map(str::to_string);
-    let rest = Query { file: None, command: value("cmd").or_else(|| value("command")), keyword: value("keyword") };
+    let rest = Query { file: None, command: value("cmd"), keyword: value("keyword") };
     let mut files: Vec<String> = Vec::new();
     for typed in repeated(call.flags, "file") {
         // A path typed in a sub-folder is read from there.

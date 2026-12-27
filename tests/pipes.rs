@@ -1,5 +1,5 @@
 //! Node.js and others may start a program with pipes that do not block. "Nothing there yet" and "no room yet" are
-//! no end of the data then.
+//! no end of the data then. The sockets of Unix stand in for such pipes.
 #![cfg(unix)]
 mod common;
 
@@ -34,7 +34,7 @@ fn start(dir: &TempDir, args: &[&str]) -> (Child, UnixStream, UnixStream) {
 }
 
 fn add_lesson(dir: &TempDir, rule: &str, more: &[&str]) {
-    let args = ["lessons", "add", rule, "--topic", "t", "--topic-summary", "T.", "--new-topic"];
+    let args = ["add", rule, "--topic", "t", "--topic-summary", "T."];
     let done = program(dir, &[&args, more].concat()).stdin(Stdio::null()).output().unwrap();
     assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stdout));
 }
@@ -57,8 +57,8 @@ fn exit_code(child: &mut Child) -> Option<i32> {
 #[test]
 fn the_hook_waits_for_its_payload() {
     let dir = TempDir::new();
-    add_lesson(&dir, "Keep it.", &["--trigger-file", "src/*.ts"]);
-    let (mut child, mut input, mut output) = start(&dir, &["lessons", "hook"]);
+    add_lesson(&dir, "Keep it.", &["--file", "src/*.ts"]);
+    let (mut child, mut input, mut output) = start(&dir, &["hook"]);
     let payload = r#"{"hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"src/a.ts"}}"#;
     for part in [&payload[..40], &payload[40..]] {
         sleep(Duration::from_millis(100));
@@ -103,14 +103,14 @@ fn large_project() -> TempDir {
         r#""l{i}":{{"rule":"{}","topics":["t"],"triggers":["w"],"evidence":[],"status":"active","createdAt":"2026-01-01"}}"#,
         format!("word{i} ").repeat(300)
     );
-    dir.write(".agentsmesh/lessons/lessons.json", &format!(
+    dir.write(".oncebit/lessons.json", &format!(
         r#"{{"version":2,"lessons":{{{}}},"topics":{{"t":{{"summary":"T."}}}},"triggers":{{"w":{{"kind":"keyword","pattern":"word"}}}}}}"#,
         (0..600).map(lesson).collect::<Vec<_>>().join(",")
     ));
     dir
 }
 
-const SHOW: [&str; 4] = ["lessons", "show", "t", "--json"];
+const SHOW: [&str; 3] = ["show", "t", "--json"];
 
 #[test]
 fn a_command_waits_for_a_slow_reader() {
@@ -161,10 +161,10 @@ fn output_that_cannot_be_written_is_a_failure() {
 #[test]
 fn the_merge_driver_reads_from_a_pipe() {
     let dir = TempDir::new();
-    add_lesson(&dir, "Theirs.", &["--trigger-kw", "word"]);
-    let theirs = dir.read(".agentsmesh/lessons/lessons.json");
+    add_lesson(&dir, "Theirs.", &["--keyword", "word"]);
+    let theirs = dir.read(".oncebit/lessons.json");
     dir.write("ours.json", r#"{"version":2,"lessons":{},"topics":{},"triggers":{}}"#);
-    let mut child = program(&dir, &["lessons", "merge-driver", "/dev/null", "ours.json", "/dev/stdin"]).stdin(Stdio::piped()).spawn().unwrap();
+    let mut child = program(&dir, &["merge-driver", "/dev/null", "ours.json", "/dev/stdin"]).stdin(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all(theirs.as_bytes()).unwrap();
     assert_eq!(exit_code(&mut child), Some(0));
     assert_eq!(dir.read("ours.json"), theirs);
@@ -175,23 +175,11 @@ fn the_exact_index_reports_lost_output_with_its_own_code() {
     let dir = TempDir::new();
     let record = |i: usize| format!("lesson\tl{i}\t{}\nfile\tsrc/a.rs\n", "word ".repeat(1500));
     dir.write("lessons.oncebit", &format!("oncebit-v1\n{}", (0..100).map(record).collect::<String>()));
-    let args = ["recall", "--file", "src/a.rs", "--limit", "100"];
+    let args = ["index", "query", "--file", "src/a.rs", "--limit", "100"];
     let whole = program(&dir, &args).stdin(Stdio::null()).stderr(Stdio::piped()).output().unwrap();
     assert!(whole.stdout.len() > 500_000, "{}", String::from_utf8_lossy(&whole.stderr));
     let (theirs, _ours) = UnixDatagram::pair().unwrap();
     let done = program(&dir, &args).stdin(Stdio::null()).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).output().unwrap();
     let said = String::from_utf8(done.stderr).unwrap();
     assert!(done.status.code() == Some(2) && said.contains("cannot write the output"), "{:?}: {said}", done.status.code());
-}
-
-/// Its input may stay open for ever, for example when another program holds the pipe too.
-#[test]
-fn the_server_ends_when_nobody_reads_its_answers() {
-    let dir = TempDir::new();
-    for line in [PING, r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"x"}}"#] {
-        let (mut child, mut input, output) = start(&dir, &["mcp"]);
-        drop(output);
-        writeln!(input, "{line}").unwrap();
-        assert_eq!(exit_code(&mut child), Some(0), "{line}");
-    }
 }

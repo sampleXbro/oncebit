@@ -24,6 +24,19 @@ pub fn quote(text: &str) -> String {
     out
 }
 
+/// The same JSON without a letter that depends on a code page: only texts hold others, so each becomes `\uXXXX`.
+pub fn ascii_json(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    for c in json.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            c.encode_utf16(&mut [0; 2]).iter().for_each(|unit| _ = write!(out, "\\u{unit:04x}"));
+        }
+    }
+    out
+}
+
 fn write(value: &Json, indent: Option<usize>, depth: usize, out: &mut String) {
     match value {
         Json::Null => out.push_str("null"),

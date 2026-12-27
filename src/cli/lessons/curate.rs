@@ -1,8 +1,7 @@
-//! `lessons deprecate`, `merge`, `untrigger` and `strip-markers`: changes to lessons that exist.
+//! `oncebit deprecate`, `merge`, `untrigger` and `strip-markers`: changes to lessons that exist.
 use super::{Call, counted};
 use crate::cli::flags::{is_on, string};
 use crate::cli::outcome::{Line, Outcome};
-use crate::cli::usage;
 use crate::js::Json;
 use crate::lessons::curate::{self, untrigger::Untriggered};
 use crate::lessons::error::{ErrorKind, LessonsError, Result};
@@ -14,9 +13,8 @@ pub(super) fn failure(error: &LessonsError, message: impl Into<String>, data: Js
 }
 
 /// An argument is missing.
-fn incomplete(name: &str, data: Json) -> Outcome {
-    let usage = usage::find(name).map_or_else(String::new, usage::Subcommand::usage_line);
-    Outcome::failed(2, usage, data)
+fn incomplete(call: &Call, data: Json) -> Outcome {
+    Outcome::failed(2, call.command.signature(), data)
 }
 
 fn done(data: Json, message: String) -> Outcome {
@@ -28,7 +26,7 @@ pub fn deprecate(call: &Call) -> Result<Outcome> {
         Json::object([("id", Some(Json::from(id))), ("supersededBy", Some(by.map_or(Json::Null, Json::from)))])
     };
     let Some(id) = call.arg(0).filter(|id| !id.is_empty()) else {
-        return Ok(incomplete("deprecate", data("", None)));
+        return Ok(incomplete(call, data("", None)));
     };
     let by = string(call.flags, "superseded-by");
     Ok(match (curate::deprecate(call.root, id, by), by) {
@@ -36,7 +34,7 @@ pub fn deprecate(call: &Call) -> Result<Outcome> {
         (Ok(_), Some(next)) => done(data(id, by), format!("Superseded {id} → {next}.")),
         (Err(error), _) => {
             let hint = if error.message.starts_with("Unknown lesson") {
-                " Run `oncebit lessons journal` to list lesson ids (or `lessons query --ids` to see what recalled)."
+                " Run `oncebit list` to list lesson ids (or `oncebit query --ids` to see what recalled)."
             } else {
                 ""
             };
@@ -55,7 +53,7 @@ pub fn merge(call: &Call) -> Result<Outcome> {
         Json::object([("loserId", Some(Json::from(loser))), ("keeperId", Some(Json::from(keeper)))])
     };
     let Some((loser, keeper)) = two_args(call) else {
-        return Ok(incomplete("merge", data("", "")));
+        return Ok(incomplete(call, data("", "")));
     };
     Ok(match curate::merge(call.root, loser, keeper, None) {
         Ok(()) => done(data(loser, keeper), format!("Merged {loser} → {keeper}.")),
@@ -71,7 +69,7 @@ pub fn untrigger(call: &Call) -> Result<Outcome> {
         ("remainingTriggerCount", Some(Json::from(result.remaining_trigger_count))),
     ]);
     let Some((lesson, trigger)) = two_args(call) else {
-        return Ok(incomplete("untrigger", data("", "", Untriggered::default())));
+        return Ok(incomplete(call, data("", "", Untriggered::default())));
     };
     Ok(match curate::untrigger(call.root, lesson, trigger) {
         Ok(result) => {

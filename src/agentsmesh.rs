@@ -1,27 +1,36 @@
 //! Exact targets of an AgentsMesh project: from the snapshot of the sync adapter while it is
 //! current, else from its two sources. Keep the snapshot header in sync with cache.mjs.
 use super::Result;
-use super::projection::{parse_graph, parse_links, project};
+use super::projection::{parse_graph, project};
 use super::storage::read;
 use oncebit::Index;
-use oncebit::lessons::graph::paths::{LESSONS_GRAPH_PATH, find_lessons_root};
+use oncebit::links::{LINKS_PATH, parse_links};
+use oncebit::lessons::graph::{paths::{find_lessons_root, graph_file_path}, place::graph_path};
+use oncebit::sys::fs;
+use oncebit::sys::console::notice;
 use std::path::PathBuf;
 
-const LINKS_PATH: &str = ".oncebit/links.json";
+const SNAPSHOT: &str = ".oncebit/cache/agentsmesh.idx";
+const DAMAGED: &str = "damaged AgentsMesh index, rerun the sync adapter";
 
 struct Sources {
     root: PathBuf,
+    /// The path of the graph for messages.
+    name: &'static str,
     graph: String,
     links: Option<String>,
 }
 
 impl Sources {
     fn read() -> Result<Self> {
-        let root = find_lessons_root(".").map(PathBuf::from).filter(|root| root.join(LESSONS_GRAPH_PATH).exists());
-        let root = root.ok_or_else(|| format!("no AgentsMesh lessons here: {LESSONS_GRAPH_PATH} is not in this folder or above it"))?;
+        let root = find_lessons_root(".").filter(|root| fs::exists(&graph_file_path(root)));
+        let root = root.ok_or("there are no rules here: no lessons.json in this folder or above it")?;
+        let name = graph_path(&root);
+        let root = PathBuf::from(root);
         let links = root.join(LINKS_PATH);
         Ok(Self {
-            graph: read(&root.join(LESSONS_GRAPH_PATH))?,
+            graph: read(&root.join(name))?,
+            name,
             links: if links.try_exists()? { Some(read(&links)?) } else { None },
             root,
         })
@@ -38,22 +47,32 @@ fn stamp(raw: &str) -> String {
 
 pub(super) fn load() -> Result<Index> {
     let sources = Sources::read()?;
-    snapshot(&sources).or_else(|_| {
-        let graph = parse_graph(&sources.graph).map_err(|e| format!("{LESSONS_GRAPH_PATH}: {e}"))?;
+    snapshot(&sources).or_else(|error| {
+        // An old or missing snapshot is normal. A damaged one tells of a broken disk or tool.
+        if error.to_string().starts_with(DAMAGED) {
+            notice(&format!("{DAMAGED}. The graph and the links are read instead."));
+        }
+        let graph = parse_graph(&sources.graph).map_err(|e| format!("{}: {e}", sources.name))?;
         let links = parse_links(sources.links.as_deref().unwrap_or("[]")).map_err(|e| format!("{LINKS_PATH}: {e}"))?;
-        project(&graph, &links)
+        for problem in &links.broken {
+            notice(problem);
+        }
+        project(&graph, &links.good)
     })
 }
 
 /// Reports a snapshot that `load` would pass over.
 pub(super) fn validate() -> Result<Index> {
-    snapshot(&Sources::read()?)
+    let sources = Sources::read()?;
+    if sources.root.join(SNAPSHOT).symlink_metadata().is_err() {
+        return Err(format!("no snapshot in {SNAPSHOT} yet, run the sync adapter").into());
+    }
+    snapshot(&sources)
 }
 
 fn snapshot(sources: &Sources) -> Result<Index> {
-    const INVALID: &str = "damaged AgentsMesh index, rerun the sync adapter";
-    let cached = read(&sources.root.join(".oncebit/cache/agentsmesh.idx"))?;
-    let (header, records) = cached.split_once('\n').ok_or(INVALID)?;
+    let cached = read(&sources.root.join(SNAPSHOT))?;
+    let (header, records) = cached.split_once('\n').ok_or(DAMAGED)?;
     let mut fields = header.split(' ');
     if fields.next() != Some("agentsmesh-v2") {
         return Err("unsupported AgentsMesh index, rerun the sync adapter".into());
@@ -70,11 +89,11 @@ fn snapshot(sources: &Sources) -> Result<Index> {
         || size != Some(records.len())
         || checksum != Some(stamp(records).as_str())
     {
-        return Err(INVALID.into());
+        return Err(DAMAGED.into());
     }
-    let index = Index::parse(records).map_err(|e| format!("{INVALID}: {e}"))?;
+    let index = Index::parse(records).map_err(|e| format!("{DAMAGED}: {e}"))?;
     if count != Some(index.len()) {
-        return Err(INVALID.into());
+        return Err(DAMAGED.into());
     }
     Ok(index)
 }

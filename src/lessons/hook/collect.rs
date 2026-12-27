@@ -5,17 +5,18 @@ use super::project::Project;
 use super::slots::share_slots;
 use crate::lessons::command::context_key::context_key;
 use crate::lessons::graph::store::GraphLoad;
-use crate::lessons::logs::outcome::record_delivered;
+use crate::lessons::logs::{outcome::record_delivered, outcome_log::OutcomeLog};
 use crate::lessons::recall::{config::load_recall_config, core::{DraftOptions, Shown, draft_recalls, record_draft}};
 use crate::lessons::session::{cache::{commit_seen, open_session_dedup}, fastpath::refresh};
 use crate::lessons::types::{Query, Ranked};
+use std::cell::OnceCell;
 use std::collections::HashSet;
 
 /// Shares the places among the files, so that a broad first file cannot hide the exact rule of a later one.
 /// There is one query for each file, by path, so the order inside a patch changes nothing.
 /// Only what is shown counts as seen, and each rule is logged once, for the file it was shown for. The
 /// `known` rules are in the answer already.
-pub fn collect_recall(project: &Project, queries: &[Query], known: &[String]) -> Recalled {
+pub fn collect_recall(project: &Project, queries: &[Query], known: &[String], log: &OnceCell<OutcomeLog>) -> Recalled {
     let (stamp, GraphLoad::Ok(graph)) = project.loaded() else { return Recalled::default() };
     let root = &project.root;
     refresh(root, graph, *stamp);
@@ -23,7 +24,7 @@ pub fn collect_recall(project: &Project, queries: &[Query], known: &[String]) ->
     let options = DraftOptions {
         all: true, // the limits come when the order is final
         known,
-        corpus: Some(&project.corpus),
+        log: Some(log),
         ..DraftOptions::default()
     };
     let mut drafts = draft_recalls(root, graph, queries.to_vec(), dedup.as_ref(), &options);

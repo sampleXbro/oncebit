@@ -1,15 +1,13 @@
 //! The commands that change lessons (`add`, `deprecate`, `merge`, `untrigger`, `strip-markers`, `prune`): whole sessions
 //! in one project, compared with the answers, the printed text and the saved files of AgentsMesh.
-#![cfg(unix)]
 use oncebit::cli::outcome::{Line, Outcome};
-use oncebit::cli::{args, lessons, usage};
+use oncebit::cli::commands;
 use oncebit::js::{Json, Regex, sha1::sha1_hex, to_json};
 use oncebit::sys::{env::now_iso, fs, git, path::{dirname, join}};
-use std::os::unix::fs::{PermissionsExt, symlink};
 
 mod common;
 mod repo;
-use common::{Report, TempDir, field, golden, is_root, list, text};
+use common::{Report, TempDir, field, golden, is_root, list, run, set_mode, symlink, text};
 use repo::GRAPH;
 
 const FILES: [&str; 3] = [GRAPH, ".gitignore", ".agentsmesh/lessons/capture-log.jsonl"];
@@ -23,7 +21,7 @@ fn write(dir: &TempDir, files: &Json) {
             Json::Null => {}
             Json::Str(content) => _ = dir.write(name, &content.replace("{root}", &dir.path())),
             _ if content.get("dir").is_some() => fs::make_dirs(&path).unwrap(),
-            _ if content.get("link").is_some() => symlink(field(content, "link").unwrap(), path).unwrap(),
+            _ if content.get("link").is_some() => symlink(field(content, "link").unwrap(), path),
             _ => _ = dir.write(name, &to_json(content)),
         }
     }
@@ -57,14 +55,19 @@ fn printed(done: &Outcome) -> String {
     done.lines.iter().map(line).collect()
 }
 
+/// The usage and the example that a refused `add` shows.
+fn add_hint() -> String {
+    let add = commands::find("add").unwrap();
+    format!("\n{}\nExample: {}", add.signature(), add.example)
+}
+
 /// The answer in the form of the golden file.
 fn answer(dir: &TempDir, step: &Json) -> Json {
     let root = dir.path();
     let words = list(step, "run").iter().map(|word| text(word).replace("{root}", &root));
-    let parsed = args::parse(&std::iter::once("lessons".to_string()).chain(words).collect::<Vec<_>>());
     let cwd = join(&root, field(step, "in").unwrap_or("."));
-    let done = lessons::run(&parsed.flags, &parsed.args, &cwd).unwrap_or_else(|error| Outcome::crash(&error));
-    let plain = |text: &str| Json::from(text.replace(&root, "{root}").replace(&dirname(&root), "{above}").replace(&usage::add_hint(), "{hint}"));
+    let done = run(&words.collect::<Vec<_>>(), &cwd).unwrap_or_else(|error| Outcome::crash(&error));
+    let plain = |text: &str| Json::from(text.replace(&root, "{root}").replace(&dirname(&root), "{above}").replace(&add_hint(), "{hint}"));
     Json::object([
         ("exit", Some(Json::Num(done.exit.into()))),
         ("data", done.data.clone()),
@@ -77,14 +80,17 @@ fn answer(dir: &TempDir, step: &Json) -> Json {
 #[test]
 fn sessions_answer_print_and_save_like_agentsmesh() {
     let golden = golden("capture");
-    assert_eq!(field(&golden, "hint"), Some(usage::add_hint().as_str()));
+    assert_eq!(field(&golden, "hint"), Some(add_hint().as_str()));
     let mut report = Report::default();
     let is_root = is_root();
     for session in list(&golden, "sessions") {
         if is_root && list(session, "steps").iter().any(|step| step.get("lock").is_some()) {
             continue;
         }
-        let dir = TempDir::new();
+        if cfg!(windows) && to_json(session).contains(r#"{"link":"#) {
+            continue;
+        }
+        let dir = TempDir::of_agentsmesh();
         write(&dir, session.get("files").unwrap());
         for (at, step) in list(session, "steps").iter().enumerate() {
             let place = format!("{} #{at}", field(session, "about").unwrap());
@@ -92,7 +98,7 @@ fn sessions_answer_print_and_save_like_agentsmesh() {
                 write(&dir, files);
             }
             if let Some(name) = field(step, "lock") {
-                fs::set_mode(&dir.join(name), std::fs::Permissions::from_mode(0o444)).unwrap();
+                set_mode(dir.join(name), 0o444);
             }
             if step.get("git").is_some() {
                 let words = ["-c", "user.name=t", "-c", "user.email=t@localhost"].into_iter().chain(list(step, "git").iter().map(text));

@@ -2,7 +2,8 @@
 //! corruption, and nobody is told to throw work away without keeping a copy first.
 use super::issues::{SchemaIssue, SchemaIssues};
 use super::model::{CURRENT_GRAPH_VERSION, Graph};
-use super::paths::{LESSONS_GRAPH_PATH, graph_file_path};
+use super::paths::graph_file_path;
+use super::place::graph_path;
 use super::store::{GraphLoad, LoadFailure};
 use super::text::serialize_graph;
 use crate::js::number::num;
@@ -52,15 +53,16 @@ fn issue_list(issues: &SchemaIssues) -> String {
 
 /// The problem of a graph file that exists but could not be loaded.
 pub fn describe_corrupt(root: &str, failure: &LoadFailure) -> GraphProblem {
-    let copy_first = format!("Keep a copy first (e.g. `cp {LESSONS_GRAPH_PATH} lessons.json.bak`), then");
+    let graph = graph_path(root);
+    let copy_first = format!("Keep a copy first (e.g. `cp {graph} lessons.json.bak`), then");
     let or_restore = format!(
-        "or restore the last committed graph with `git checkout -- {LESSONS_GRAPH_PATH}` (this drops lessons that were not \
+        "or restore the last committed graph with `git checkout -- {graph}` (this drops lessons that were not \
          committed yet)."
     );
     if has_conflict_markers(&fs::read_text(&graph_file_path(root)).unwrap_or_default()) {
         let message = format!(
-            "{LESSONS_GRAPH_PATH} has unresolved git merge conflict markers (a merge conflict), so no lesson can be read. Run \
-             `oncebit lessons resolve` to combine the lessons from both branches, then `git add {LESSONS_GRAPH_PATH}`."
+            "{graph} has unresolved git merge conflict markers (a merge conflict), so no lesson can be read. Run \
+             `oncebit resolve` to combine the lessons from both branches, then `git add {graph}`."
         );
         return GraphProblem { kind: ProblemKind::Conflict, message };
     }
@@ -68,14 +70,14 @@ pub fn describe_corrupt(root: &str, failure: &LoadFailure) -> GraphProblem {
         LoadFailure::Schema(issues) => GraphProblem {
             kind: ProblemKind::SchemaInvalid,
             message: format!(
-                "{LESSONS_GRAPH_PATH} does not match the lessons schema ({}). {copy_first} fix those fields by hand, {or_restore}",
+                "{graph} does not match the lessons schema ({}). {copy_first} fix those fields by hand, {or_restore}",
                 issue_list(issues)
             ),
         },
         LoadFailure::Unreadable(reason) => GraphProblem {
             kind: ProblemKind::Corrupt,
             message: format!(
-                "{LESSONS_GRAPH_PATH} could not be parsed ({reason}). {copy_first} repair the JSON by hand, {or_restore}"
+                "{graph} could not be parsed ({reason}). {copy_first} repair the JSON by hand, {or_restore}"
             ),
         },
     }
@@ -90,8 +92,9 @@ pub fn problem_from_load(root: &str, load: &GraphLoad) -> Option<GraphProblem> {
         GraphLoad::NewerVersion(version) => Some(GraphProblem {
             kind: ProblemKind::NewerVersion,
             message: format!(
-                "{LESSONS_GRAPH_PATH} is version {}, newer than this oncebit supports ({CURRENT_GRAPH_VERSION}). Upgrade \
+                "{} is version {}, newer than this oncebit supports ({CURRENT_GRAPH_VERSION}). Upgrade \
                  oncebit to read it.",
+                graph_path(root),
                 num(*version)
             ),
         }),
@@ -110,11 +113,12 @@ pub fn problem_from_load_and_git(root: &str, load: &GraphLoad) -> Option<GraphPr
         Ok(stages) => stages.is_some_and(|stages| misses_other_side(&stages, graph)),
         Err(_) => true,
     };
+    let graph = graph_path(root);
     unfinished.then(|| GraphProblem {
         kind: ProblemKind::Conflict,
         message: format!(
-            "git still has {LESSONS_GRAPH_PATH} in a merge conflict, and the file does not hold the lessons from both branches \
-             (the lessons merge driver may not have run). Run `oncebit lessons resolve` BEFORE `git add {LESSONS_GRAPH_PATH}`, \
+            "git still has {graph} in a merge conflict, and the file does not hold the lessons from both branches \
+             (the lessons merge driver may not have run). Run `oncebit resolve` BEFORE `git add {graph}`, \
              or the other branch's lessons are dropped."
         ),
     })

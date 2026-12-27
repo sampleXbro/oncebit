@@ -1,18 +1,20 @@
-//! Words that look like a key or a token. The logs and the trigger hints must not keep them. This is a net for
-//! known shapes: a short password in plain words cannot be told from other words.
-use crate::js::{Regex, text::lower};
+//! Words that look like a key, a token or an e-mail address. The logs and the trigger hints must not keep them.
+//! This is a net for known shapes: a short password in plain words cannot be told from other words.
+use crate::js::{Regex, text::{is_space, lower}};
 use std::sync::LazyLock;
 
-static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-    let shapes = [
-        r"\b(?:gh[oprsu]_|github_pat_|glpat-|dckr_[a-z]{3}_|sk-|[prs]k_(?:live|test)_|xox[a-z]-|xapp-|hvs\.|pypi-ag|aiza|eyj)[\w.-]{12,}",
-        // Names in code start like these too, so only one long run counts.
-        r"\b(?:hf|npm)_[a-z0-9]{20,}",
-        r"\b(?:akia|asia)[a-z0-9]{12,}",
-        r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b",
-    ];
-    Regex::new(&shapes.join("|"), "gi")
-});
+static TOKEN: LazyLock<Regex> = LazyLock::new(|| Regex::new(&TOKENS.join("|"), "gi"));
+/// Slow in a long word, and only `@` can bring the second half in.
+static TOKEN_OR_MAIL: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("{}|{MAIL}", TOKENS.join("|")), "gi"));
+const TOKENS: [&str; 4] = [
+    r"\b(?:gh[oprsu]_|github_pat_|glpat-|dckr_[a-z]{3}_|sk-|[prs]k_(?:live|test)_|xox[a-z]-|xapp-|hvs\.|pypi-ag|aiza|eyj)[\w.-]{12,}",
+    // Names in code start like these too, so only one long run counts.
+    r"\b(?:hf|npm)_[a-z0-9]{20,}",
+    r"\b(?:akia|asia)[a-z0-9]{12,}",
+    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b",
+];
+/// An e-mail address, but not `vitest@4.1.4`.
+const MAIL: &str = r"\b[\w.+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b";
 static LONG_RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new("[a-z0-9]{16,}", "gi"));
 /// `base64`, `uint8`, `IPv4`, `V2`: numbers that belong to a name in code.
 static NAME_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:base|int|float|utf|sha|http|oauth|v)\d+", "gi"));
@@ -56,7 +58,9 @@ fn is_plain_word(value: &str) -> bool {
 }
 
 fn mask_tokens(text: &str, mask: &str) -> String {
-    let text = TOKEN.replace_all(text, mask);
+    // No shape holds a space, so each word can be searched alone.
+    let by_word = |piece: &str| if piece.contains('@') { &TOKEN_OR_MAIL } else { &TOKEN }.replace_all(piece, mask);
+    let text = if text.contains('@') { text.split_inclusive(is_space).map(by_word).collect() } else { by_word(text) };
     LONG_RUN.replace_with(&text, |groups| {
         let run = groups[0].map_or("", |(from, to)| &text[from..to]);
         if is_random(run) { mask.into() } else { run.into() }

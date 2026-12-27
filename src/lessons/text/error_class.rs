@@ -1,7 +1,7 @@
 //! A short name for an error that stays equal from run to run, so a repeated failure is recognized.
 //! It is a weak signature for people to read, never an identity.
 use super::secret::mask_secrets;
-use super::telling_line::telling_class;
+use super::telling_line::telling_lines;
 use crate::js::{Regex, text::{collapse_spaces, is_space, lower, slice, trim}};
 use std::sync::LazyLock;
 
@@ -24,17 +24,29 @@ static MASKS: LazyLock<Regex> = LazyLock::new(|| Regex::new("…+", ""));
 /// The names of a test behind its file: `tests/a.py::TestSum::test_add`, `Unit\CartTest::testAdd`.
 static TEST_NAMES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:\.py|Test)((?:::[A-Za-z_]\w*)+)", ""));
 
-/// The class of a failure text; `from_command` when a shell command printed it. The output of a command is searched
-/// for the line that names the error. The rest of any other text can be the content of a file.
-pub fn error_class(text: &str, from_command: bool) -> Option<String> {
+pub struct ErrorNames {
+    pub class: String,
+    /// The lines that name the error, for keywords. A word in a path says where it happened, not what.
+    pub words: String,
+}
+
+/// What names a failure; `from_command` when a shell command printed the text.
+pub fn error_names(text: &str, from_command: bool) -> Option<ErrorNames> {
+    let lines = error_lines(text, from_command);
+    lines.first().map(|line| ErrorNames { class: class_of(line), words: hide_paths(&lines.join("\n")) })
+}
+
+/// Only the output of a command is searched for the line that names the error: the rest of any other text can be the
+/// content of a file.
+fn error_lines(text: &str, from_command: bool) -> Vec<String> {
     let plain = text.split('\n').map(|line| trim(&COLOR.replace_all(line, "")).to_string());
     let lines: Vec<String> = plain.filter(|line| !line.is_empty()).collect();
-    let first = lines.first()?;
+    let Some(first) = lines.first() else { return Vec::new() };
     // Only a command has this header.
     let has_header = EXIT_CODE_LINE.is_match(first);
     let output = &lines[usize::from(has_header)..];
-    let telling = if has_header || from_command { telling_class(output, class_of) } else { None };
-    Some(telling.unwrap_or_else(|| class_of(first)))
+    let telling = if has_header || from_command { telling_lines(output, class_of) } else { Vec::new() };
+    if telling.is_empty() { vec![first.clone()] } else { telling.into_iter().map(str::to_string).collect() }
 }
 
 /// One line in lower case, with paths, quoted values, secrets, hashes and numbers as `…`.

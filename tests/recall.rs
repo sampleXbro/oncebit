@@ -2,7 +2,7 @@
 //! settings, broken graphs and the recall log.
 mod common;
 
-use common::{Report, TempDir, field, golden, text, clean_env};
+use common::{Report, TempDir, clean_env, field, golden, steps_to_top, text};
 use oncebit::js::{Json, date::iso, to_json};
 use oncebit::lessons::recall::always::{AlwaysOptions, recall_always};
 use oncebit::lessons::graph::store::{GraphLoad, load_resilient};
@@ -81,7 +81,7 @@ fn log(dir: &TempDir) -> Option<Json> {
         let (_, rest) = row.split_once("\"ts\":\"").unwrap();
         format!("{{\"ts\":\"\"{}\n", rest.split_once('"').unwrap().1)
     };
-    let up = "../".repeat(dir.path().split('/').filter(|part| !part.is_empty()).count());
+    let up = steps_to_top(&dir.path());
     Some(Json::from(rows.lines().map(row).collect::<String>().replace(&format!("file:{up}"), "file:$UP/").as_str()))
 }
 
