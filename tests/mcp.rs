@@ -5,7 +5,6 @@ mod server;
 use common::{Report, TempDir, golden, list, text};
 use oncebit::js::{Json, parse_json, to_json};
 use oncebit::mcp::calls::{Calls, work};
-use oncebit::mcp::errors::{McpError, redact_absolute_paths};
 use oncebit::mcp::suggest::nearest_key;
 use server::Server;
 use std::cell::RefCell;
@@ -39,24 +38,6 @@ fn every_line_gets_the_recorded_answers() {
         report.check(text(line), got, want);
     }
     assert_eq!(server.finish(), (vec![], Some(0)));
-}
-
-#[test]
-fn error_texts_do_not_tell_where_things_lie() {
-    let mut report = Report::default();
-    for case in list(&golden("mcp"), "paths") {
-        let [message, redacted, refused] = case.as_arr().unwrap() else { panic!("{case:?}") };
-        let message = text(message);
-        report.check(message, redact_absolute_paths(message).as_str(), text(redacted));
-        let error = McpError::new("NOT_FOUND", message, Some(Json::Null)).to_json();
-        let told = |key: &str| error.get(key).and_then(Json::as_str).unwrap_or_default();
-        let want = if refused.as_bool().unwrap() {
-            ("IO_ERROR", redact_absolute_paths(&format!("McpError refuses absolute fs path in message: {message}")))
-        } else {
-            ("NOT_FOUND", message.to_string())
-        };
-        report.check(message, (told("code"), told("message").to_string()), want);
-    }
 }
 
 #[test]

@@ -73,7 +73,7 @@ export default [
     ignoreFiles: ['oncebit-seen', 'outcome-log'],
     steps: [
       // The two programs name themselves, which must not decide the order.
-      gives({ sh: `{ ${[...'abcdef'].map((f, i) => one(i % 2 ? '$PROGRAM' : '$OTHER', f)).join(' ')} wait; } | sort` }, [...'abcdef']),
+      gives({ sh: `{ ${[...'abcdef'].map((f, i) => one(i % 2 ? '$PROGRAM' : '"$OTHER"', f)).join(' ')} wait; } | sort` }, [...'abcdef']),
       says({ sh: `cat ../tmp/oncebit-seen/* | tr ',' '\\n' | tr -d '[]' | sort` }, '"a"\n"b"\n"c"\n"d"\n"e"\n"f"\n'),
       says({ sh: 'cut -d, -f3 .oncebit/outcome-log.jsonl | sort | uniq -c | wc -l' }, '6'),
     ],

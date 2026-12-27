@@ -23,7 +23,7 @@ export default [
   scenario('a home folder that does not exist, or is a file', [...all('env HOME=/no/such/home'), ...all('env HOME="$PWD/file"')]),
   scenario('a temp folder that does not exist', all('env TMPDIR=/no/such/folder')),
   scenario('a temp folder that is a file', all('env TMPDIR="$PWD/file"')),
-  scenario('no git', all('env PATH={side}/bin:/bin')),
+  scenario('no git', all('env PATH="{side}/bin:/bin"')),
   scenario('another language and terminal', all('env LANG=de_DE.UTF-8 LC_ALL=tr_TR.UTF-8 TERM=dumb COLUMNS=20')),
   scenario('closed input', all('', '<&-')),
   scenario('closed output', all('', '>&-')),

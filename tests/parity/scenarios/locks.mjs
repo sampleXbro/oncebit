@@ -103,7 +103,7 @@ export default [
   {
     name: 'each build waits for the other one',
     files,
-    steps: [queue('$PROGRAM', '$OTHER'), { files: { [GRAPH]: graph } }, queue('$OTHER', '$PROGRAM')],
+    steps: [queue('$PROGRAM', '"$OTHER"'), { files: { [GRAPH]: graph } }, queue('"$OTHER"', '$PROGRAM')],
   },
   {
     name: 'a writer that lost its lock saves nothing and leaves the lock of the next one alone',
@@ -122,7 +122,7 @@ export default [
     files,
     steps: [
       { sh: `. ./tools.sh; stop $PROGRAM lessons deprecate both; kill -9 $one; wait $one 2>/dev/null; echo "exit $?"
-          ls -A ${LOCK} | wc -l; rm one.txt; mv -f graph.json ${GRAPH}; $OTHER lessons deprecate left; ls -A .oncebit`,
+          ls -A ${LOCK} | wc -l; rm one.txt; mv -f graph.json ${GRAPH}; "$OTHER" lessons deprecate left; ls -A .oncebit`,
         expect: exits(0, 'exit 137', '2\n', 'Deprecated left.\nlessons.json\n') },
       { together: [
           ['lessons', 'add', 'Pin the compiler.', '--topic', 'one', '--new-topic', '--topic-summary', 'One.', '--keyword', 'first'],

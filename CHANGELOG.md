@@ -13,7 +13,7 @@ The first public version. Versions 0.1.0 to 0.1.2 were private prototypes with t
 - **`oncebit init` connects your agents.** It finds Claude Code, Codex, Cursor, Gemini CLI and GitHub Copilot in the project, or takes `--agent`. It writes the hooks, the manual for the agent and a short block into its instructions. Your own text and hooks stay, and a file that it cannot change without a loss is left alone.
 - **Agent hooks.** `oncebit hook` answers the events of these five agents.
 - **The known rule after a failure.** When a command or an edit fails, the hook first shows the rules that name this error, then it asks for a new one.
-- **MCP server** with five tools: query, add, topics, show and deprecate. The ones that only read say so. `oncebit mcp --root PATH` serves a project from any folder.
+- **MCP server** with five tools: query, add, topics, show and deprecate. The ones that only read say so. `oncebit mcp --root PATH` serves a project from any folder. An error text hides where your folders lie, also when a name holds a space.
 - **One folder,** `.oncebit/`. The rules in it are part of your repository, and logs stay out of Git.
 - **Git merges.** Rules from two branches are joined without a conflict. On a computer without Oncebit, Git makes a normal merge.
 - **Works alone.** Oncebit needs no other program and no account.

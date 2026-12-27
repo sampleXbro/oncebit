@@ -12,9 +12,9 @@ static QUOTED_WINDOWS: LazyLock<Regex> = LazyLock::new(|| quoted(r"[A-Z]:[\\/]")
 static POSIX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(^|[^\w.-])\/[A-Za-z][^\s'"`<>()]*"#, "u"));
 static WINDOWS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"[A-Z]:[\\/][^\s'"`<>()]*"#, "u"));
 
-/// A path between two equal quotes.
+/// A path between two equal quotes, which may hold spaces.
 fn quoted(start: &str) -> Regex {
-    Regex::new(&["'", "\"", "`"].map(|quote| format!(r#"({quote}){start}[^'"`\s]+{quote}"#)).join("|"), "u")
+    Regex::new(&["'", "\"", "`"].map(|quote| format!(r#"({quote}){start}[^'"`\r\n]+{quote}"#)).join("|"), "u")
 }
 
 #[derive(Clone, Debug, PartialEq)]

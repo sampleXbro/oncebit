@@ -21,7 +21,7 @@ const query = (file, session, options) => lessons('query', '--ids', '--file', fi
 const helper = (agent_id) => ({ agent_id });
 /** Claude Code reads the file before each shell command. Its sandbox gives them a temp folder of their own. */
 const begin = (source, file = '{side}/env.sh') => start(source, { session_id: 'c1' }, { env: { CLAUDE_CODE_SESSION_ID: 'c1', CLAUDE_ENV_FILE: file } });
-const inShell = { sh: '. ../env.sh; CLAUDE_CODE_SESSION_ID=c1 TMPDIR={side}/box $PROGRAM lessons query --ids --file src/a.ts --session auto 2>&1' };
+const inShell = { sh: '. ../env.sh; CLAUDE_CODE_SESSION_ID=c1 TMPDIR="{side}/box" $PROGRAM lessons query --ids --file src/a.ts --session auto 2>&1' };
 const marks = { sh: "sed -E 's/=[0-9a-z]{8}$/=<mark>/' ../env.sh" };
 /** Replace the content of every set. */
 const store = (content) => ({ edit: SEEN.slice(3), change: () => content });
