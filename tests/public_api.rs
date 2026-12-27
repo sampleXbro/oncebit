@@ -5,11 +5,12 @@ use common::TempDir;
 use oncebit::lessons::{
     AddInput, AddOptions, AddTriggers, Existing, FileChange, Graph, ImportOptions, Query, RankOptions,
     RecallOptions, SessionOptions, Status, TokenBudget, Trigger, TriggerKind, acquire_lessons_lock, add_into, agent, capture_lesson, deprecate,
-    graph_file_path, import_legacy, init_lessons, is_safe_regex_pattern, lessons_lock_path, lessons_paths, load_graph, maybe_auto_migrate,
+    find_lessons_project_root, graph_file_path, import_legacy, init_lessons, is_safe_regex_pattern, lessons_lock_path, lessons_paths, load_graph, maybe_auto_migrate,
     merge, merge_graphs, mutate_graph, parse_graph, query_lessons, rank_lessons, recall_lessons, serialize_graph, strip_legacy_markers,
     strip_markers, to_rel_path, try_load_graph, untrigger, validate_graph,
 };
 use std::fs;
+use std::path::{Path, PathBuf};
 
 const NEW_TOPIC: AddOptions =
     AddOptions { allow_new_topic: true, topic_summary: Some("Links."), allow_no_trigger: false, files: None, root: None, retries: None };
@@ -64,6 +65,21 @@ fn a_project_from_setup_to_retired_lessons() {
     assert_eq!(deprecate(&root, &first, None).unwrap(), Status::Deprecated);
     assert_eq!(ids(&root, &edit, &RecallOptions::default()), [""; 0]);
     assert_eq!(strip_markers(&root, true).unwrap(), [""; 0]);
+}
+
+/// A Rust program has a `PathBuf`. On Windows it holds backslashes, and a real path starts with `\\?\`.
+#[test]
+fn a_project_is_found_by_every_form_of_its_folder() {
+    let project = TempDir::new();
+    let native: PathBuf = Path::new(&project.path()).components().collect();
+    for (known, folder) in [PathBuf::from(project.path()), native.canonicalize().unwrap(), native].iter().enumerate() {
+        let (root, file) = (folder.to_string_lossy(), folder.join("src").join("links").join("a.ts"));
+        capture_lesson(&root, &lesson(&format!("Keep path {known}."), &["src/links/*.ts"], &[]), &NEW_TOPIC).unwrap();
+        for file in ["src/links/a.ts", &file.to_string_lossy()] {
+            assert_eq!(ids(&root, &editing(file), &RecallOptions::default()).len(), known + 1, "{file} in {root}");
+        }
+        assert_eq!(find_lessons_project_root(&root), Some(project.path()));
+    }
 }
 
 #[test]

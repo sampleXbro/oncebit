@@ -10,10 +10,11 @@ function fail(message) {
 }
 
 function start(program) {
-  const child = spawn(program, process.argv.slice(2), { stdio: 'inherit', windowsHide: true });
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   const pass = (signal) => child.kill(signal);
+  // Before the start: a signal right behind it would end this script and leave the program alone.
   for (const signal of signals) process.on(signal, pass);
+  const child = spawn(program, process.argv.slice(2), { stdio: 'inherit', windowsHide: true });
   child.on('error', (error) => fail(`cannot start ${program}: ${error.message}`));
   child.on('exit', (code, signal) => {
     for (const name of signals) process.off(name, pass);

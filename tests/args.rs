@@ -214,4 +214,7 @@ fn windows_users_are_told_about_lost_quotes() {
     let (first, usage) = said(false).split_once('\n').map(|(a, b)| (a.to_string(), b.to_string())).unwrap();
     let hint = " Windows PowerShell 5.1 takes the double quotes inside a value away: leave them out, or use the tools of `oncebit mcp`.";
     assert_eq!(said(true), format!("{first}{hint}\n{usage}"));
+    // An agent starts the server, and it takes only a folder.
+    let server = read(&["mcp", "one"]);
+    assert_eq!(problem(&server, command(&server), true), problem(&server, command(&server), false));
 }

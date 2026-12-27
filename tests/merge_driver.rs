@@ -9,7 +9,7 @@ use oncebit::lessons::graph::place;
 use oncebit::lessons::union::driver::{DriverSetup, DriverStatus, ensure_merge_driver};
 use oncebit::sys::launcher::{command_launcher_exists, command_program, local_bin_exists};
 use repo::{ATTRIBUTE, GRAPH, Repo};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 const DRIVER: &str = "merge.agentsmesh-lessons.driver";
@@ -28,7 +28,8 @@ const NPX: &str = "npx --no --offline agentsmesh lessons merge-driver %O %A %B";
 /// PATH holds what a test asks for until this value is dropped.
 struct SearchPath {
     before: String,
-    git: String,
+    /// The folders with Git and with the shell that it starts a driver with.
+    git: Vec<String>,
     _link: TempDir,
     _alone: MutexGuard<'static, ()>,
 }
@@ -39,24 +40,34 @@ impl SearchPath {
         // A failed test must not fail the others.
         let alone = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
         let (before, link) = (std::env::var("PATH").unwrap(), TempDir::new());
-        Self { git: git_alone(&before, &link), before, _link: link, _alone: alone }
+        let shell = if cfg!(windows) { Some(folder_alone(&before, "sh")) } else { None };
+        Self { git: std::iter::once(git_alone(&before, &link)).chain(shell).collect(), before, _link: link, _alone: alone }
     }
 
     /// These folders, and one with Git.
     fn set(&self, folders: &[&str]) {
-        std::env::set_var("PATH", std::env::join_paths(folders.iter().chain([&&*self.git])).unwrap());
+        std::env::set_var("PATH", std::env::join_paths(folders.iter().copied().chain(self.git.iter().map(String::as_str))).unwrap());
     }
 }
 
-/// A folder with Git and without the programs of these tests. On Linux `npx` is often beside Git, so `spare` gets a link to it.
+fn has(dir: &Path, name: &str) -> bool {
+    [name.to_string(), format!("{name}.exe")].iter().any(|file| dir.join(file).is_file())
+}
+
+/// A folder with this program and without those of these tests.
+fn folder_alone(path: &str, program: &str) -> String {
+    let others = ["oncebit", "agentsmesh", "npx"];
+    let found = std::env::split_paths(path).find(|dir| has(dir, program) && !others.iter().any(|name| has(dir, name)));
+    found.unwrap_or_else(|| panic!("no folder with {program} alone")).to_str().unwrap().to_string()
+}
+
+/// On Linux `npx` is often beside Git, so `spare` gets a link to it.
 fn git_alone(path: &str, spare: &TempDir) -> String {
-    let has = |dir: &PathBuf, name: &str| [name.to_string(), format!("{name}.exe")].iter().any(|file| dir.join(file).is_file());
-    let mut folders = std::env::split_paths(path).filter(|dir| has(dir, "git"));
     if cfg!(windows) {
-        let alone = folders.find(|dir| !["oncebit", "agentsmesh", "npx"].iter().any(|name| has(dir, name)));
-        return alone.expect("a folder with git alone").to_str().unwrap().to_string();
+        return folder_alone(path, "git");
     }
-    symlink(folders.next().expect("git on PATH").join("git"), spare.join("git"));
+    let folder = std::env::split_paths(path).find(|dir| has(dir, "git")).expect("git on PATH");
+    symlink(folder.join("git"), spare.join("git"));
     spare.path()
 }
 

@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { packFakes, root } from './release.mjs';
 
 const isWindows = process.platform === 'win32';
@@ -31,8 +31,15 @@ export function makePackages(dir, dist) {
   return readdirSync(out).sort().map(name => join(out, name));
 }
 
-export const filesOf = file => spawnSync('tar', ['-tzf', file], { encoding: 'utf8' }).stdout.trim().split('\n').map(name => name.replace(/^package\//, '')).sort();
-export const manifestOf = file => JSON.parse(spawnSync('tar', ['-xOzf', file, 'package/package.json'], { encoding: 'utf8' }).stdout);
+/** In the folder of the file: for the `tar` of Git the `D:` of a Windows path is the name of another computer. */
+function tar(what, file, ...names) {
+  const done = spawnSync('tar', [what, basename(file), ...names], { cwd: dirname(file), encoding: 'utf8' });
+  if (done.status !== 0) throw new Error(`tar ${what} ${file}: ${done.error?.message ?? done.stderr}`);
+  return done.stdout;
+}
+
+export const filesOf = file => tar('-tzf', file).trim().split('\n').map(name => name.replace(/^package\//, '')).sort();
+export const manifestOf = file => JSON.parse(tar('-xOzf', file, 'package/package.json'));
 
 /**
  * Serves the packages. `taken` gets the name of each one that was downloaded. It is also the proxy for other addresses:
@@ -94,16 +101,33 @@ export function computer(dir, registry) {
   };
 }
 
-/** Runs a command. Those of npm are scripts, which Windows starts only with a shell. */
-export async function run(command, args, { cwd, env, input = '', stop } = {}) {
-  const child = spawn(command, args, { cwd, env, shell: isWindows && !command.endsWith('.exe'), timeout: 60_000 });
+/**
+ * Runs a command. Those of npm are scripts, which Windows starts only with a shell. It gets one line, so a path with a
+ * space needs quotes.
+ */
+export async function run(command, args, { cwd, env, input = '', stop, limit = 60_000 } = {}) {
+  const shell = isWindows && !command.endsWith('.exe');
+  const [program, ...words] = [command, ...args].map(word => shell && !/^[\w.:/\\@=-]+$/.test(word) ? `"${word}"` : word);
+  const child = spawn(program, words, { cwd, env, shell });
+  // What the command started can live on and hold the output open, so both ends are closed here.
+  const late = setTimeout(() => {
+    child.kill('SIGKILL');
+    child.stdout.destroy();
+    child.stderr.destroy(new Error(`${command} did not end in ${limit} ms`));
+  }, limit);
   const said = { out: '', err: '' };
-  child.stdout.on('data', data => { said.out += data; if (stop) child.kill(stop); });
+  child.stdout.on('data', data => { said.out += data; });
+  // Only once: dash runs the trap again for a signal that comes before its `exit`, and each run prints a line.
+  if (stop) child.stdout.once('data', () => child.kill(stop));
   child.stderr.on('data', data => { said.err += data; });
   child.stdin.on('error', () => {});
   child.stdin.end(input);
   return new Promise((done, failed) => {
     child.on('error', failed);
-    child.on('close', (code, signal) => done({ code, signal, ...said }));
+    child.stderr.on('error', failed);
+    child.on('close', (code, signal) => {
+      clearTimeout(late);
+      done({ code, signal, ...said });
+    });
   });
 }

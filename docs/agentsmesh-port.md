@@ -72,7 +72,7 @@ Some files have no counterpart there. `src/links.rs` reads the links of the exac
 | A graph that is read-only, on Windows | the message says `chmod u+w …` | it says `attrib -r …` | There is no `chmod`. |
 | A hook event names a folder that does not exist | no answer | looks in `CLAUDE_PROJECT_DIR`, then in the working folder. On Windows also when the named folder has no lessons | Containers and Cursor on Windows (`/C:/Users/…`) name folders in their own way, and nobody would see why the rules are missing. |
 | The answer of the hook, on Windows | UTF-8 | the same JSON with `\uXXXX` for each other letter | PowerShell 5.1 can read the output of a program in an old code page. |
-| Too many arguments, on Windows | the message says to quote the value | it also says that PowerShell 5.1 takes inner double quotes away | The value was quoted. |
+| Too many arguments, on Windows | the message says to quote the value | it also says that PowerShell 5.1 takes inner double quotes away, except for `oncebit mcp` | The value was quoted. |
 | Folder of the MCP server | the working folder | `--root`, the working folder, or `CLAUDE_PROJECT_DIR` when the working folder has no lessons | Not every client starts a server in the project. |
 | `mcp` with an unknown flag or an extra word | ignores it and serves the working folder | refused with the reason and exit code 2 | `--rooot` would else save lessons in the wrong project. |
 | Control characters in texts of the project, printed to a terminal | printed as they are | left out, except line ends and tabs | They could clear the screen or hide a line of a cloned project. A pipe, a file and an agent get the same bytes as from AgentsMesh. |

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Compiles the program and all tests as on a system that is not Unix. Few contributors have a Windows toolchain, and one
-# test file that does not compile there stops all of them. Runs nothing.
+# test file that does not compile there stops all of them. Then it runs the tests that need only the rules of Windows for
+# paths, and no Windows files.
 set -eu
 cd "$(dirname "$0")/.."
 copy=$(mktemp -d)
@@ -13,5 +14,7 @@ find src tests examples -name '*.rs' | while read -r file; do
         -e 's/os::(unix|fd)/os::only_unix/' "$file" >"$file.new"
     mv "$file.new" "$file"
 done
-CARGO_TARGET_DIR="$copy/target" RUSTFLAGS='-D warnings' cargo test --locked --offline --no-run
-echo 'The code compiles without Unix.'
+export CARGO_TARGET_DIR="$copy/target" RUSTFLAGS='-D warnings'
+cargo test --locked --offline --no-run
+cargo test --locked --offline --test graph --test command
+echo 'The code compiles without Unix, and paths follow the rules of Windows.'

@@ -83,6 +83,9 @@ fn obey(dir: &str, held: &mut Option<HeldLock>, line: &str) -> Result<String, Bo
                     }
                     None => SeenWrite::Ids(latest.ids.iter().cloned().chain([id.to_string()]).collect()),
                 }));
+                // A recall writes once. Without a pause one process keeps the lock for all its ids, and on a slow computer
+                // the others wait longer than the two seconds after which they go on without it.
+                sleep(Duration::from_millis(10));
             }
             "seen"
         }

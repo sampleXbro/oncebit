@@ -156,6 +156,10 @@ fn a_store_is_imported_as_by_the_host() {
         }
         for result in list(store, "results") {
             let want = match result.get("error") {
+                // Windows says that a file inside a file is missing, where Unix refuses the path. Node.js does the same.
+                Some(error) if cfg!(windows) && common::field(store, "name") == Some("a file inside") => {
+                    vec![text(error).replace("Legacy topic file path is outside .agentsmesh/lessons/:", "Legacy topic file is missing:")]
+                }
                 Some(error) => vec![text(error).to_string()],
                 None => {
                     let [counts, deleted, left, graph] = ["counts", "deleted", "left", "graph"].map(|key| result.get(key).unwrap());

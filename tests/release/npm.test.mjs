@@ -113,7 +113,8 @@ describe('the npm packages', { concurrency: 4 }, () => {
 
     test(`the real program from ${name} takes the first day of a new user`, { skip: !dist ? 'set ONCEBIT_DIST to a folder made by scripts/package.sh' : has(name) }, async t => {
       const there = await place(t, real());
-      const done = await good('sh', [join(root, 'scripts/smoke.sh'), (await install(there)).command], { env: there.env });
+      const paths = [join(root, 'scripts/smoke.sh'), (await install(there)).command];
+      const done = await good('sh', paths.map(path => path.replaceAll('\\', '/')), { env: there.env });
       assert.match(done.out, /^Smoke test passed/m);
     });
   }
@@ -143,6 +144,23 @@ describe('the npm packages', { concurrency: 4 }, () => {
       assert.deepEqual(JSON.parse((await call(node, 'app.mjs')).out), ['oncebit', { folder: realpathSync(project), file: 'src/a.ts' }]);
     });
   }
+
+  test('a signal that comes while the program starts reaches it', { skip: noFakes || has('npm') }, async t => {
+    const there = await place(t, fakes());
+    const { command } = await GLOBAL.npm(there);
+    // A busy computer can stop the script right behind the start of the program. This makes such a moment.
+    const slow = join(there.dir, 'slow.cjs');
+    writeFileSync(slow, `const child = require('node:child_process');
+      const { spawn } = child;
+      child.spawn = (...call) => {
+        const made = spawn(...call);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+        return made;
+      };`);
+    const env = { ...there.env, NODE_OPTIONS: `--require "${slow}"` };
+    const done = await run(command, ['wait'], { env, stop: 'SIGTERM', limit: 10_000 });
+    assert.deepEqual(done, { code: 5, signal: null, out: 'ready\nstopped\n', err: '' });
+  });
 
   test('without the package of this system the command says what to do', { skip: noFakes }, async t => {
     const there = await place(t, fakes());

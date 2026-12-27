@@ -44,7 +44,8 @@ fn extra_arguments(parsed: &Parsed, command: &Command, usage: &str, windows: boo
         1 => "takes 1 argument; quote a value of several words.".to_string(),
         n => format!("takes {n} arguments; quote a value of several words."),
     };
-    let hint = if windows { LOST_QUOTES } else { "" };
+    // The server takes only a folder, and an agent starts it.
+    let hint = if windows && command.name != "mcp" { LOST_QUOTES } else { "" };
     Some(format!("Unexpected extra argument(s): {extra} — `oncebit {}` {takes}{hint}\n{usage}", command.name))
 }
 
