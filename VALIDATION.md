@@ -1,6 +1,6 @@
 # Oncebit 0.5.0 validation
 
-27 December 2026. Local checks on macOS arm64 with Rust 1.90.0, Node.js 24.22.2, Git and AgentsMesh `d445fe40`, one commit after 0.44.0, with six newer changes that have no release yet: the commands of today ([decision 27](docs/decisions.md#27-oncebit-is-its-own-product-27-december-2026)), the choice of rules in the hook ([decision 14](docs/decisions.md)), the names of failures ([decision 15](docs/decisions.md)), the session of `--session auto` with clearer texts ([decision 16](docs/decisions.md)), several files in one query with a new list for each context ([decision 17](docs/decisions.md)), and the known rule after a failure ([decision 18](docs/decisions.md)).
+27 December 2026. Local checks on macOS arm64 with Rust 1.90.0, Node.js 24.22.2, Git and AgentsMesh `d445fe40`, one commit after 0.44.0, with seven newer changes that have no release yet: the commands of today ([decision 27](docs/decisions.md#27-oncebit-is-its-own-product-27-december-2026)), the choice of rules in the hook ([decision 14](docs/decisions.md)), the names of failures ([decision 15](docs/decisions.md)), the session of `--session auto` with clearer texts ([decision 16](docs/decisions.md)), several files in one query with a new list for each context ([decision 17](docs/decisions.md)), the known rule after a failure ([decision 18](docs/decisions.md)), and the limits for links and memory ([decision 13](docs/decisions.md)).
 
 **The questions.** Does a new user get from the installation to the first rule without help? And do the commands, the hook and the MCP server give the same results as AgentsMesh, which works with the same files? For the second one AgentsMesh itself gives the expected answers: some are recorded in the repository, others come from both programs running side by side.
 
@@ -8,8 +8,8 @@
 
 | Check | Size | What it shows |
 | --- | --- | --- |
-| [Rust tests](tests) | 410 tests | The recorded answers of AgentsMesh for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs neither Node.js nor AgentsMesh. |
-| [Side-by-side runs](tests/parity) | 215 scenarios, each run twice | Exit code, output and every file are equal. In the second run the programs take turns in one project. |
+| [Rust tests](tests) | 411 tests | The recorded answers of AgentsMesh for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs neither Node.js nor AgentsMesh. |
+| [Side-by-side runs](tests/parity) | 219 scenarios, each run twice | Exit code, output and every file are equal. In the second run the programs take turns in one project. |
 | Random sequences | 180 sequences | The same comparison for commands, hook events and merges picked at random. Each command line mixes older, new and short option names. |
 | Random patches (25 December) | 2,400 projects, about 8,300 hook calls | The same answers and logs for patches of up to ten files, commands and failures, with warnings and small token budgets. |
 | [Before and after the work on speed](tests/parity/builds.mjs) | 10,301 random calls, and 5,053 after the last fixes | The faster program gives the same answers and files as the one before. |

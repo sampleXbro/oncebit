@@ -86,7 +86,9 @@ JSON, YAML, SHA-1, patterns, the file lock and the MCP protocol are written here
 
 ## 13. Limits where the host has none (25 December 2026)
 
-The files of the lessons feature come with a repository, so a stranger may have written them. AgentsMesh follows links out of the project, and it keeps every compiled pattern and names every twin of a rule. One of our own tests fed the merge driver its own output again and again, and the text grew until the computer stopped. So there are limits: no text above the size that Node.js can hold, at most 300,000 states of compiled patterns in memory, 300 characters for an id, 20 named twins for each finding, 10,000 listed wrong references, 2 MB for a YAML file, 16 MB of copies from its aliases, 64 MB for the lessons of an old store, and no write through a link out of the Git checkout. Real projects are far below all of them. The tests are in [limits.rs](../tests/limits.rs) and [links.rs](../tests/links.rs).
+The files of the lessons feature come with a repository, so a stranger may have written them. AgentsMesh followed links out of the project, kept every compiled pattern and named every twin of a rule. One of our own tests fed the merge driver its own output again and again, and the text grew until the computer stopped. So there are limits: no text above the size that Node.js can hold, at most 300,000 states of compiled patterns in memory, 300 characters for an id, 20 named twins for each finding, 10,000 listed wrong references, 2 MB for a YAML file, 16 MB of copies from its aliases, 64 MB for the lessons of an old store, and no write through a link out of the Git checkout. Real projects are far below all of them. The tests are in [limits.rs](../tests/limits.rs) and [links.rs](../tests/links.rs).
+
+Since 27 December 2026 AgentsMesh has the same rules for links, compiled patterns and twins. The side-by-side runs in [links.mjs](../tests/parity/scenarios/links.mjs) compare them. The other limits are still only ours, see the [port guide](agentsmesh-port.md#intended-differences).
 
 An id is cut nowhere: a graph with a longer one is refused as a whole, because a changed id would break the references to it.
 

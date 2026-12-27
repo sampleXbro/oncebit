@@ -32,7 +32,9 @@ pub fn read_legacy_store(root: &str) -> Result<Vec<LegacyTopic>> {
     // For the merge, which reads the store before it takes the lock.
     assert_lessons_dir_inside_project(root)?;
     let index = lessons_paths(root).index;
-    if !path_inside_root(&join(root, LESSONS_DIR), &index) {
+    let folder = join(root, LESSONS_DIR);
+    // With rules in `.oncebit/`, the first check was about another folder.
+    if !path_inside_root(root, &folder) || !path_inside_root(&folder, &index) {
         return Err(LessonsError::other(format!(
             "{LESSONS_DIR}/index.yaml is a link to a file outside {LESSONS_DIR}/. Refusing to migrate (legacy artifacts left intact)."
         )));

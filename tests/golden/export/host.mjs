@@ -27,7 +27,7 @@ const renamed = (text) =>
     .replace(/\b(Recalled )?agentsmesh lessons (?=for |merge-driver )/g, '$1oncebit lessons ')
     .replace(/\blessons merge-driver:/g, 'oncebit merge-driver:')
     .replace(/\b(this|installed|Upgrade) agentsmesh\b/g, '$1 oncebit')
-    .replace(/\bagentsmesh only writes\b/g, 'oncebit only writes')
+    .replace(/\bagentsmesh (only writes|does not write)\b/g, 'oncebit $1')
     .replace(/\b([Tt]he) agentsmesh one\b/g, '$1 oncebit one')
     .replace(/(^|\\n)agentsmesh: /gm, '$1oncebit: ');
 

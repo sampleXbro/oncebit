@@ -210,6 +210,22 @@ fn an_index_of_the_old_store_outside_the_lessons_folder_is_not_read() {
     }
 }
 
+/// With rules in `.oncebit/`, the old store still lies in `.agentsmesh/lessons/`, so that folder counts.
+#[test]
+fn an_old_store_outside_the_project_is_not_read_beside_our_own_folder() {
+    for args in [&["import"][..], &["import", "--merge"], &["topics"]] {
+        let dir = TempDir::new();
+        dir.write("outside/index.yaml", "password: [secret\n");
+        dir.write("proj/.oncebit/config.json", "{}\n");
+        link(&dir, "outside", ".agentsmesh/lessons");
+        let (code, said) = run(&dir, args);
+        assert_eq!(code, Some(1), "{said}");
+        assert!(said.contains("outside .agentsmesh/lessons/") && !said.contains("secret"), "{said}");
+        assert_eq!(fs::list_dir(&dir.join("outside")).unwrap(), ["index.yaml"]);
+        assert_eq!(fs::list_dir(&dir.join("proj/.oncebit")).unwrap(), ["config.json"]);
+    }
+}
+
 #[test]
 fn setup_may_write_through_a_link_that_stays_inside() {
     let dir = project();
