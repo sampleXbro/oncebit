@@ -64,6 +64,7 @@ function packMain() {
   const folder = join(work, 'oncebit');
   cpSync(join(root, 'packaging/npm'), folder, { recursive: true });
   cpSync(join(root, 'adapters/node'), join(folder, 'adapters/node'), { recursive: true });
+  cpSync(join(root, 'src/mcp/tools.json'), join(folder, 'tools.json'));
   pack(folder, {
     name: 'oncebit',
     description: setting('description'),
@@ -71,7 +72,7 @@ function packMain() {
     ...common,
     bin: { oncebit: 'bin/oncebit.cjs' },
     exports: { '.': { types: './index.d.mts', default: './index.mjs' }, './package.json': './package.json' },
-    files: ['bin', 'lib', 'adapters', 'index.mjs', 'index.d.mts', 'NOTICE'],
+    files: ['bin', 'lib', 'adapters', 'index.mjs', 'index.d.mts', 'tools.json', 'NOTICE'],
     engines: { node: '>=18' },
     optionalDependencies: Object.fromEntries(Object.values(SYSTEMS).map(system => [`${SCOPE}/${system.join('-')}`, version])),
   });

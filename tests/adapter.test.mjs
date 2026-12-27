@@ -115,7 +115,7 @@ test('without links there is nothing to promote, so no program starts', async t 
   rmSync(links);
   const opts = { binary: join(root, 'absent'), root, files, failedChecks: ['paths.quoted'] };
   assert.deepEqual(await augment(base, graph, opts), { lessons: base });
-  await assert.rejects(recall(opts), /ENOENT/);
+  await assert.rejects(recall(opts), { code: 'PROGRAM_MISSING' });
 });
 
 test('a damaged snapshot is reported, an old or missing one is not', t => {
@@ -244,7 +244,7 @@ test('Windows does not start a program of the target project either', { skip: pr
   sync(root);
   copyFileSync(binary.endsWith('.exe') ? binary : binary + '.exe', join(root, 'planted.exe'));
   for (const name of ['planted', 'planted.exe']) {
-    await assert.rejects(recall({ binary: name, root, files }), { code: 'ENOENT' });
+    await assert.rejects(recall({ binary: name, root, files }), { code: 'PROGRAM_MISSING' });
     assert.match((await augment(base, graph, { binary: name, root, files })).warning, new RegExp('cannot start ' + name));
   }
 });
@@ -259,7 +259,7 @@ test('a bare program name is looked up in the full folders of PATH alone', () =>
   assert.equal(find('oncebit', 'C:\\a;C:\\b', 'C:\\b\\oncebit.com', 'C:\\a\\oncebit.exe'), 'C:\\a\\oncebit.exe');
   for (const [path, file] of [
     ['', 'oncebit.exe'], ['.;;bin', 'oncebit.exe'], ['bin', 'bin\\oncebit.exe'], ['C:\\a', 'C:\\a\\oncebit.cmd'], [undefined, 'oncebit.exe'],
-  ]) assert.throws(() => find('oncebit', path, file), { code: 'ENOENT' });
+  ]) assert.throws(() => find('oncebit', path, file), { code: 'PROGRAM_MISSING' });
 });
 
 test('a snapshot that another program holds open for a moment is still replaced', () => {
@@ -465,7 +465,7 @@ test('lessons commands answer Node.js callers with data, and refusals keep code 
   const refused = await run('show', 'nope').catch(error => error);
   const raw = JSON.parse(spawnSync(binary, ['show', 'nope', '--json'], { cwd: root }).stdout);
   assert.equal(raw.success, false);
-  assert.deepEqual([refused.message, refused.code, refused.data], [raw.error, raw.code, raw.data]);
+  assert.deepEqual([refused.message, refused.code, refused.data], [raw.error, 'FAILED', raw.data]);
   await assert.rejects(lessons(['topics'], { binary: join(root, 'absent'), root }), /cannot start .*absent/);
 });
 

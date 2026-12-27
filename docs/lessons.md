@@ -95,6 +95,7 @@ oncebit deprecate OLD_ID --superseded-by NEW_ID  # retire a lesson
 oncebit merge DUPLICATE_ID KEEPER_ID             # join two lessons
 oncebit untrigger LESSON_ID TRIGGER_ID           # remove a bad trigger
 oncebit prune                                    # show dead and surplus triggers; --apply removes them
+oncebit status                                   # where the rules are, and whether they can be read
 oncebit validate                                 # check all lessons
 oncebit stats                                    # what recall costs and which lessons help
 ```

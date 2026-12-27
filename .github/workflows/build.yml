@@ -75,7 +75,7 @@ jobs:
         run: sh scripts/smoke.sh "$PROGRAM"
       - name: Node adapter
         if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
-        run: ONCEBIT_BIN="$PROGRAM" node --test tests/adapter.test.mjs
+        run: ONCEBIT_BIN="$PROGRAM" node --test tests/adapter.test.mjs tests/library.test.mjs
       - name: Installers and release scripts
         if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
         # Seven minutes on Windows ARM, less elsewhere. A test that hangs would hide its log until the job ends.

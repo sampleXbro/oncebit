@@ -36,6 +36,8 @@ import { lessons } from 'oncebit';
 const { lessons: rules } = await lessons(['query', '--file', 'src/app.ts']);
 ```
 
-`lessons` runs one command and gives you the data of its `--json` answer. It rejects with a message and a `code` when the command is refused.
+`lessons` runs one command and gives you the data of its `--json` answer. `run` gives you the output and the exit code of any command, `status` says where the rules are, and every failure has a stable `code`.
+
+A tool can bring Oncebit to its own users, with the rules in its own folder and under its own command: [Use Oncebit in your own program](https://github.com/sampleXbro/oncebit/blob/main/docs/library.md).
 
 MIT License.

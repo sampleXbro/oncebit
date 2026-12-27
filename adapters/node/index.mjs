@@ -1,20 +1,25 @@
 // The public functions. The host program owns the session and the final delivery.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { field, inside } from './fields.mjs';
-import { reason, run } from './program.mjs';
+import { OncebitError } from './errors.mjs';
+import { field, inside, placeOf } from './fields.mjs';
+import { plain, run } from './program.mjs';
 
-export { lessons } from './lessons.mjs';
+export { OncebitError } from './errors.mjs';
+export { lessons, status } from './lessons.mjs';
+export { checkProgram, commandLine, run } from './program.mjs';
 export { project } from './projection.mjs';
 export { sync } from './cache.mjs';
 
-async function invoke({ binary, root, files = [], failedChecks = [] }, args) {
+async function invoke({ binary, root, folder, files = [], failedChecks = [] }, args) {
   for (const { file, symbol } of files) {
     args.push('--file', inside(root, file));
     if (symbol !== undefined) args.push('--symbol', field(symbol, 512));
   }
   for (const check of failedChecks) args.push('--check', field(check, 1024));
-  const { stdout, said } = await run(binary, args, root, 3000);
+  const { exitCode, stdout, stderr } = await run(args, { binary, root, folder, timeout: 3000 });
+  const said = plain(stderr);
+  if (exitCode !== 0) throw new OncebitError(said || `exit code ${exitCode}`, { exitCode, stderr });
   return { answer: JSON.parse(stdout), said };
 }
 
@@ -52,7 +57,7 @@ export async function augment(base, graph, options) {
   const files = linkable(options);
   const asked = options.failedChecks?.length || files.length;
   // Only links promote rows. A project without them costs no program start.
-  if (!asked || !existsSync(join(options.root, '.oncebit', 'links.json'))) return { lessons: fallback };
+  if (!asked || !existsSync(join(options.root, placeOf(options.folder), 'links.json'))) return { lessons: fallback };
   try {
     // Request only ranked IDs. No fixed overfetch can account for an arbitrary seen set.
     const { answer: ids, said } = await invoke({ ...options, files }, ['index', 'candidates', '--project']);
@@ -72,6 +77,6 @@ export async function augment(base, graph, options) {
     }
     return { lessons: [...selected.values()], ...(said && { warning: 'Oncebit: ' + said }) };
   } catch (error) {
-    return { lessons: fallback, warning: 'Oncebit lookup failed: ' + reason(error, options.binary) };
+    return { lessons: fallback, warning: 'Oncebit lookup failed: ' + error.message };
   }
 }

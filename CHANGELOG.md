@@ -18,7 +18,9 @@ The first public version. Versions 0.1.0 to 0.1.2 were private prototypes with t
 - **Git merges.** Rules from two branches are joined without a conflict. On a computer without Oncebit, Git makes a normal merge.
 - **Works alone.** Oncebit needs no other program and no account.
 - **Help with old rules.** `oncebit validate` names the new path of a file that Git shows as renamed, and it checks the links of the exact index without Node.js.
-- **Packages for npm, pnpm and Yarn** with the program for macOS, Linux and Windows on Intel and ARM processors. The package is a Node.js module too: `lessons()` runs any command and returns its data.
+- **Packages for npm, pnpm and Yarn** with the program for macOS, Linux and Windows on Intel and ARM processors. The package is a Node.js module too.
+- **A library for other programs.** With `--root`, `--folder` and `--as` a host program keeps the rules in its own folder and shows its own command in every text. In Node.js there are `run`, `lessons`, `status`, `commandLine`, `checkProgram`, the tools of the MCP server as data, typed answers, and an `OncebitError` with stable codes. See [Use Oncebit in your own program](docs/library.md).
+- **`oncebit status`** says where the rules are and whether they can be read.
 - **Ready programs** with a Homebrew formula, install scripts, a Scoop manifest, checksums and a proof of their origin.
 - **A website** with a setup page for each agent, guides, the manual and the command reference.
 - A license (MIT), this changelog, and guides for contributors and security reports.

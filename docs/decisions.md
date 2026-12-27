@@ -346,3 +346,19 @@ The owner of the project decided this: Oncebit must work without any other progr
 The cost: a project that used both programs at the same time has to choose one, or wait until the first program starts Oncebit itself.
 
 **Do not revisit** for one host. What a host program needs becomes an option that every host can use.
+
+## 32. What a host program can set (27 December 2026)
+
+A program that brings Oncebit to its own users keeps the rules in its own folder, has its own command and knows the project already. Three options cover this, and they are the same for every host: `--root`, `--folder` and `--as`. [Use Oncebit in your own program](library.md) shows them.
+
+- **Options and no variables.** A hook entry is one line that works in every shell, and nobody has to search the environment for a reason. The host adds them to each call, so nothing is remembered between two runs.
+- **`--root` means “start there”.** It is not “use exactly this folder”: the search upwards is the same as for a person in that folder. Only the hook is different. It takes its project from the event of the agent, and with `--root` from the option alone.
+- **The rules of a folder are never found by accident.** A project cannot name such a folder itself. A cloned repository would otherwise choose what an agent reads.
+- **Texts are built with the command of the host.** They are not changed after they are made, because a rule of a user may name Oncebit too.
+- **A folder alone changes the command in the texts** to `oncebit --folder=…`, so that the advice works for whoever reads it.
+- **`init` connects no agent for a host.** Its hook entries, the manual and the instructions start `oncebit` by its plain name. A host has its own way to write these files.
+- **Letters are missing.** All other options have a short form. These three are written by programs, and `-r` is taken.
+
+The Node.js library got what a host needs around it: any command with input and exit code, errors with stable codes, types that a [test](../tests/answers.test.mjs) compares with real answers, and the tools of the MCP server as data.
+
+**Revisit when** a host wants `init` to connect agents under its own command.

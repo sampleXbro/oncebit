@@ -16,7 +16,7 @@ step() {
 step cargo test --locked --no-fail-fast
 cargo build --release --locked
 step sh scripts/smoke.sh "$ONCEBIT_BIN"
-step node --test tests/adapter.test.mjs
+step node --test tests/adapter.test.mjs tests/library.test.mjs
 step node --test "tests/release/*.test.mjs"
 mkdir /tmp/ready
 tar -xzf dist/oncebit-*-linux-musl.tar.gz -C /tmp/ready

@@ -38,6 +38,7 @@ The last command prints the rule. With the hooks in place your agent gets it wit
 | --- | --- |
 | [Manual](docs/lessons.md) | Set up a project, daily use, hooks, MCP server, teams, settings, Windows |
 | [Command reference](docs/commands.md) | Every command, option and short form, and the older forms |
+| [Use it in your own program](docs/library.md) | Settings for a host program, Node.js functions, errors, hooks and the MCP server |
 | [Changelog](CHANGELOG.md) | What is new |
 | [Architecture](ARCHITECTURE.md), [contracts](docs/contracts.md), [decisions](docs/decisions.md) | How it is built, what stays stable, and why |
 | [Validation](VALIDATION.md), [roadmap](ROADMAP.md) | What was tested, what was not, and what is open |
@@ -127,7 +128,9 @@ import { lessons } from 'oncebit';
 const { lessons: rules } = await lessons(['query', '--file', 'src/app.ts']);
 ```
 
-`lessons` runs one command in the current folder, or in `root`, and gives you the data of its `--json` answer. A refused command rejects with its message, a `code` and `data`. The package brings its types.
+`lessons` runs one command in the current folder, or in `root`, and gives you the data of its `--json` answer. The package brings its types.
+
+Your own tool can bring Oncebit to its users, with the rules in its own folder and under its own command. [Use Oncebit in your own program](docs/library.md) shows the settings, the errors, hooks and the MCP server.
 
 In Rust, add `oncebit = { git = "https://github.com/sampleXbro/oncebit" }` to your dependencies and read [the example](examples/lessons.rs).
 
@@ -139,7 +142,7 @@ The library, the program and `cargo test` need only Rust. The tests of the adapt
 cargo test --offline --locked
 cargo build --offline --locked --release    # writes target/release/oncebit
 sh scripts/smoke.sh target/release/oncebit  # the first day of a new user, in a temporary project
-node --test tests/adapter.test.mjs
+node --test "tests/*.test.mjs"
 node --test "tests/release/*.test.mjs"
 sh scripts/package.sh                       # packs an archive for this computer into dist/
 ```

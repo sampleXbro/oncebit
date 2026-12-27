@@ -4,7 +4,7 @@ import { markdown } from './markdown.mjs'
 import { REPOSITORY, repositoryFile } from './site.mjs'
 
 const PARENTS = { agents: 'Agents', docs: 'Docs', guides: 'Guides' }
-const RENDERED = { 'docs/lessons.md': 'docs/', 'docs/commands.md': 'docs/commands/', 'CHANGELOG.md': 'changelog/' }
+const RENDERED = { 'docs/lessons.md': 'docs/', 'docs/commands.md': 'docs/commands/', 'docs/library.md': 'docs/library/', 'CHANGELOG.md': 'changelog/' }
 
 /** Keeps the part that fits the state of the release: %before, %after and %end stand on their own lines. */
 const choose = (text, released) => text.replace(/^%before\n([\s\S]*?)^%after\n([\s\S]*?)^%end\n/gm, (_, before, after) => (released ? after : before))
