@@ -8,7 +8,7 @@
 
 | Check | Size | What it shows |
 | --- | --- | --- |
-| [Rust tests](tests) | 411 tests | The recorded answers of AgentsMesh for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs neither Node.js nor AgentsMesh. |
+| [Rust tests](tests) | 413 tests | The recorded answers of AgentsMesh for every module, plus commands, the setup of five agents, files, locks, Git repositories, broken input, links, pipes and the exact index. Needs neither Node.js nor AgentsMesh. |
 | [Side-by-side runs](tests/parity) | 219 scenarios, each run twice | Exit code, output and every file are equal. In the second run the programs take turns in one project. |
 | Random sequences | 180 sequences | The same comparison for commands, hook events and merges picked at random. Each command line mixes older, new and short option names. |
 | Random patches (25 December) | 2,400 projects, about 8,300 hook calls | The same answers and logs for patches of up to ten files, commands and failures, with warnings and small token budgets. |
@@ -19,7 +19,7 @@
 | [Examples of hooks](tests/guide.rs) | 13 entries for 5 tools in the manual, 13 on the website | Each entry starts the program with an event as its tool sends it, and the answer has the form that the tool reads. |
 | [Commands on the pages](tests/pages.rs) | every command in the documents and on the website | It is written in the form of today, and the program knows each option. |
 | [Command reference](tests/commands_doc.rs) | every command and option | [docs/commands.md](docs/commands.md) and the help say the same. |
-| [Without Unix](scripts/check-cfg.sh) | the program and all tests | The code compiles as on a system that is not Unix. It does not run there. |
+| [Without Unix](scripts/check-cfg.sh) | the program and all tests | The code compiles as on a system that is not Unix. The tests of paths and commands also run, with the rules of Windows. |
 | [Smoke test](scripts/smoke.sh) | 1 walk | The first day of a new user with the finished program: setup, capture, recall, hook, MCP, a merge of two branches and the exact index. |
 | [Install script](tests/release/unix.test.mjs) for macOS and Linux | 21 tests | Good, wrong, cut and missing files, other systems, curl and wget, four shells, and an update of a program that runs. |
 | [Release scripts](tests/release) and [names](tests/release_files.rs) | 12 and 7 tests | The content of each archive, checksums, the Homebrew formula, the Scoop manifest, the steps of publishing with a fake `gh`, pinned actions and equal names in every file. |
@@ -112,11 +112,10 @@ All tests work on copies in the temporary folder, also when its path has a space
 ## Not verified
 
 - **Codex, Cursor, Gemini CLI and Copilot with the commands of today.** Only Claude Code has worked with them, in the two sessions above. For the others the hook, the manual for agents and the messages have tests.
-- **npm on Windows and Linux, and the publishing on npm.** Nothing is published. The test ran on macOS only.
+- **The publishing on npm.** Nothing is published. The packages themselves are tested, on Windows only by CI.
 - **A real phone.** The browser had its size and said that it has a touch screen.
-- **Linux and Windows.** The code has branches for both, and tests for their rules run on every computer. Nobody has built or run the program there. The first run of CI will.
-- **Rust 1.85.** It is the oldest version we aim for. Only 1.90 was used.
-- **The workflows, `install.ps1`, the Scoop manifest, `brew style` and `brew audit`.** They were written and checked by reading, by a YAML parser and by tests of their parts. The names of the runners, the versions of Rust and Alpine, and the commits of the actions were compared with their web pages on 26 December 2026. The first run of CI will show the rest.
+- **Linux and Windows by hand.** Only [CI](.github/workflows/ci.yml) builds and tests the program there. Its first run was on 27 December 2026, and [decision 21](docs/decisions.md) names what it found.
+- **The release workflow, the Scoop manifest, `brew style`, `brew audit` and the Alpine container.** They were written and checked by reading, by a YAML parser and by tests of their parts. The first run of CI stopped before Alpine and Homebrew.
 - `rustfmt` and `clippy` were not available.
 - **The effect on agents.** Equal advice was proven, not better work. The [sessions with real agents](#sessions-with-real-agents) show that the parts work together, and what a rule can change in one small project. The comparison on historical tasks in the [roadmap](ROADMAP.md) is still open.
 - Long use by a team, remote CI and network drives.

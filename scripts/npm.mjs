@@ -38,7 +38,9 @@ const work = realpathSync(mkdtempSync(join(tmpdir(), 'oncebit-npm-')));
 function pack(folder, fields) {
   for (const file of ['LICENSE', 'NOTICE']) cpSync(join(root, file), join(folder, file));
   writeFileSync(join(folder, 'package.json'), `${JSON.stringify({ ...fields, publishConfig: { access: 'public' } }, null, 2)}\n`);
-  execFileSync('npm', ['pack', '--silent', '--offline', '--pack-destination', out], { cwd: folder, shell: isWindows, stdio: ['ignore', 'ignore', 'inherit'] });
+  // Windows starts npm through a shell, which would cut a folder with a space in two.
+  const env = { ...process.env, npm_config_pack_destination: out };
+  execFileSync('npm', ['pack', '--silent', '--offline'], { cwd: folder, env, shell: isWindows, stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
 function packProgram([target, [os, cpu]]) {

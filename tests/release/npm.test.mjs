@@ -113,7 +113,8 @@ describe('the npm packages', { concurrency: 4 }, () => {
 
     test(`the real program from ${name} takes the first day of a new user`, { skip: !dist ? 'set ONCEBIT_DIST to a folder made by scripts/package.sh' : has(name) }, async t => {
       const there = await place(t, real());
-      const done = await good('sh', [join(root, 'scripts/smoke.sh'), (await install(there)).command], { env: there.env });
+      const paths = [join(root, 'scripts/smoke.sh'), (await install(there)).command];
+      const done = await good('sh', paths.map(path => path.replaceAll('\\', '/')), { env: there.env });
       assert.match(done.out, /^Smoke test passed/m);
     });
   }

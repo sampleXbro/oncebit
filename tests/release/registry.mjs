@@ -94,16 +94,33 @@ export function computer(dir, registry) {
   };
 }
 
-/** Runs a command. Those of npm are scripts, which Windows starts only with a shell. */
-export async function run(command, args, { cwd, env, input = '', stop } = {}) {
-  const child = spawn(command, args, { cwd, env, shell: isWindows && !command.endsWith('.exe'), timeout: 60_000 });
+/**
+ * Runs a command. Those of npm are scripts, which Windows starts only with a shell. It gets one line, so a path with a
+ * space needs quotes.
+ */
+export async function run(command, args, { cwd, env, input = '', stop, limit = 60_000 } = {}) {
+  const shell = isWindows && !command.endsWith('.exe');
+  const [program, ...words] = [command, ...args].map(word => shell && !/^[\w.:/\\@=-]+$/.test(word) ? `"${word}"` : word);
+  const child = spawn(program, words, { cwd, env, shell });
+  // What the command started can live on and hold the output open, so both ends are closed here.
+  const late = setTimeout(() => {
+    child.kill('SIGKILL');
+    child.stdout.destroy();
+    child.stderr.destroy(new Error(`${command} did not end in ${limit} ms`));
+  }, limit);
   const said = { out: '', err: '' };
-  child.stdout.on('data', data => { said.out += data; if (stop) child.kill(stop); });
+  child.stdout.on('data', data => { said.out += data; });
+  // Only once: dash runs the trap again for a signal that comes before its `exit`, and each run prints a line.
+  if (stop) child.stdout.once('data', () => child.kill(stop));
   child.stderr.on('data', data => { said.err += data; });
   child.stdin.on('error', () => {});
   child.stdin.end(input);
   return new Promise((done, failed) => {
     child.on('error', failed);
-    child.on('close', (code, signal) => done({ code, signal, ...said }));
+    child.stderr.on('error', failed);
+    child.on('close', (code, signal) => {
+      clearTimeout(late);
+      done({ code, signal, ...said });
+    });
   });
 }

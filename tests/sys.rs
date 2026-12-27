@@ -106,9 +106,10 @@ impl LockPlace {
 
     /// A message without the values that differ from run to run.
     fn clean(&self, message: &str) -> String {
-        let text = self.id.replace_all(&message.replace(&self.dir.path(), "<parent>"), "<id>");
+        // The name first: a computer can have an id in it.
+        let text = message.replace(&self.dir.path(), "<parent>").replace(&format!("{}:pid", env::host_name()), "<host>:pid");
+        let text = self.id.replace_all(&text, "<id>");
         let text = text
-            .replace(&format!("{}:pid", env::host_name()), "<host>:pid")
             .replace(&format!("pid {} ", env::pid()), "pid <pid> ")
             .replace(&format!("pid {} ", self.dead), "pid <dead> ");
         self.running.replace_with(&text, |groups| {
@@ -213,7 +214,9 @@ fn a_takeover_leaves_a_lock_that_changed_since_it_was_judged() {
         };
         let error = ops::evict(&place.lock(), &state).err().map(|fail| place.clean(&fail.message));
         let input = format!("{} then {}", to_json(judged), to_json(found));
-        report.check(format!("error {input}"), error.as_deref(), field(case, "error"));
+        // Below a file nothing can be, so Windows says "missing", also to Node.js. Then there is nothing to remove.
+        let want = field(case, "error").filter(|error| !(cfg!(windows) && error.starts_with("ENOTDIR")));
+        report.check(format!("error {input}"), error.as_deref(), want);
         report.check(format!("after {input}"), place.listing().as_str(), field(case, "after").unwrap());
     }
 }

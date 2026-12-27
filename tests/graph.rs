@@ -90,3 +90,28 @@ fn paths_follow_node_rules() {
     }
     assert!(checked > 1000);
 }
+
+/// Programs on Windows also hand over `C:\a`, and `\\?\C:\a` for a real path. `scripts/check-cfg.sh` runs this on every system.
+#[test]
+fn windows_paths_are_read_in_every_form() {
+    if !cfg!(windows) {
+        return;
+    }
+    for (base, more, want) in [
+        ("C:/w", r"src\a.ts", "C:/w/src/a.ts"),
+        (r"C:\w", "src/a.ts", "C:/w/src/a.ts"),
+        (r"\\?\C:\w", "src/a.ts", "C:/w/src/a.ts"),
+        (r"\\server\share\w", "a.ts", "//server/share/w/a.ts"),
+        (r"C:\", "a.ts", "C:/a.ts"),
+        ("/", "server/share/a.ts", "/server/share/a.ts"),
+        (r"\", "server/share/a.ts", "/server/share/a.ts"),
+    ] {
+        assert_eq!((path::join(base, more).as_str(), path::resolve(base, more).as_str()), (want, want), "{base} {more}");
+        assert_eq!(path::relative(base, want), more.replace('\\', "/"), "{base} {want}");
+    }
+    for (path, want) in [(r"\x\a.ts", "C:/x/a.ts"), (r"D:\a.ts", "D:/a.ts"), (r"\\server\share\a.ts", "//server/share/a.ts")] {
+        assert_eq!(path::resolve(r"C:\w", path), want, "{path}");
+    }
+    assert_eq!(path::relative(".", "src/links/a.ts"), "src/links/a.ts");
+    assert_eq!(path::relative(r"C:\W", r"\\?\c:\w\Src"), "Src");
+}

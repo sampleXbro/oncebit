@@ -57,6 +57,8 @@ const actions: Record<string, (...words: string[]) => Promise<string>> = {
       updateSeenStore(store, ({ ids, stamps }: { ids: Set<string>; stamps: Map<string, number> | null }) => ({
         data: stamps ? new Map([...stamps, [id, 1]]) : [...ids, id],
       }));
+      // As in the worker of sys_processes.rs: the others need a turn.
+      await new Promise((done) => setTimeout(done, 10));
     }
     return 'seen';
   },

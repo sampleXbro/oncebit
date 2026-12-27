@@ -244,15 +244,17 @@ The roadmap planned drafts of lessons from verified repairs for 0.6.0. The owner
 
 Oncebit was built and tested on one Mac. The code had branches for Windows and Linux that nobody had read again. A review found faults that a user would meet on the first day, so these rules hold now:
 
-- **One form for each path.** `C:\a`, `\\?\C:\a` and `/C:/a` name one file and are written the same way. Without this a lesson for `src/a.ts` would not match on Windows.
+- **One form for each path.** `C:\a`, `\\?\C:\a` and `/C:/a` name one file and are written the same way. Without this a lesson for `src/a.ts` would not match on Windows. The functions of the Rust library take each form too, because a `PathBuf` holds backslashes there.
 - **A file that another program holds open** gets a second try for less than half a second on Windows. Elsewhere a refusal is final, so nobody waits.
 - **The merge driver never loses a branch.** Its command calls Oncebit when the shell of Git finds it, and else `git merge-file`. Git has no fallback for a driver that does not start: it leaves our side without conflict marks, and the next `git add` drops the other branch. Setup also replaces the older command.
 - **The project is found even when the host names a wrong folder.** The hook then looks in `CLAUDE_PROJECT_DIR` and in the working folder.
 - **Windows and WSL on one project.** Both have the same computer name and different process numbers. So a lock from the other side counts only by its age. Only Linux writes the start time of a process into the lock, so the lock itself shows its side, and its format did not change.
 
-The rules for Windows are plain functions with the system as an argument, so their tests run on every computer. [check-cfg.sh](../scripts/check-cfg.sh) compiles the program and all tests as on a system that is not Unix. This finds code that does not compile, not code that is wrong. Only the [runs on real systems](../.github/workflows/ci.yml) can show that. The tests are in [systems.rs](../tests/systems.rs), [windows.rs](../tests/windows.rs), [hook_folder.rs](../tests/hook_folder.rs) and [merge_driver.rs](../tests/merge_driver.rs).
+The rules for Windows are plain functions with the system as an argument, so their tests run on every computer. [check-cfg.sh](../scripts/check-cfg.sh) compiles the program and all tests as on a system that is not Unix, and runs the tests of paths and commands with the rules of Windows. The rest of the code can still be wrong there. Only the [runs on real systems](../.github/workflows/ci.yml) can show that. The tests are in [systems.rs](../tests/systems.rs), [windows.rs](../tests/windows.rs), [hook_folder.rs](../tests/hook_folder.rs) and [merge_driver.rs](../tests/merge_driver.rs).
 
-**Revisit when** the first runs on Windows and Linux show something else.
+The first run on real systems (27 December 2026) found one fault of the program: two paths were joined with two slashes at the start, which is the name of a server on Windows, so the Rust library found no lesson there. The other failures were a script that cut a folder name at a space, and tests that expected the answers of Unix or of a fast computer.
+
+**Revisit when** a run on Windows or Linux shows something else.
 
 ## 22. The hook does only the work that its answer needs (26 December 2026)
 

@@ -14,9 +14,10 @@ const GRAPH: &str = r#"{
     "lessons": { "a": { "rule": "Не меняй файл — 规则 🚀", "topics": ["t"], "triggers": ["f"], "evidence": [], "status": "active", "createdAt": "2026-01-01" } }
 }"#;
 
-/// Opens a file as programs do that share it with nobody, and closes it a moment later.
+/// Opens a file as programs do that share it with nobody, and closes it a moment later. `Start-Sleep` would load a module
+/// first, which can take longer than anybody waits for a file.
 const HOLD: &str = "$file = [IO.File]::Open($env:HELD, 'Open', 'Read', 'None'); [Console]::Out.WriteLine('held'); \
-    Start-Sleep -Milliseconds 100; $file.Close()";
+    [Threading.Thread]::Sleep(100); $file.Close()";
 
 fn powershell(script: &str) -> Command {
     let mut command = Command::new("powershell");

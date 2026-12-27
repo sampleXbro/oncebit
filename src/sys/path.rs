@@ -1,6 +1,7 @@
-//! Text paths with the rules of `node:path` (POSIX form). On Windows a drive such as
-//! `C:/` is a root too, and callers hand over forward slashes.
+//! Text paths with the rules of `node:path` (POSIX form). On Windows a drive such as `C:/` is a root too. `join`, `resolve`
+//! and `relative` also take the paths of the system there, and answer with forward slashes.
 use crate::js::text::lower;
+use std::borrow::Cow;
 use std::path::Path;
 
 /// The root (`/`, `C:/` or `//server/share/`) and the rest.
@@ -51,22 +52,34 @@ pub fn normalize(path: &str) -> String {
     }
 }
 
+/// `C:\a` and `\\?\C:\a` as `C:/a`, where a program can hand them over.
+fn plain(path: &str) -> Cow<'_, str> {
+    if cfg!(windows) { from_windows(path).into() } else { path.into() }
+}
+
+/// One slash between the two: Windows reads two at the start as the name of a server.
+fn below(base: &str, more: &str) -> String {
+    format!("{}/{}", base.trim_end_matches('/'), more.trim_start_matches('/'))
+}
+
 /// `path.join`
 pub fn join(base: &str, more: &str) -> String {
+    let (base, more) = (plain(base), plain(more));
     match (base.is_empty(), more.is_empty()) {
-        (_, true) => normalize(base),
-        (true, _) => normalize(more),
-        _ => normalize(&format!("{base}/{more}")),
+        (_, true) => normalize(&base),
+        (true, _) => normalize(&more),
+        _ => normalize(&below(&base, &more)),
     }
 }
 
 /// `path.resolve(base, path)` where `base` is absolute.
 pub fn resolve(base: &str, path: &str) -> String {
-    let full = match split_root(path).0 {
-        "" => format!("{base}/{path}"),
+    let (base, path) = (plain(base), plain(path));
+    let full = match split_root(&path).0 {
+        "" => below(&base, &path),
         // `/x` lies on the drive of `base`.
-        "/" => format!("{}{path}", split_root(base).0),
-        _ => path.to_string(),
+        "/" => below(split_root(&base).0, &path),
+        _ => path.into_owned(),
     };
     let (root, rest) = split_root(&full);
     format!("{root}{}", squash(rest, true))

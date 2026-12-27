@@ -8,6 +8,7 @@ use oncebit::lessons::command::hint::trigger_hint;
 use oncebit::lessons::command::staging::may_stage_graph;
 use oncebit::lessons::command::wrappers::{is_usable_program, unwrap_words};
 use oncebit::lessons::command::{CommandClass, command_class};
+use oncebit::sys::path::resolve;
 
 /// The cells of a table row.
 fn row(value: &Json) -> &[Json] {
@@ -70,8 +71,10 @@ fn files_give_the_same_key_and_hint() {
     let mut report = Report::default();
     for case in list(&golden, "files") {
         let [file, key, hint] = row(case) else { panic!("{case:?}") };
-        let file = text(file);
-        report.check((file, "key"), context_key(Some(file), Some("git push"), root).as_str(), text(key));
+        let (file, full) = (text(file), resolve("C:/", text(file)));
+        // On Windows two slashes at the start name a server, and no path leads there from the project.
+        let key = if cfg!(windows) && full.starts_with("//") { format!("file:{full}") } else { text(key).to_string() };
+        report.check((file, "key"), context_key(Some(file), Some("git push"), root), key);
         report.check((file, "hint"), trigger_hint(Some(file), Some("git push"), root).as_str(), text(hint));
     }
     for case in list(&golden, "keys") {
