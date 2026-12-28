@@ -1,6 +1,7 @@
 //! Projects with rules in the usual folder and in one of a host.
 #![allow(dead_code)]
 use crate::common::TempDir;
+use oncebit::js::stringify::ascii_json;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
@@ -27,6 +28,11 @@ pub fn run_at_home(dir: &TempDir, below: &str, args: &[&str], input: &str, home:
     let done = child.wait_with_output().unwrap();
     let text = |bytes| String::from_utf8(bytes).unwrap();
     Answer { out: text(done.stdout), err: text(done.stderr), exit: done.status.code().unwrap() }
+}
+
+/// A part of an answer as `hook` prints it: Windows gets ASCII alone.
+pub fn printed(text: &str) -> String {
+    if cfg!(windows) { ascii_json(text) } else { text.into() }
 }
 
 pub fn graph(rule: &str) -> String {

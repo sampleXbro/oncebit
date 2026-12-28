@@ -152,11 +152,12 @@ pub fn set_age(path: &str, ms: i64) -> std::io::Result<bool> {
     file.set_modified(changed).map(|()| true)
 }
 
-/// The pid of a process that has ended.
+/// The pid of a process that has ended. Windows soon gives it to a new process, but only multiples of four, so the next number
+/// stays free there.
 pub fn dead_pid() -> u32 {
     let mut child = Command::new(env!("CARGO_BIN_EXE_oncebit")).arg("--version").stdout(Stdio::null()).spawn().unwrap();
     child.wait().unwrap();
-    child.id()
+    child.id() + u32::from(cfg!(windows))
 }
 
 /// `../` for each folder above an absolute path, as far as the top of its drive.

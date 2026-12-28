@@ -3,7 +3,7 @@ mod common;
 mod hosted;
 
 use common::TempDir;
-use hosted::{graph, run};
+use hosted::{graph, printed, run};
 use oncebit::cli::commands::{COMMANDS, INDEX};
 
 const HOST: &[&str] = &["--as", "tool rules"];
@@ -87,7 +87,8 @@ fn texts_name_the_program_of_the_host() {
         ("none", &["help"], String::new(), "  Set up tool in this project"),
     ] {
         let text = said(&dir, below, args, &input);
-        assert!(text.contains(want), "{below} {args:?}: {text}");
+        let want = if args == ["hook"] { printed(want) } else { want.into() };
+        assert!(text.contains(&want), "{below} {args:?}: {text}");
         // The names of the files stay, and the list of commands starts with the version of Oncebit.
         let rest = text.replace(&dir.path(), "").replace(".oncebit", "").to_lowercase();
         assert!(args == ["help"] || !rest.contains("oncebit"), "{below} {args:?}: {text}");

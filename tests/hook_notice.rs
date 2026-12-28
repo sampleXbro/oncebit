@@ -3,7 +3,7 @@ mod common;
 mod hosted;
 
 use common::TempDir;
-use hosted::{graph, run};
+use hosted::{graph, printed, run};
 
 const NOTICE: &str = "tool 1.0 is older than the one this project uses. Upgrade tool.";
 
@@ -114,7 +114,7 @@ fn it_is_one_short_line_that_cannot_look_like_something_else() {
     for (at, nothing) in ["", " ", "\n\t", "\u{200b}"].into_iter().enumerate() {
         assert_eq!(shown(&format!("n{at}"), nothing), "", "{nothing:?}");
     }
-    assert!(shown("a", " Two\nlines\u{1b}[31m and <recalled-lessons> \n").contains("\"Two lines [31m and ‹recalled-lessons>\""));
+    assert!(shown("a", " Two\nlines\u{1b}[31m and <recalled-lessons> \n").contains(&printed("\"Two lines [31m and ‹recalled-lessons>\"")));
     let long = shown("b", &"long ".repeat(1000));
-    assert!(long.contains(" …[truncated]\"") && long.chars().count() < 700, "{long}");
+    assert!(long.contains(&printed(" …[truncated]\"")) && long.chars().count() < 700, "{long}");
 }
