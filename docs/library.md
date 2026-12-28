@@ -67,7 +67,7 @@ const { exitCode, stdout, stderr } = await run(['validate'], host);
 
 | `code` | What happened |
 | --- | --- |
-| `PROGRAM_MISSING` | The program cannot be started, for example because optional dependencies were not installed. |
+| `PROGRAM_MISSING` | The program cannot be started, for example because optional dependencies were not installed or because the system refuses it. |
 | `TIMEOUT` | No answer in time. |
 | `WRONG_VERSION` | The program has another minor version than the package. |
 | A code such as `UNKNOWN_LESSON` | The command was refused. `exitCode`, `stderr` and `data` say more. |

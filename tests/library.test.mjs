@@ -93,6 +93,17 @@ test('each failure has a code that stays the same', async t => {
   assert.match(folder.message, /gone is not a folder/);
 });
 
+test('a program that the system refuses to start is missing too', { skip: noScripts }, async t => {
+  // Node.js throws these errors at once, and does not pass them on like the others.
+  const refused = await failed(run(['x'.repeat(4_000_000)], { binary }));
+  assert.ok(refused instanceof OncebitError);
+  assert.equal(refused.code, 'PROGRAM_MISSING');
+  assert.equal(refused.message, `cannot start ${binary} (E2BIG)`);
+  assert.equal(refused.cause.code, 'E2BIG');
+  // A mistake of the caller stays one.
+  assert.ok((await failed(run(['a\0b'], { binary }))) instanceof TypeError);
+});
+
 test('a program that hangs or breaks has a code too', { skip: noScripts }, async t => {
   const slow = await failed(run(['topics'], { binary: script(t, 'exec sleep 20'), timeout: 200 }));
   assert.equal(slow.code, 'TIMEOUT');

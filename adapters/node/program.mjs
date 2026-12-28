@@ -8,7 +8,14 @@ function isFile(path) {
   try { return statSync(path).isFile(); } catch { return false; }
 }
 
-const missing = (binary, cause) => new OncebitError('cannot start ' + binary, { code: 'PROGRAM_MISSING', cause });
+function missing(binary, cause) {
+  // Without a reason there is no such program. Everything else is worth a word.
+  const reason = cause.code && cause.code !== 'ENOENT' ? ` (${cause.code})` : '';
+  return new OncebitError(`cannot start ${binary}${reason}`, { code: 'PROGRAM_MISSING', cause });
+}
+
+/** Node.js says `spawn` or `spawn NAME`, and Bun `posix_spawn`. */
+const isStart = error => /spawn/.test(error.syscall);
 
 /** The program `name` in the folders of `path`, as Windows writes them. */
 export function onPath(name, path = '', exists = isFile) {
@@ -33,6 +40,17 @@ export function commandLine(args, { binary, root, folder, command, marker }) {
   return { file: locate(binary), args: [...given.map(([name, value]) => `--${name}=${value}`), ...args] };
 }
 
+/** Some errors of the start come at once and not to `answer`, for example when the system refuses the program. */
+function start(file, words, settings, answer) {
+  try {
+    return execFile(file, words, settings, answer);
+  } catch (error) {
+    if (!isStart(error)) throw error;
+    answer(error, '', '');
+    return undefined;
+  }
+}
+
 /** One run with its output, what it says to people, and its exit code. It fails only when there is no exit code. */
 export async function run(args, options) {
   const binary = typeof options.binary === 'function' ? await options.binary() : options.binary;
@@ -40,16 +58,16 @@ export async function run(args, options) {
   const { input = '', timeout = 30_000 } = options;
   return new Promise((done, fail) => {
     const settings = { timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true };
-    const child = execFile(file, words, settings, (error, stdout, stderr) => {
+    const child = start(file, words, settings, (error, stdout, stderr) => {
       if (!error || typeof error.code === 'number') return done({ exitCode: error?.code ?? 0, stdout, stderr });
-      if (error.code === 'ENOENT' || error.code === 'EACCES') return fail(missing(binary, error));
+      if (isStart(error)) return fail(missing(binary, error));
       const isLate = error.killed && error.code === null;
       const message = isLate ? `no answer from ${binary} in time` : plain(stderr, options.command) || error.message;
       return fail(new OncebitError(message, { code: isLate ? 'TIMEOUT' : 'FAILED', cause: error, stderr }));
     });
     // The program may end before it has read everything.
-    child.stdin?.on('error', () => {});
-    child.stdin?.end(input);
+    child?.stdin?.on('error', () => {});
+    child?.stdin?.end(input);
   });
 }
 
