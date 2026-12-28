@@ -1,6 +1,6 @@
 //! Why a graph cannot be read, with the one safe next step. A merge conflict is never called
 //! corruption, and nobody is told to throw work away without keeping a copy first.
-use crate::host::ME;
+use crate::host::{ME, NAME};
 use super::issues::{SchemaIssue, SchemaIssues};
 use super::model::{CURRENT_GRAPH_VERSION, Graph};
 use super::paths::graph_file_path;
@@ -93,8 +93,8 @@ pub fn problem_from_load(root: &str, load: &GraphLoad) -> Option<GraphProblem> {
         GraphLoad::NewerVersion(version) => Some(GraphProblem {
             kind: ProblemKind::NewerVersion,
             message: format!(
-                "{} is version {}, newer than this oncebit supports ({CURRENT_GRAPH_VERSION}). Upgrade \
-                 oncebit to read it.",
+                "{} is version {}, newer than this {NAME} supports ({CURRENT_GRAPH_VERSION}). Upgrade \
+                 {NAME} to read it.",
                 place::graph(),
                 num(*version)
             ),

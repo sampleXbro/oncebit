@@ -82,7 +82,9 @@ pub const COMMANDS: &[Command] = &[
     ])
     .example("oncebit strip-markers --dry-run"),
     command("index", Group::Advanced, "Exact links from files, functions and failed checks to rules", &[]).args(&["<command>"]),
-    command("hook", Group::Advanced, "Answer an agent hook: JSON in, JSON out (agents call this)", &[]),
+    command("hook", Group::Advanced, "Answer an agent hook: JSON in, JSON out (agents call this)", &[
+        value('n', "notice", "<text>", "One line that each agent context gets once, for a host program"),
+    ]),
     command("merge-driver", Group::Advanced, "Merge two versions of the rules (Git calls this)", &[])
         .args(&["<base>", "<ours>", "<theirs>", "[path]"]),
 ];

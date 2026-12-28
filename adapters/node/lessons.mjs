@@ -9,7 +9,7 @@ function parse(text) {
 /** Run one command, such as `query`. Resolves with its data, rejects with an `OncebitError`. */
 export async function lessons(args, options) {
   const { exitCode, stdout, stderr } = await run(['--json', ...args], options);
-  const [answer, said] = [parse(stdout), plain(stderr)];
+  const [answer, said] = [parse(stdout), plain(stderr, options.command)];
   if (exitCode === 0 && answer !== undefined) {
     if (said) options.onNotice?.(said);
     // The exact index answers without an envelope.

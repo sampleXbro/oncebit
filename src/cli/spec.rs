@@ -1,5 +1,5 @@
 //! What describes a command: the parser, the checks and the help all read it.
-use crate::host::ME;
+use crate::host::{ME, command};
 
 /// An option of a command.
 pub struct Opt {
@@ -92,6 +92,7 @@ pub const GLOBAL: &[Opt] = &[
     long("root", "<path>", "Work in this folder and not in the current one"),
     long("folder", "<path>", "The folder of the rules in the project (default .oncebit), for a host program"),
     long("as", "<command>", "The command that texts show in place of oncebit, for a host program"),
+    long("marker", "<file>", "The file that marks a project which has no rules yet, for a host program"),
     hidden("session", "<id>"),
     hidden("verbose", ""),
 ];
@@ -115,6 +116,11 @@ impl Command {
     fn call(&self) -> String {
         let args: String = self.args.iter().map(|arg| format!(" {arg}")).collect();
         format!("Usage: {ME} {}{args}", self.name)
+    }
+
+    /// The example with the command that works here.
+    pub fn shown_example(&self) -> String {
+        self.example.replacen("oncebit", command(), 1)
     }
 
     pub fn usage(&self) -> String {

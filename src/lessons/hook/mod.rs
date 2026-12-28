@@ -17,6 +17,7 @@ pub mod prompt;
 pub mod recurrence;
 pub mod slots;
 
+use crate::host::NAME;
 use super::session::{cache::clear_seen_for_session_start, fastpath::hook_command_fastpath};
 use super::text::patch::{PatchInfo, patch_from_tool_input};
 use super::text::{failure::failure_text, rule_line::safe_rule_line};
@@ -26,7 +27,7 @@ use emit::{Injection, inject, recall_text};
 use failure::failure_nudge;
 use hosts::Host;
 use merge_guard::merge_staging_notice;
-use notices::unreadable_notice;
+use notices::{host_notice, unreadable_notice};
 use payload::{Action, text_field};
 use project::Project;
 use prompt::task_recall;
@@ -45,22 +46,30 @@ const MAX_PATCH_RECALLS: usize = 8;
 /// How much of the files or the command the first line of an answer repeats.
 const MAX_TARGET_CHARS: usize = 200;
 
+/// What the caller of the hook sets.
+#[derive(Clone, Copy, Default)]
+pub struct HookOptions<'a> {
+    /// The project is the one of the working folder, whatever the payload names.
+    pub is_fixed: bool,
+    pub notice: Option<&'a str>,
+}
+
 /// The answer to one payload. `cwd` is used when the payload names no folder.
 pub fn build_recall_hook_output(raw: &str, cwd: &str) -> HookResult {
-    hook_output(raw, cwd, false)
+    hook_output(raw, cwd, HookOptions::default())
 }
 
-/// The same. With `is_fixed` the project is the one of `cwd`, whatever the payload names.
-pub fn hook_output(raw: &str, cwd: &str, is_fixed: bool) -> HookResult {
+pub fn hook_output(raw: &str, cwd: &str, options: HookOptions) -> HookResult {
     let Ok(Json::Obj(payload)) = parse_json(strip_bom(raw)) else { return HookResult::default() };
     let host = Host::detect(payload);
-    host.wrap(answer(&host, cwd, is_fixed))
+    host.wrap(answer(&host, cwd, options))
 }
 
-fn answer(host: &Host, cwd: &str, is_fixed: bool) -> Option<Injection> {
+fn answer(host: &Host, cwd: &str, options: HookOptions) -> Option<Injection> {
     let payload = &host.payload;
     let patch = patch_from_tool_input(payload.get("tool_name"), payload.get("tool_input"));
-    let project = if is_fixed { Project::at(payload, cwd) } else { Project::of(payload, patch.as_ref(), cwd) }?;
+    let mut project = if options.is_fixed { Project::at(payload, cwd) } else { Project::of(payload, patch.as_ref(), cwd) }?;
+    project.notice = options.notice.map(str::to_string);
     match payload.get("hook_event_name").and_then(Json::as_str) {
         Some("SessionStart") => {
             let source = text_field(payload, "source");
@@ -112,14 +121,16 @@ fn tool_recall(project: &Project, action: &Action, event: &str) -> Option<Inject
         }
     }
     if warned.is_empty() && matches_nothing(project, action) {
+        parts.extend(host_notice(project));
         return inject(event, &parts);
     }
     let recalled = collect_recall(project, &queries[..queries.len().min(MAX_PATCH_RECALLS)], &warned, &log);
     parts.extend(unreadable_notice(project));
+    parts.extend(host_notice(project));
     if !recalled.is_empty() {
         let files = &action.files[..action.files.len().min(MAX_PATCH_RECALLS)];
         let target = if files.is_empty() { command.unwrap_or_default().into() } else { files.join(", ") };
-        let lead = format!("Recalled oncebit lessons for {}", safe_rule_line(&target, MAX_TARGET_CHARS));
+        let lead = format!("Recalled {NAME} lessons for {}", safe_rule_line(&target, MAX_TARGET_CHARS));
         parts.push(recall_text(&lead, &recalled));
     }
     inject(event, &parts)

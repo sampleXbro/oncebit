@@ -1,6 +1,6 @@
 //! Tells Git to merge the graph with our program. `.gitattributes` names the driver for the whole
 //! team, but Git never takes a command from a clone, so each clone needs its own setting.
-use crate::host::{ME, command};
+use crate::host::{ME, NAME, program};
 use crate::js::Json;
 use crate::js::text::trim;
 use crate::lessons::graph::place;
@@ -29,11 +29,6 @@ const OLD_COMMANDS: [&str; 2] = [
         else git merge-file -L ours -L base -L theirs --marker-size=%L %A %O %B; fi",
     "oncebit lessons merge-driver %O %A %B",
 ];
-
-/// The first word of the command that starts Oncebit.
-pub fn program() -> &'static str {
-    command().split(' ').next().unwrap_or_default()
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DriverStatus {
@@ -67,8 +62,8 @@ impl DriverSetup {
             DriverStatus::Updated => Some(format!("Updated the lessons.json merge driver for this clone ({set}).")),
             DriverStatus::Custom { existing, reason } => {
                 let next = match reason {
-                    None => format!("To use the oncebit one, run: {set}"),
-                    Some(reason) => format!("The oncebit one cannot replace it yet: {reason}."),
+                    None => format!("To use the {NAME} one, run: {set}"),
+                    Some(reason) => format!("The {NAME} one cannot replace it yet: {reason}."),
                 };
                 Some(format!("Kept your own lessons.json merge driver ({DRIVER_KEY} = \"{existing}\"). {next}"))
             }

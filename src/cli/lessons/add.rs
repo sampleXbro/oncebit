@@ -102,7 +102,7 @@ fn unsaved_rule(rule: &str) -> Warning {
 
 /// Input that must change. The answer shows how to write it.
 fn refused(call: &Call, problem: &str) -> Outcome {
-    let hint = format!("{}\nExample: {}", call.command.signature(), call.command.example);
+    let hint = format!("{}\nExample: {}", call.command.signature(), call.command.shown_example());
     Outcome::failed(2, format!("{problem}\n{hint}"), CaptureResult::default().to_json())
 }
 

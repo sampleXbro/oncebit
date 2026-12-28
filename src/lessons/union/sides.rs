@@ -1,13 +1,11 @@
 //! The texts of the two branches and their common ancestor, combined into one graph. The merge driver and
 //! `oncebit resolve` share this, so both combine and explain the same way.
-use crate::host::ME;
+use crate::host::{ME, NAME};
 use super::graph::{merge_graphs, rename_id_collisions};
 use crate::js::{Json, number::num, parse_json_checked, text};
 use crate::lessons::graph::{CURRENT_GRAPH_VERSION, Graph, serialize_graph, take_graph};
 use crate::lessons::validate::validate_graph;
 use std::collections::HashSet;
-
-const HALF_PAIR: &str = "half of a Unicode pair, such as \\ud83d, which oncebit cannot keep";
 
 /// Why a text is no graph.
 #[derive(Clone, Debug, PartialEq)]
@@ -65,10 +63,11 @@ pub fn parse_graph_text(source: &str) -> Result<(Graph, bool), Unreadable> {
 /// `None` is a file that this version does not have, which counts as an empty graph. An unreadable ancestor counts as
 /// empty too: then nobody can see what a branch deleted, and `base_unreadable` says why.
 pub fn union_graph_texts(base: Option<&str>, ours: Option<&str>, theirs: Option<&str>) -> Result<MergedSides, UnreadableSide> {
+    let half_pair = || format!("half of a Unicode pair, such as \\ud83d, which {NAME} cannot keep");
     let read = |side: Side, source: Option<&str>| match source.map(parse_graph_text) {
         None => Ok(absent()),
         Some(Ok((graph, false))) => Ok(graph),
-        Some(Ok((_, true))) => Err(UnreadableSide { side, detail: HALF_PAIR.into(), newer_version: None }),
+        Some(Ok((_, true))) => Err(UnreadableSide { side, detail: half_pair(), newer_version: None }),
         Some(Err(Unreadable { detail, newer_version })) => Err(UnreadableSide { side, detail, newer_version }),
     };
     let (ours, theirs) = (read(Side::Ours, ours)?, read(Side::Theirs, theirs)?);
@@ -127,8 +126,8 @@ pub fn describe_unreadable_side(graph: &str, failure: &UnreadableSide) -> String
     let place = format!("{graph} on {branch}");
     match failure.newer_version {
         Some(version) => format!(
-            "{place} uses lessons schema version {}, newer than this oncebit supports ({CURRENT_GRAPH_VERSION}). Upgrade \
-             oncebit, then run `{ME} resolve`.",
+            "{place} uses lessons schema version {}, newer than this {NAME} supports ({CURRENT_GRAPH_VERSION}). Upgrade \
+             {NAME}, then run `{ME} resolve`.",
             num(version)
         ),
         None => format!(

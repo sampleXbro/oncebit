@@ -4,13 +4,14 @@ Another program can give its users the whole of Oncebit: the rules, recall, hook
 
 This guide is for people who build a tool. To use Oncebit in a project, read the [manual](lessons.md).
 
-## Three settings of a host
+## Four settings of a host
 
 | Option | What it is for |
 | --- | --- |
 | `--root <path>` | Work in this folder, as if the program had been started there. |
 | `--folder <path>` | The folder of the rules in the project, when it is not `.oncebit`. For example `.tool/rules`. |
-| `--as <command>` | The command that your users type, for example `tool rules`. Texts then say “Run `tool rules validate`”. |
+| `--as <command>` | The command that your users type, for example `tool rules`. Texts then say “Run `tool rules validate`” and “Upgrade tool”. |
+| `--marker <file>` | The file that marks a project of your program, for example `tool.yaml`. The first rule goes beside it. |
 
 They work with every command and may stand in front of it:
 
@@ -20,7 +21,9 @@ oncebit --root ../shop --folder .tool/rules --as "tool rules" query --file src/c
 
 - **Everything about the rules lies in your folder:** the graph, the settings, the logs, the lock, `.gitignore` and `.gitattributes`. A project can have rules in `.oncebit` too. The two never mix.
 - **`--root` is where the search starts.** Oncebit takes the nearest folder with rules from there up to the top of the Git repository, as always. Ask `oncebit status` when you want to know which one it found.
-- **A folder name is simple:** inside the project, with letters, digits, dots, `-` and `_`. A command may also have spaces and `/ : @ = +`. Anything else is refused with exit code 2.
+- **`--marker` counts only while there are no rules.** Then the nearest folder with this file is the project, else the top of the Git repository. So in a repository with several packages the first rule goes to the package with your `tool.yaml`. Without Git the marker makes a folder a project too. The search ends at the top of the repository and at the home folder, and a marker in the home folder does not count.
+- **Each value is simple.** The folder is inside the project, with letters, digits, dots, `-` and `_`. A command may also have spaces and `/ : @ = +`. The marker is the name of a file, without a folder. Anything else is refused with exit code 2.
+- **The first word of the command is the name of your program.** Texts about the program use it, such as “newer than this tool can read”, and it stands in front of messages on standard error. Only `help` still names the version of Oncebit.
 - **The text of a rule never changes,** also when it names Oncebit.
 - With `--folder` alone the texts name `oncebit --folder=.tool/rules`, which works as it stands.
 
@@ -35,7 +38,7 @@ The package brings the program for macOS, Linux and Windows, and its types. It n
 ```js
 import { lessons, run, status } from 'oncebit';
 
-const host = { root: projectFolder, folder: '.tool/rules', command: 'tool rules' };
+const host = { root: projectFolder, folder: '.tool/rules', command: 'tool rules', marker: 'tool.yaml' };
 
 const { state, message } = await status(host);                       // 'ready', 'none' or 'unreadable'
 const { lessons: rules } = await lessons(['query', '--file', path], host);
@@ -54,7 +57,7 @@ const { exitCode, stdout, stderr } = await run(['validate'], host);
 
 | Option | Meaning |
 | --- | --- |
-| `root`, `folder`, `command` | The three settings from above. Without `root` a command works in the current folder. |
+| `root`, `folder`, `command`, `marker` | The four settings from above. Without `root` a command works in the current folder. |
 | `input` | The text for standard input, for example the event of a hook. |
 | `timeout` | Milliseconds until the program is stopped. Default: 30,000. |
 | `binary` | Another program. A relative path starts from the current folder, never from `root`. |
@@ -64,11 +67,13 @@ const { exitCode, stdout, stderr } = await run(['validate'], host);
 
 | `code` | What happened |
 | --- | --- |
-| `PROGRAM_MISSING` | The program cannot be started, for example because optional dependencies were not installed. |
+| `PROGRAM_MISSING` | The program cannot be started, for example because optional dependencies were not installed or because the system refuses it. |
 | `TIMEOUT` | No answer in time. |
 | `WRONG_VERSION` | The program has another minor version than the package. |
 | A code such as `UNKNOWN_LESSON` | The command was refused. `exitCode`, `stderr` and `data` say more. |
 | `FAILED` | Every other failure, with the same fields. |
+
+**Your program can be one single file.** Bundlers such as esbuild and `bun build` find everything that the package needs, but not the Oncebit program itself. Bring it beside your file and name it with `binary`. Without that `programPath()` fails with `PROGRAM_MISSING`, and the other functions try the `oncebit` on the PATH.
 
 ## A hook of your own
 
@@ -85,6 +90,7 @@ process.exitCode = spawnSync(file, args, { stdio: 'inherit' }).status ?? 0;
 - **Without `root` the event names the project.** Give `root` only when you know better. Then nothing in the event leads to another project.
 - **Load as little as you can before this line.** The agent waits for each hook. Oncebit itself needs a few milliseconds, and the start of Node.js takes much longer.
 - A hook never fails: on any problem it prints nothing and ends with 0. With a wrong setting it is silent too, so try your settings with `status` first.
+- **Your program can tell the agent something too.** Add `--notice=<text>` behind `hook`, for example “tool 1.0 is older than the one this project uses. Upgrade tool.” Each agent context gets the text once, before an edit or a command or with a prompt, also when no rule fits. A changed text is shown again. It is one line of at most 500 characters, and only a project with rules or settings shows it. An empty text is no notice, so you can pass the option always.
 
 ## An MCP server of your own
 
@@ -96,7 +102,7 @@ Start `commandLine(['mcp'], host)` and let the client talk to it. When your serv
 oncebit init --agent none --root ../shop --folder .tool/rules --as "tool rules"
 ```
 
-This makes the files of the rules and tells Git how to merge them. It connects no agent: with `--folder` or `--as` that is the work of your program, and `init` refuses another choice. Your command must be on the PATH, because Git starts `tool rules merge-driver` by its name.
+This makes the files of the rules and tells Git how to merge them. It connects no agent: with `--folder` or `--as` that is the work of your program, and `init` refuses another choice. `init` works in exactly this folder, so `--marker` changes nothing there. Your command must be on the PATH, because Git starts `tool rules merge-driver` by its name.
 
 ## From another language
 

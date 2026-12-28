@@ -93,6 +93,17 @@ test('each failure has a code that stays the same', async t => {
   assert.match(folder.message, /gone is not a folder/);
 });
 
+test('a program that the system refuses to start is missing too', { skip: noScripts }, async t => {
+  // Node.js throws these errors at once, and does not pass them on like the others.
+  const refused = await failed(run(['x'.repeat(4_000_000)], { binary }));
+  assert.ok(refused instanceof OncebitError);
+  assert.equal(refused.code, 'PROGRAM_MISSING');
+  assert.equal(refused.message, `cannot start ${binary} (E2BIG)`);
+  assert.equal(refused.cause.code, 'E2BIG');
+  // A mistake of the caller stays one.
+  assert.ok((await failed(run(['a\0b'], { binary }))) instanceof TypeError);
+});
+
 test('a program that hangs or breaks has a code too', { skip: noScripts }, async t => {
   const slow = await failed(run(['topics'], { binary: script(t, 'exec sleep 20'), timeout: 200 }));
   assert.equal(slow.code, 'TIMEOUT');
@@ -134,6 +145,40 @@ test('a host keeps the rules in its own folder and under its own name', async t 
   }
 });
 
+test('the first rule goes to the project that the file of the host marks', async t => {
+  const { root, write } = project(t, { folder: 'other/.oncebit' });
+  write('.git/HEAD', '');
+  write('part/host.yaml', '');
+  write('part/src/a.ts', '');
+  const host = { binary, root: join(root, 'part/src'), marker: 'host.yaml' };
+  const at = async options => (await status({ ...host, ...options })).root;
+  assert.equal(await at(), join(root, 'part').replaceAll('\\', '/'));
+  assert.equal(await at({ marker: undefined }), root.replaceAll('\\', '/'));
+  await lessons(['add', 'Keep it.', '--topic', 't', '--topic-summary', 'T.', '--file', 'a.ts'], host);
+  assert.ok(existsSync(join(root, 'part/.oncebit/lessons.json')) && !existsSync(join(root, '.oncebit')));
+  assert.match((await failed(status({ ...host, marker: 'part/host.yaml' }))).message, /^--marker: "part\/host\.yaml" is no name of a file/);
+});
+
+test('what the program says has neither its name nor the one of a host in front', async t => {
+  const { root, graph, write } = project(t);
+  write('.oncebit/links.json', JSON.stringify([{ id: 'first', check: 'tests.a' }, { id: 'first' }]));
+  for (const [command, name] of [[undefined, 'oncebit'], ['host', 'host'], ['host.v1+x rules', 'host.v1+x']]) {
+    const host = { binary, root, command };
+    const said = [];
+    await lessons(['index', 'candidates', '--check', 'tests.a'], { ...host, onNotice: text => said.push(text) });
+    assert.match(said.join('\n'), /^\.oncebit\/links\.json: link 2 is left out/);
+    const { warning } = await augment([], graph, { ...host, failedChecks: ['tests.a'] });
+    assert.match(warning, /^Oncebit: \.oncebit\/links\.json: link 2/);
+    const index = await failed(lessons(['index', 'validate', '--project'], host));
+    assert.match(index.message, /^no snapshot in /);
+    assert.ok(index.stderr.startsWith(`${name}: no snapshot in `), index.stderr);
+    const empty = await failed(recall({ ...host, root: join(root, 'src'), folder: 'a/b', failedChecks: ['x'] }));
+    assert.match(empty.message, /^there are no rules here/);
+  }
+  // A command that the program refuses still gives its answer.
+  assert.match((await failed(lessons(['topics'], { binary, root, command: '(x' }))).message, /^--as: /);
+});
+
 test('status tells about unreadable rules and does not fail', async t => {
   const { root, write } = project(t);
   const graph = join(root, '.oncebit/lessons.json').replaceAll('\\', '/');
@@ -148,8 +193,8 @@ test('status tells about unreadable rules and does not fail', async t => {
 
 test('a host gets the command line to start the server or a hook itself', t => {
   const { root } = project(t);
-  const { file, args } = commandLine(['mcp'], { binary, root, folder: OWN, command: 'host rules' });
-  assert.deepEqual([file, args], [binary, [`--root=${root}`, `--folder=${OWN}`, '--as=host rules', 'mcp']]);
+  const { file, args } = commandLine(['mcp'], { binary, root, folder: OWN, command: 'host rules', marker: 'host.yaml' });
+  assert.deepEqual([file, args], [binary, [`--root=${root}`, `--folder=${OWN}`, '--as=host rules', '--marker=host.yaml', 'mcp']]);
   const ask = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n';
   const { stdout } = spawnSync(file, args, { input: ask, encoding: 'utf8' });
   assert.deepEqual(JSON.parse(stdout).result.tools, JSON.parse(readFileSync('src/mcp/tools.json', 'utf8')));

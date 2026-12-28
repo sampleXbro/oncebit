@@ -16,9 +16,9 @@ const counts: Counts = sync('.', () => graph, { folder: '.host/rules' });
 const { text, stats }: { text: string; stats: Counts } = project(graph, links);
 const partial: number = counts.partial + stats.partial;
 const hits: Hit[] = await recall(options);
-const answer: { lessons: Advice[]; warning?: string } = await augment(hits, graph, { ...options, seen: new Set(['a']) });
+const answer: { lessons: Advice[]; warning?: string } = await augment(hits, graph, { ...options, command: 'host rules', seen: new Set(['a']) });
 
-const host = { binary: 'oncebit', root: '.', folder: '.host/rules', command: 'host rules' };
+const host = { binary: 'oncebit', root: '.', folder: '.host/rules', command: 'host rules', marker: 'host.yaml' };
 const found: QueryAnswer = await lessons(['query', '--file', 'src/a.ts'], { ...host, timeout: 1000, onNotice: (said: string) => said });
 const words: readonly string[] = ['query'];
 // @ts-expect-error The name of the command is not known here, so its answer is not either.

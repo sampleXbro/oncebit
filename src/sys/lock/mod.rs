@@ -8,6 +8,7 @@ pub mod identity;
 pub mod ops;
 pub mod state;
 
+use crate::host::NAME;
 use super::env;
 use super::fs::{self, IoFail, IoResult};
 use super::path::dirname;
@@ -149,7 +150,7 @@ fn free_now(path: &str, state: &LockState, stale_ms: i64) -> IoResult<bool> {
 fn held_message(path: &str, label: &str, state: &LockState) -> String {
     format!(
         "Could not acquire {label} at {path}: currently held by {}. Wait for the other process to finish, \
-         or remove {path} manually if you are sure no oncebit process is running.",
+         or remove {path} manually if you are sure no {NAME} process is running.",
         state.holder_text()
     )
 }

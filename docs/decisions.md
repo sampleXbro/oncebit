@@ -362,3 +362,17 @@ A program that brings Oncebit to its own users keeps the rules in its own folder
 The Node.js library got what a host needs around it: any command with input and exit code, errors with stable codes, types that a [test](../tests/answers.test.mjs) compares with real answers, and the tools of the MCP server as data.
 
 **Revisit when** a host wants `init` to connect agents under its own command.
+
+## 33. What the first host needed too (28 December 2026)
+
+A first program used the three settings of [decision 32](#32-what-a-host-program-can-set-27-december-2026) and found gaps. Each answer is again something that every host can use.
+
+- **The first word of `--as` is the name of the program.** A person can upgrade only the host, so “Upgrade oncebit” was wrong advice. All texts with the name take it from [host.rs](../src/host.rs). What belongs to Oncebit keeps its name: the version in `help`, the folder `.oncebit`, the merge driver in the settings of Git, the variables and the name of the MCP server.
+- **`--marker` names the file of a project, and rules come first.** In a repository with several packages the first rule went to the top. Now it goes beside the file of the host. A project with rules is found as before, so whoever forgets the option finds the same rules. For the same reason no text needs to name it.
+- **`hook --notice` has no store of its own.** The text goes the way of the notice about unreadable rules, and the list of the session remembers it by a hash of the text. A folder without rules stays silent: a hook that is installed for the whole computer must not speak in every folder.
+- **`init` says nothing about agents to a host,** because it refuses to connect one there.
+- **The package loads its data with a plain `require`.** Bundlers follow only that, and a host that was packed into one file stopped at its start.
+
+The tests are in [host_texts.rs](../tests/host_texts.rs), [marker.rs](../tests/marker.rs), [hook_notice.rs](../tests/hook_notice.rs) and [bundle.test.mjs](../tests/release/bundle.test.mjs).
+
+**Revisit when** a host wants a marked package to start with rules of its own although the top of the repository has some.

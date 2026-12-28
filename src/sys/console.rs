@@ -1,4 +1,5 @@
 //! Text for people: results on stdout, notices on stderr, colours only where they are wanted.
+use crate::host::NAME;
 use super::env::var;
 use super::patient::Patient;
 use std::borrow::Cow;
@@ -85,7 +86,7 @@ pub fn raw(text: &str) {
 
 /// A line on stderr, also with `--json`.
 pub fn notice(text: &str) {
-    write_err(&format!("oncebit: {}\n", for_err(text)));
+    write_err(&format!("{NAME}: {}\n", for_err(text)));
 }
 
 pub fn info(text: &str) {

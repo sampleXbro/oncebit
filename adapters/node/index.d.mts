@@ -31,6 +31,8 @@ export interface Host {
   folder?: string;
   /** The command that texts show in place of `oncebit`, such as `tool rules`. */
   command?: string;
+  /** The name of the file that marks a project of the host, such as `tool.yaml`. The first rule goes beside it. */
+  marker?: string;
 }
 export interface Program {
   /** A trusted program, or a function that finds it. A relative path starts from the current folder, never from `root`. */
@@ -68,9 +70,8 @@ export interface Ask extends Run {
   onNotice?: (text: string) => void;
 }
 
-export interface Options extends Program {
+export interface Options extends Program, Host {
   root: string;
-  folder?: string;
   /** Paths from `root`, or absolute ones. */
   files?: readonly { file: string; symbol?: string }[];
   failedChecks?: readonly string[];

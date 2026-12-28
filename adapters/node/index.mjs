@@ -11,14 +11,14 @@ export { checkProgram, commandLine, run } from './program.mjs';
 export { project } from './projection.mjs';
 export { sync } from './cache.mjs';
 
-async function invoke({ binary, root, folder, files = [], failedChecks = [] }, args) {
+async function invoke({ binary, root, folder, command, marker, files = [], failedChecks = [] }, args) {
   for (const { file, symbol } of files) {
     args.push('--file', inside(root, file));
     if (symbol !== undefined) args.push('--symbol', field(symbol, 512));
   }
   for (const check of failedChecks) args.push('--check', field(check, 1024));
-  const { exitCode, stdout, stderr } = await run(args, { binary, root, folder, timeout: 3000 });
-  const said = plain(stderr);
+  const { exitCode, stdout, stderr } = await run(args, { binary, root, folder, command, marker, timeout: 3000 });
+  const said = plain(stderr, command);
   if (exitCode !== 0) throw new OncebitError(said || `exit code ${exitCode}`, { exitCode, stderr });
   return { answer: JSON.parse(stdout), said };
 }

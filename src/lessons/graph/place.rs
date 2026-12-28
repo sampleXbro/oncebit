@@ -1,4 +1,4 @@
-//! The folder of a project that holds its rules. A host program can choose another one for a run.
+//! The folder of a project that holds its rules, and the file that marks a project. A host program chooses them for a run.
 use crate::sys::{fs, path::{from_system, join}};
 use std::sync::OnceLock;
 
@@ -15,6 +15,7 @@ struct Place {
 
 pub const USUAL: &str = ".oncebit";
 static PLACE: OnceLock<Place> = OnceLock::new();
+static MARKER: OnceLock<String> = OnceLock::new();
 
 fn place() -> &'static Place {
     PLACE.get_or_init(|| Place::of(USUAL))
@@ -46,6 +47,15 @@ pub fn choose(folder: &str) -> Result<(), String> {
         return Err(format!("--folder: {folder} is no folder for rules. Give one inside the project, with letters, digits, dots, - and _."));
     }
     let _ = PLACE.set(Place::of(&parts.join("/")));
+    Ok(())
+}
+
+/// Takes the file that marks a project of a host, before anything looks for one.
+pub fn mark(file: &str) -> Result<(), String> {
+    if matches!(file, "" | "." | "..") || file.contains(['/', '\\']) {
+        return Err(format!("--marker: {file:?} is no name of a file. Give the name alone, such as tool.yaml."));
+    }
+    let _ = MARKER.set(file.into());
     Ok(())
 }
 
@@ -84,4 +94,9 @@ pub fn attributes_file() -> &'static str {
 /// Whether a project has rules or settings. The snapshot and the links of the exact index do not count.
 pub fn is_used(root: &str) -> bool {
     fs::exists(&join(root, graph())) || fs::exists(&join(root, config()))
+}
+
+/// Whether a project of the host starts here, with rules or without.
+pub fn is_marked(root: &str) -> bool {
+    MARKER.get().is_some_and(|file| fs::exists(&join(root, file)))
 }
