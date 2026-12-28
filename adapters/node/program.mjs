@@ -79,9 +79,15 @@ export function plain(text, command = 'oncebit') {
 
 const line = version => version.split('.').slice(0, 2).join('.');
 
-/** The version of a program that did not come with this package. Another minor version may have other commands. */
+/** Another minor version may have other commands. */
+export function mustFit(binary, found, version) {
+  if (line(found) === line(version)) return;
+  throw new OncebitError(`${binary} is version ${found}, and ${line(version)} is needed`, { code: 'WRONG_VERSION' });
+}
+
+/** The version of a program that did not come with this package. */
 export async function checkProgram({ binary, version, timeout }) {
   const found = (await run(['--version'], { binary, timeout })).stdout.trim();
-  if (line(found) === line(version)) return found;
-  throw new OncebitError(`${binary} is version ${found}, and ${line(version)} is needed`, { code: 'WRONG_VERSION' });
+  mustFit(binary, found, version);
+  return found;
 }

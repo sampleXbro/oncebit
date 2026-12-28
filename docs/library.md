@@ -73,7 +73,7 @@ const { exitCode, stdout, stderr } = await run(['validate'], host);
 | A code such as `UNKNOWN_LESSON` | The command was refused. `exitCode`, `stderr` and `data` say more. |
 | `FAILED` | Every other failure, with the same fields. |
 
-**Your program can be one single file.** Bundlers such as esbuild and `bun build` find everything that the package needs, but not the Oncebit program itself. Bring it beside your file and name it with `binary`. Without that `programPath()` and `commandLine()` fail with `PROGRAM_MISSING`, and the other functions try the `oncebit` on the PATH.
+**Your program can be one single file.** Bundlers such as esbuild and `bun build` find everything that the package needs, but not the Oncebit program itself. Bring it beside your file and name it with `binary`. Without that `programPath()` fails with `PROGRAM_MISSING`, and the other functions try the `oncebit` on the PATH.
 
 ## A hook of your own
 

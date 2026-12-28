@@ -48,7 +48,20 @@ test('without its program the package takes the one on PATH only when it fits', 
   assert.deepEqual([missing[0], missing[2]], ['PROGRAM_MISSING', true]);
   assert.match(missing[1], /Install oncebit again on this computer, with optional dependencies/);
   assert.deepEqual(node(ask, put('old', 'echo 0.1.2')).slice(0, 1), ['WRONG_VERSION']);
-  assert.deepEqual(node(ask, put('same', `echo ${version}`)), ['fine', '', false]);
+  const same = put('same', `echo ${version}`);
+  assert.deepEqual(node(ask, same), ['fine', '', false]);
+  // A host that starts the program itself gets the same one, and the same errors.
+  const line = `let got; try { got = oncebit.commandLine(['mcp']); } catch (error) { got = error.code; }
+    console.log(JSON.stringify(got));`;
+  assert.deepEqual(node(line, same), { file: 'oncebit', args: ['mcp'] });
+  assert.equal(node(line, join(dir, 'old')), 'WRONG_VERSION');
+  // npm puts the launcher of this package on PATH, and it fails too. A program that hangs is no help either.
+  assert.equal(node(line, put('launcher', 'echo "Install me." >&2; exit 1')), 'PROGRAM_MISSING');
+  assert.equal(node(line, put('other', 'echo something else')), 'PROGRAM_MISSING');
+  const start = Date.now();
+  assert.equal(node(line, put('hangs', "trap '' TERM; while :; do sleep 0.1; done")), 'PROGRAM_MISSING');
+  assert.ok(Date.now() - start < 15_000);
+  assert.equal(node(line), 'PROGRAM_MISSING');
   // A lookup that fails leaves the rows of the host.
   const rows = node(`import { mkdirSync, writeFileSync } from 'node:fs';
     mkdirSync('.oncebit'); writeFileSync('.oncebit/links.json', '[]');
